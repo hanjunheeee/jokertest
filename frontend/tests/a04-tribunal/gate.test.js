@@ -112,7 +112,7 @@ test("A04-F-221 6명 판: 운영 빌드로 그린 재판 화면 어디에도 \"�
   assert.doesNotMatch(document.body.textContent, /재판 판정/)
 })
 
-test("A04-F-222 7명 판: 보드 명단에 피고가 없고 판 명단 닉네임 \"가면\" → 기본 그림 + \"가면\"", async () => {
+test("A04-F-222 7명 판: 보드 명단에 피고가 없고 판 명단 닉네임 \"가면\" → 명단 색 번호 미리보기 초상화 + \"가면\"", async () => {
   const h = React.createElement
   // 보드 명단이 빈 판 화면 (판 명단에는 피고가 있음)
   const emptyBoard = { players: [], localPlayerId: null, getPlayerById: () => null, getThemeByPlayerId: () => null, getThemeStylesByPlayerId: () => null }
@@ -127,7 +127,10 @@ test("A04-F-222 7명 판: 보드 명단에 피고가 없고 판 명단 닉네임
   assert.ok(dialog, "재판 창이 없음")
   assert.match(dialog.textContent, /가면/)
   const srcs = [...dialog.querySelectorAll("img")].map((img) => img.getAttribute("src"))
-  assert.ok(srcs.includes(publicAsset(pickInGameJobPortrait(0))), `기본 그림이 아님: ${srcs.join(", ")}`)
+  assert.ok(
+    srcs.includes(publicAsset(pickInGameJobPortrait(3))),
+    `피고 자리(색 번호 3) 초상화가 아님: ${srcs.join(", ")}`,
+  )
 })
 
 test("A04-F-223 5명 판: 두 명단 어디에도 피고가 없으면 \"알 수 없는 플레이어\"", async () => {

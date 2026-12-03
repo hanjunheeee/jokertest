@@ -1,4 +1,4 @@
-// 인게임 채팅 칸: 데스크톱 채팅 틀 그림 안에 메시지 목록 + 죽은 사람끼리 배지 + 입력 줄 + 크게 보기 시트
+// 인게임 채팅 칸: 데스크톱 채팅 틀 그림 안에 메시지 목록 + 입력 줄 + 크게 보기 시트
 // InGamePage가 props 없이 씀, 값은 데스크톱 채팅 세션 컨텍스트(InGameChatSessionProvider)·인게임 스토어
 import { useCallback, useState } from "react"
 import { useInGameChatSessionContext } from "@/domains/game/ingame/components/chat/InGameChatSessionContext.js"

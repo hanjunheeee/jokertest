@@ -2,6 +2,7 @@
 // 내 제출 상태를 나한테만 보냄 (누가 누굴 찍었는지 안 새게), 준비·투표 핸들러·이탈 반영이 씀
 // 낮 표는 판 전원 각자에게 보냄 (몇 명 냈는지 숫자를 모두가 보게, 실리는 표 대상은 받는 사람 자기 것뿐)
 const gameSessionCore = require('../../../game-core/gameSession')
+const { buildPublicVoteReceiptCounts } = require('../../../game-core/snapshot/voteReceipts')
 const { isolate } = require('../../common/isolate')
 const { getSocketForUuid } = require('../connection/ownership')
 const { isEligibleRecipient } = require('./eligibility')
@@ -13,9 +14,11 @@ function emitSelfProgress(io, session, onlyUuid = null) {
     // 순번·공개 진행은 한 번만 만들어 모두 같은 값 받음, 만들다 던지면 아무에게도 안 보냄
     let seq = null
     let progress = null
+    let publicVoteReceiptCounts = null
     const built = isolate(label, { code: 'SELF_PROGRESS_BUILD_ERROR', gameId: session.id }, () => {
         seq = gameSessionCore.bumpSelfProgressSeq(session)
         progress = gameSessionCore.buildPublicProgress(session)
+        publicVoteReceiptCounts = buildPublicVoteReceiptCounts(session)
     })
     if (!built) return
     const participationRevision = Number.isSafeInteger(session.participationRevision)
@@ -37,6 +40,9 @@ function emitSelfProgress(io, session, onlyUuid = null) {
                 participationRevision,
                 selfProgressSeq: seq,
                 progress,
+                ...(publicVoteReceiptCounts !== null
+                    ? { publicVoteReceiptCounts }
+                    : {}),
                 self: gameSessionCore.buildSelfFields(session, player.uuid),
             }))
     }

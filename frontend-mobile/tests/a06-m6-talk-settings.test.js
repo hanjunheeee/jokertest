@@ -1,4 +1,4 @@
-// 모바일 카톡형 채팅방·설정 시트 시험: 말 줄 좌우(내 말 오른쪽·남의 말 왼쪽)·같은 사람 묶음(이름 한 번)·이모티콘 줄·새 메시지 단추, 설정 시트 탭(채팅·사운드만)·방 코드 보기
+// 모바일 카톡형 채팅방·설정 시트 시험: 말 줄 좌우(내 말 오른쪽·남의 말 왼쪽)·같은 사람 묶음(이름 한 번)·이모티콘 줄·새 메시지 단추, 설정 시트 탭(방장은 채팅·사운드·방관리)·방 코드 보기
 // 목록 A06 모바일 A06-M-601~606 (돌리기: frontend-mobile 폴더에서 node --test tests/a06-m6-talk-settings.test.js)
 // 채팅방 = TalkLayout·TalkList·TalkBubble (폰 세로), 말은 서버 day_chat_message_received 모양으로 넣음
 import "./helpers/mobileLoader.mjs"
@@ -108,7 +108,7 @@ test("A06-M-604 새 메시지 단추 (6명 판 낮): 위로 올려 읽는 중 �
     assert.equal(buttonNamed("새 메시지 ↓"), null, "누른 뒤에도 단추가 남음")
 })
 
-test("A06-M-605 설정 시트 탭 (6명 판, 나는 방장): 위 줄 '인게임 설정' → 제목 '설정', 탭 '채팅'·'사운드' 두 개만(방관리 없음), '사운드' 누르면 그 탭이 눌린 상태", async () => {
+test("A06-M-605 설정 시트 탭 (6명 판, 나는 방장): 위 줄 '인게임 설정' → 제목 '설정', 탭 '채팅'·'사운드'·'방관리', '사운드' 누르면 그 탭이 눌린 상태", async () => {
     await dayPage()
     click(buttonNamed("인게임 설정"))
     await flush()
@@ -116,12 +116,29 @@ test("A06-M-605 설정 시트 탭 (6명 판, 나는 방장): 위 줄 '인게임 
     assert.ok(sheet, "설정 시트가 안 열림")
     assert.equal(textOf(sheet.querySelector("h2")), "설정")
     const tabs = [...sheet.querySelectorAll('[aria-label="인게임 설정 탭"] [data-testid^="setting-tab-"]')]
-    assert.deepEqual(tabs.map((tab) => textOf(tab)), ["채팅", "사운드"])
-    assert.ok(!textOf(sheet).includes("방관리"), "방관리 탭 글이 보임")
+    assert.deepEqual(tabs.map((tab) => textOf(tab)), ["채팅", "사운드", "방관리"])
     click(sheet.querySelector('[data-testid="setting-tab-sound"]'))
     await flush()
     assert.equal(document.querySelector('[data-testid="setting-tab-sound"]').getAttribute("aria-pressed"), "true")
     assert.equal(document.querySelector('[data-testid="setting-tab-chat"]').getAttribute("aria-pressed"), "false")
+})
+
+test("A06-M-607 설정 시트 '게임 나가기' → 양피지 나가기 확인 창", async () => {
+    const { installParchmentConfirm, getParchmentConfirmState, resolveParchmentConfirm } = await import("@m/shared/ui/modal/parchment/parchmentConfirm.js")
+    const { default: ParchmentConfirmHost } = await import("@m/shared/ui/modal/parchment/ParchmentConfirmHost.jsx")
+    installParchmentConfirm()
+    const confirmHost = render(React.createElement(ParchmentConfirmHost))
+    await dayPage()
+    click(buttonNamed("인게임 설정"))
+    await flush()
+    click(document.querySelector('[data-testid="setting-exit-game"]'))
+    await flush(2)
+    const pending = getParchmentConfirmState()
+    assert.ok(pending, "나가기 확인 창이 안 뜸")
+    assert.match(pending.message, /게임에서 나가시겠습니까/)
+    resolveParchmentConfirm(false)
+    await flush()
+    confirmHost.unmount()
 })
 
 test("A06-M-606 설정 시트 '방 코드 보기' (6명 판, 방 코드 AB12CD) → 방 코드 창 '방코드 AB12CD', 닫기 → 방 코드 창만 닫히고 설정 시트 남음", async () => {

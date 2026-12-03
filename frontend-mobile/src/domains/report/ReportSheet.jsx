@@ -5,7 +5,12 @@ import { REPORT_COPY, REPORT_MEMO_MAX, REPORT_REASONS } from "@/domains/report/c
 import VoteFrameModal from "@m/shared/ui/modal/VoteFrameModal.jsx"
 import { SUBTITLE_CLASS } from "@m/shared/ui/modal/voteFrameStyle.js"
 import ImageButton from "@m/shared/ui/button/ImageButton.jsx"
-import { CONFIRM_BUTTON_LOOK, ERROR_CLASS, NOTE_CLASS } from "@m/domains/game/matching/constants/voteFrameStyle.js"
+import {
+  CENTERED_CONFIRM_BUTTON_LOOK,
+  CONFIRM_BUTTON_LOOK,
+  ERROR_CLASS,
+  NOTE_CLASS,
+} from "@m/domains/game/matching/constants/voteFrameStyle.js"
 
 const REASON_CLASS =
   "min-h-11 cursor-pointer rounded-sm border px-1 font-subheading app-text-scaled [--app-text-size:0.88rem] font-bold leading-none text-white disabled:cursor-default disabled:opacity-70"
@@ -65,7 +70,7 @@ export default function ReportSheet({ dialog }) {
         </p>
       ) : null}
 
-      <div className={`grid gap-2 ${isDone ? "grid-cols-1" : "grid-cols-2"}`}>
+      <div className={isDone ? "flex justify-center" : "grid grid-cols-2 gap-2"}>
         {isDone ? null : (
           <ImageButton
             look={CONFIRM_BUTTON_LOOK}
@@ -77,7 +82,7 @@ export default function ReportSheet({ dialog }) {
           />
         )}
         <ImageButton
-          look={CONFIRM_BUTTON_LOOK}
+          look={isDone ? CENTERED_CONFIRM_BUTTON_LOOK : CONFIRM_BUTTON_LOOK}
           src={REPORT_BUTTON_ASSETS.cancel}
           sfxKind="ui-cancel"
           label={isDone ? REPORT_COPY.closeLabel : REPORT_COPY.cancelLabel}

@@ -29,6 +29,7 @@ export default function InGamePlayerCard({
   voteHighlight = false,
   isSelf = false,
   allyLabel = null,
+  plainNickname = false,
   className = "",
 }) {
   const styles = resolveInGamePlayerCardThemeStyles(theme, voteHighlight)
@@ -80,7 +81,12 @@ export default function InGamePlayerCard({
         </div>
 
         {nickname ? (
-          <InGamePlayerNameplate nickname={nickname} theme={theme} voteHighlight={voteHighlight} />
+          <InGamePlayerNameplate
+            nickname={nickname}
+            theme={theme}
+            voteHighlight={voteHighlight}
+            plainNickname={plainNickname}
+          />
         ) : null}
       </div>
     </div>

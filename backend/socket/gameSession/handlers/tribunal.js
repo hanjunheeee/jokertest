@@ -7,7 +7,7 @@ const { staleSocketReply, invalidPayloadReply } = require('../../common/replies'
 const { CAST_INTERNAL_CODES } = require('../core/constants')
 const { acceptCoreResult } = require('../core/requests')
 const { isCurrentSocketForUuid } = require('../connection/ownership')
-const { emitProgressAfterSubmit } = require('../delivery/progress')
+const { emitDayVoteProgressToAll } = require('../delivery/progress')
 const { settleTribunalIfComplete } = require('../phase/tribunal')
 
 // 재판 표 제출 효과음 (기록 없거나 읽다 던지면 null)
@@ -82,7 +82,7 @@ function handleCastTribunalVote(io, socket, uuid, payload, callback) {
         sfxEvent: buildTribunalVoteSfx(uuid, gameId),
     })
 
-    emitProgressAfterSubmit(io, uuid, gameId, 'SELF_PROGRESS_AFTER_TRIBUNAL_VOTE')
+    emitDayVoteProgressToAll(io, uuid, gameId, 'SELF_PROGRESS_AFTER_TRIBUNAL_VOTE')
 
     isolate('[재판 마감 당기기 실패]', logFields('SUBMIT_SETTLE_ERROR'), () => settleTribunalIfComplete(result.gameId))
 }

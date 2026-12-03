@@ -22,7 +22,109 @@
     send({ type: 'key', key: key });
   }, true);
 
+  // 겉 화면에서만 강제 음소거 — React가 muted/volume을 다시 켜도 막음
+  var shellMute = false;
+  var shellForced = new WeakSet();
+  var known = [];
+  var remember = function (el) {
+    if (known.indexOf(el) === -1) known.push(el);
+    if (known.length > 300) known = known.slice(-200);
+  };
+  var forceElSilent = function (el) {
+    remember(el);
+    shellForced.add(el);
+    try {
+      if (el.volume > 0) el.volume = 0;
+      if (!el.muted) el.muted = true;
+    } catch (e) { /* 무시 */ }
+  };
+  var applyShellMute = function (el) {
+    if (shellMute) forceElSilent(el);
+    else if (shellForced.has(el)) shellForced.delete(el);
+  };
+  var scanMedia = function (root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('audio,video').forEach(applyShellMute);
+  };
+  var sweepShellMute = function () {
+    if (!shellMute) return;
+    scanMedia(document);
+    known.forEach(applyShellMute);
+  };
+
+  (function patchMediaProps() {
+    var proto = HTMLMediaElement.prototype;
+    var mutedDesc = Object.getOwnPropertyDescriptor(proto, 'muted');
+    var volumeDesc = Object.getOwnPropertyDescriptor(proto, 'volume');
+    if (!mutedDesc || !mutedDesc.set) return;
+    var setMuted = mutedDesc.set;
+    var getMuted = mutedDesc.get;
+    Object.defineProperty(proto, 'muted', {
+      configurable: true,
+      enumerable: mutedDesc.enumerable,
+      get: function () { return getMuted.call(this); },
+      set: function (v) {
+        if (shellMute) {
+          forceElSilent(this);
+          setMuted.call(this, true);
+          return;
+        }
+        setMuted.call(this, v);
+      },
+    });
+    if (volumeDesc && volumeDesc.set) {
+      var setVolume = volumeDesc.set;
+      var getVolume = volumeDesc.get;
+      Object.defineProperty(proto, 'volume', {
+        configurable: true,
+        enumerable: volumeDesc.enumerable,
+        get: function () { return getVolume.call(this); },
+        set: function (v) {
+          if (shellMute) {
+            forceElSilent(this);
+            setVolume.call(this, 0);
+            return;
+          }
+          setVolume.call(this, v);
+        },
+      });
+    }
+    var play = proto.play;
+    proto.play = function () {
+      applyShellMute(this);
+      return play.apply(this, arguments);
+    };
+  })();
+
+  if (typeof MutationObserver === 'function') {
+    var mediaMo = new MutationObserver(function (mutations) {
+      if (!shellMute) return;
+      for (var i = 0; i < mutations.length; i += 1) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j += 1) {
+          var node = added[j];
+          if (node.nodeType !== 1) continue;
+          if (node.tagName === 'AUDIO' || node.tagName === 'VIDEO') applyShellMute(node);
+          else scanMedia(node);
+        }
+      }
+    });
+    mediaMo.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  var setShellMute = function (value) {
+    shellMute = Boolean(value);
+    sweepShellMute();
+  };
+
   // 지금 화면 주소·로그인 닉네임 (앱 로그인 저장 칸 auth-storage에서 읽기만 함)
+  var infoPath = location.pathname + location.search;
+  var emitNavigated = function () {
+    var path = location.pathname + location.search;
+    if (path === infoPath) return;
+    infoPath = path;
+    send({ type: 'navigated', path: path });
+  };
   var info = function () {
     var name = null;
     var loggedIn = false;
@@ -32,45 +134,39 @@
       loggedIn = Boolean(saved && saved.state && saved.state.isLoggedIn && user);
       name = user ? (user.nickname || user.name || null) : null;
     } catch (e) { /* 못 읽으면 비움 */ }
-    send({ type: 'info', path: location.pathname + location.search, name: name, loggedIn: loggedIn });
+    emitNavigated();
+    send({ type: 'info', path: infoPath, name: name, loggedIn: loggedIn });
+    if (shellMute) sweepShellMute();
   };
   setInterval(info, 1500);
   window.addEventListener('load', info);
 
-  // 소리 끄기: 재생하는 소리·영상 요소를 기억해 두고 muted만 바꿈 (켤 때는 앱이 정한 원래 값으로 되돌림)
-  var muted = false;
-  var known = [];
-  var original = new WeakMap();
-  var apply = function (el) {
-    if (muted) {
-      if (!original.has(el)) original.set(el, el.muted);
-      el.muted = true;
-    } else if (original.has(el)) {
-      el.muted = original.get(el);
-      original.delete(el);
-    }
-  };
-  var remember = function (el) {
-    if (known.indexOf(el) === -1) known.push(el);
-    if (known.length > 300) known = known.slice(-200);
-  };
-  var play = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function () {
-    remember(this);
-    apply(this);
-    return play.apply(this, arguments);
-  };
-  var setMuted = function (value) {
-    muted = Boolean(value);
-    document.querySelectorAll('audio,video').forEach(remember);
-    known.forEach(apply);
-  };
+  (function patchHistory() {
+    var ps = history.pushState;
+    var rs = history.replaceState;
+    history.pushState = function () {
+      var out = ps.apply(history, arguments);
+      emitNavigated();
+      if (shellMute) sweepShellMute();
+      return out;
+    };
+    history.replaceState = function () {
+      var out = rs.apply(history, arguments);
+      emitNavigated();
+      if (shellMute) sweepShellMute();
+      return out;
+    };
+    window.addEventListener('popstate', function () {
+      emitNavigated();
+      if (shellMute) sweepShellMute();
+    });
+  })();
 
   // 겉 화면이 보내는 말 (겉 화면 주소에서 온 것만)
   window.addEventListener('message', function (e) {
     if (e.source !== window.parent || !e.data || e.data.__multi !== true) return;
     if (!/^http:\/\/multi\.localhost(:\d+)?$/.test(e.origin)) return;
-    if (e.data.type === 'mute') setMuted(e.data.muted);
+    if (e.data.type === 'mute') setShellMute(e.data.muted);
     else if (e.data.type === 'reload') location.reload();
     else if (e.data.type === 'focus') window.focus();
     else if (e.data.type === 'ping') info();

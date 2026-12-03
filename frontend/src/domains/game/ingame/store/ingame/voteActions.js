@@ -53,6 +53,7 @@ export const voteActions = (set) => ({
             phase: "TRIBUNAL",
             dayPhase: null,
             dayVoteResolution,
+            publicVoteReceiptCounts: null,
             tribunal: { defendantUuid },
             // 재판 마감 시각 (판정에 실려 왔을 때만, 아니면 옛 값 지움)
             tribunalDeadline: Number.isFinite(resolution.tribunalDeadline) && resolution.tribunalDeadline > 0
@@ -72,6 +73,7 @@ export const voteActions = (set) => ({
             phase: "NIGHT",
             dayPhase: null,
             dayVoteResolution,
+            publicVoteReceiptCounts: null,
             ...CLEARED_DAY_PHASE_TIMER,
             ...(current.state.nightTurnRole ? {} : CLEARED_NIGHT_TURN),
             ...clearSelfActed(current.state),

@@ -63,22 +63,24 @@ test("A06-M-014 채팅 틀 줄: 색 끔 → 띠 없이 기본색 / 죽은 사람
 const sessionWith = (color) => ({ getThemeStylesByPlayerId: (id) => (id === "p9" ? { color } : null) })
 const tribunalRow = (props) => h(InGamePlayerSessionContext.Provider, { value: sessionWith(NAVY) }, h(TribunalChatRow, { playerId: "p9", senderName: "주원", text: "반론", ...props }))
 
-test("A06-M-015 재판 창 줄(TribunalChatRow): 색 켬 → 이름에만 테마 띠, 본문 기본색 / 죽은 사람 채널 전달 시 회색 이름 띠", () => {
+test("A06-M-015 재판 창 줄(TribunalChatRow): 색 켬 → 이름에만 테마 색+그림자(플레이트 없음), 본문 기본색 / 죽은 사람 채널 회색 이름", () => {
     const li = show(tribunalRow({}))
-    const band = li.querySelector("[data-chat-name-band]")
-    assert.ok(band, "재판 줄 이름 띠가 없음")
-    assert.equal(band.style.color, rgbText(NAVY))
+    const nick = li.querySelector("[data-tribunal-chat-nickname]")
+    assert.ok(nick, "재판 줄 테마 닉네임이 없음")
+    assert.equal(nick.style.color, rgbText(NAVY))
+    assert.ok(nick.style.textShadow, "이름 그림자 없음")
+    assert.equal(nick.style.backgroundColor, "", "이름 플레이트 배경이 남음")
     assert.equal(li.lastElementChild.style.color, "", "재판 말 본문에 테마 색이 남음")
     assert.equal(li.textContent, "주원:\"반론\"")
     drawn.unmount()
     const dead = show(tribunalRow({ channel: "DEAD" }))
-    assert.equal(dead.querySelector("[data-chat-name-band]")?.style.color, rgbText("#a9a9a9"))
+    assert.equal(dead.querySelector("[data-tribunal-chat-nickname]")?.style.color, rgbText("#a9a9a9"))
 })
 
-test("A06-M-016 재판 창 줄: \"닉네임 색상 표시\" 끔 → 이름 띠 없이 모든 칸 기본색", () => {
+test("A06-M-016 재판 창 줄: \"닉네임 색상 표시\" 끔 → 테마 닉네임 없이 모든 칸 기본색", () => {
     useSettingsStore.setState({ chatChecks: { ...firstChatChecks, "nickname-color": false } })
     const li = show(tribunalRow({}))
-    assert.equal(li.querySelector("[data-chat-name-band]"), null)
+    assert.equal(li.querySelector("[data-tribunal-chat-nickname]"), null)
     for (const span of li.querySelectorAll("span")) assert.equal(span.style.color, "")
 })
 
@@ -111,7 +113,7 @@ test("A06-M-018 재판 창 채팅 상태 줄: 오류 → StatusLine에 그 글(�
     assert.equal(drawn.container.querySelector("[data-ingame-chat-status-line]")?.textContent ?? "", "")
 })
 
-test("A06-M-019 재판 채팅·크게 보기 창 죽은 사람 채널 '죽은 사람끼리' 배지 표시", () => {
+test("A06-M-019 재판 채팅·크게 보기 창 죽은 사람 채널에 '죽은 사람끼리' 배지 없음", () => {
     const session = { players: [], localPlayerId: "p0", getThemeStylesByPlayerId: () => null }
     const chatSession = { draft: "", messages: [], status: null, error: null, isDeadChat: true }
     drawn = render(
@@ -119,11 +121,11 @@ test("A06-M-019 재판 채팅·크게 보기 창 죽은 사람 채널 '죽은 �
             InGamePlayerSessionContext.Provider,
             { value: session },
             h(React.Fragment, null,
-                h(TribunalChat, { draft: "", messages: [], status: null, error: null, isDeadChat: true }),
+                h(TribunalChat, { draft: "", messages: [], status: null, error: null }),
                 h(CloseupSheet, { open: true, onClose: () => {}, session: chatSession }),
             ),
         ),
     )
-    assert.equal(drawn.container.querySelector("[data-dead-chat-badge]")?.textContent, "죽은 사람끼리")
-    assert.equal(document.querySelector('[role="dialog"][aria-label="채팅 클로즈업"] [data-dead-chat-badge]')?.textContent, "죽은 사람끼리")
+    assert.equal(drawn.container.querySelector("[data-dead-chat-badge]"), null)
+    assert.equal(document.querySelector('[role="dialog"][aria-label="채팅 클로즈업"] [data-dead-chat-badge]'), null)
 })

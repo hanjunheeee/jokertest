@@ -108,7 +108,11 @@ export default function InGamePage() {
 
             {/* 기록 시트는 플레이어 세션 컨텍스트를 읽어서 Provider 안에 둠 */}
             <RecordSheet open={sidePanel.recordsOpen} onClose={sidePanel.close} />
-            <SettingsSheet open={sidePanel.settingsOpen} onClose={sidePanel.close} />
+            <SettingsSheet
+              open={sidePanel.settingsOpen}
+              onClose={sidePanel.close}
+              onRequestExit={page.requestExit}
+            />
             {/* 재판 연출이 행동·채팅 컨텍스트를 읽어서 Provider 안에 둠 */}
             <OverlayLayer />
           </ActionProvider>

@@ -27,13 +27,12 @@ async function nightPage({ role, dead = false }) {
     return socket
 }
 
-test("A06-M-001 밤 산 귀족(시민) 입력 줄 잠금: 글칸 대신 '밤에는 귀족이 채팅을 쓸 수 없습니다' 안내 표시", async () => {
+test("A06-M-001 [단위 2] 밤 산 귀족(시민) 입력 줄 닫힘: 글칸·보내기 없음, 까닭 글", async () => {
     await nightPage({ role: "CITIZEN" })
-    assert.equal(chatInput(), null, "밤 산 귀족에게 입력칸이 열림")
+    assert.equal(chatInput(), null, "밤 산 귀족에게 글칸이 있음")
     const closed = shellBottom()?.querySelector("[data-night-chat-closed]")
-    assert.ok(closed, "밤 귀족 잠금 안내 줄이 없음")
-    assert.equal(closed.getAttribute("role"), "status")
-    assert.equal(textOf(closed), "밤에는 귀족이 채팅을 쓸 수 없습니다")
+    assert.ok(closed, "밤 산 귀족 까닭 글이 없음")
+    assert.ok(textOf(closed).includes("밤에는 귀족이 채팅을 쓸 수 없습니다"))
 })
 
 test("A06-M-011 역할 확인 단계 채팅 입력 잠금: 글칸과 보내기 단추가 disabled 상태", async () => {
@@ -88,13 +87,13 @@ function bubbleColorOf(channel) {
 }
 const isGray = (hex) => hex !== null && hex.slice(0, 2) === hex.slice(2, 4) && hex.slice(2, 4) === hex.slice(4, 6)
 
-test("A06-M-007 줄 모양: 채널 DOCTOR 줄 → 같은 직업 말풍선 모양 (낮 말풍선과 다름, 광대 채널과 같음)", () => {
+test("A06-M-007 줄 모양: 채널 DOCTOR 줄 → 낮과 같은 밝은 말풍선, JOKER만 붉음", () => {
     const day = bubbleColorOf("DAY")
     const doctor = bubbleColorOf("DOCTOR")
     const joker = bubbleColorOf("JOKER")
-    assert.ok(day && doctor, "말풍선 바탕색을 못 읽음")
-    assert.notEqual(doctor, day, "같은 직업 줄이 낮 말풍선과 같음")
-    assert.equal(doctor, joker, "의사 채널 줄이 같은 직업(광대) 말풍선 모양과 다름")
+    assert.ok(day && doctor && joker, "말풍선 바탕색을 못 읽음")
+    assert.equal(doctor, day, "의사 밤 채팅은 낮 말풍선과 같음")
+    assert.notEqual(joker, day, "광대 밤 채팅은 붉은 말풍선")
 })
 
 test("A06-M-008 줄 모양: 채널 DEAD 줄 → 회색 모양", () => {

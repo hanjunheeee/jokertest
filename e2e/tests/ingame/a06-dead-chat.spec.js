@@ -31,12 +31,12 @@ async function executedJoker(table, user) {
     return t;
 }
 
-test('A06-E-043 처형된 뒤 "죽은 사람끼리"가 진짜 보임 (8명 판) → 표시가 읽히고 입력칸 있음 @game @smoke', async ({ user, table }) => {
+test('A06-E-043 처형된 뒤 "죽은 사람끼리" 표시 없음 (8명 판) → 입력칸 있음 @game @smoke', async ({ user, table }) => {
     test.setTimeout(240_000);
     await executedCitizen(table, user);
     const page = user.page;
     await afterDeath(page);
-    await expectReadable(c.deadBadge(page), k.BADGE_READABLE);
+    await expect(c.deadBadge(page)).toHaveCount(0);
     await expect(c.chatBox(page)).toBeVisible();
     await expect(c.chatBox(page)).toBeEditable();
 });

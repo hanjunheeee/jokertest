@@ -12,9 +12,10 @@ import {
   isSilentChatSendSanitizeCode,
   sanitizeJokerChatText,
 } from "../utils/chatText.js"
+import { INGAME_CHAT_CHANNELS } from "../utils/inGameChatChannel.js"
 import { canReadRoleNightChat, isJokerNightChatEligible } from "../utils/selfAlive.js"
 import { isStaleRoleRevealAckResponse } from "../utils/staleAck.js"
-import { loadChatHistory, saveChatHistory } from "../utils/ingameSessionMemory.js"
+import { saveChatHistory } from "../utils/ingameSessionMemory.js"
 import { useAuthStore } from "../../../auth/store/auth.store.js"
 import { onDisconnect } from "../socket/connection.js"
 import { emitJokerChat } from "../socket/chat.js"
@@ -65,15 +66,30 @@ export function useInGameJokerChatSession({ getPlayerById } = {}) {
   const authUuid = useAuthStore((s) => s.user?.uuid ?? null)
   useEffect(() => {
     invalidate()
-    const restored = loadChatHistory("role", externalGameId, authUuid)
-    dispatch({ type: "GAME_CHANGED", gameId: externalGameId, restored: restored?.ROLE ?? null })
+    dispatch({ type: "GAME_CHANGED", gameId: externalGameId, restored: null })
   }, [externalGameId, authUuid])
 
   // 그 판 같은 직업 채팅 기록을 탭 저장소에 둠
   useEffect(() => {
     if (!state.gameId || !authUuid) return
+    if (gameState?.phase !== "NIGHT") return
     saveChatHistory("role", state.gameId, authUuid, { ROLE: state.messages })
-  }, [state.gameId, state.messages, authUuid])
+  }, [state.gameId, state.messages, authUuid, gameState?.phase])
+
+  // 낮으로 넘어가면 삭제, 다음 밤(dayIndex)에도 전날 밤 글 안 보이게
+  useEffect(() => {
+    if (!externalGameId) return
+    const phase = gameState?.phase
+    const dayIndex = gameState?.dayIndex
+    if (phase !== "NIGHT") {
+      dispatch({ type: "CLEAR_ROLE_NIGHT", gameId: externalGameId })
+      if (authUuid) saveChatHistory("role", externalGameId, authUuid, { ROLE: [] })
+      return
+    }
+    if (Number.isInteger(dayIndex) && dayIndex >= 0) {
+      dispatch({ type: "SYNC_NIGHT_DAY", gameId: externalGameId, dayIndex })
+    }
+  }, [externalGameId, authUuid, gameState?.phase, gameState?.dayIndex])
 
   // 받기는 늘 붙여 두고, 받는 순간 스토어로 밤 같은 직업 채팅을 볼 수 있는지 봄 (죽은 광대는 읽기만)
   // 밤으로 바뀐 뒤 손잡이를 붙이면 느린 화면에선 그 사이 온 첫 말이 빠졌음
@@ -82,18 +98,28 @@ export function useInGameJokerChatSession({ getPlayerById } = {}) {
     return attachJokerChatListener(
       socket,
       (parsed) => {
-        if (!canReadRoleNightChat(useInGameStore.getState().state ?? null)) return
+        const liveState = useInGameStore.getState().state ?? null
+        if (!canReadRoleNightChat(liveState)) return
+        const channel = isJokerNightChatEligible(liveState)
+          ? liveState.self.role
+          : INGAME_CHAT_CHANNELS.JOKER
         dispatch({
           type: "RECEIVE",
           gameId: parsed.gameId,
-          message: { id: parsed.id, senderUuid: parsed.senderUuid, text: parsed.text, sentAt: parsed.sentAt },
+          message: {
+            id: parsed.id,
+            senderUuid: parsed.senderUuid,
+            text: parsed.text,
+            sentAt: parsed.sentAt,
+            channel,
+          },
         })
       },
       () => useInGameStore.getState().gameId,
     )
   }, [socket])
 
-  // 보내기: 글 다듬기에서 걸리면 보내지 않고 오류만 보여 줌
+  // 보내기: 글 다듬기에서 걸리면 보내지 않고 오류만 보여
   const send = () => {
     // 보내는 중·밤 채팅 못 쓸 때·연결·판 없으면 안 보냄
     if (sendingRef.current) return
@@ -179,7 +205,12 @@ export function useInGameJokerChatSession({ getPlayerById } = {}) {
   return {
     draft: view.draft,
     setDraft: (draft) => dispatch({ type: "DRAFT", gameId: externalGameId, draft }),
-    messages: view.messages.map((m) => toJokerChatUiMessage(m, getPlayerById)).filter(Boolean),
+    messages: view.messages
+      .map((m) => {
+        const ui = toJokerChatUiMessage(m, getPlayerById)
+        return ui && m.channel ? { ...ui, channel: m.channel } : ui
+      })
+      .filter(Boolean),
     send,
     status: view.status,
     error: view.error,

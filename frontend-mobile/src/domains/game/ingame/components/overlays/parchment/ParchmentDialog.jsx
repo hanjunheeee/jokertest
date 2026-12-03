@@ -45,17 +45,22 @@ export default function ParchmentDialog({
     showConfirm = true,
     focusKey,
     wrapperProps = {},
+    parchmentFrameClassName = "",
+    parchmentContentClassName = "",
+    scrollContent = true,
+    centerInsetClassName = "safe-pt safe-pb safe-px",
     children,
 }) {
     const reduced = useReducedMotion()
     const variant = getInGameParchmentModalVariant(variantKey)
     const preset = getMotionPreset(variant.animation) ?? NO_MOTION
     const transition = reduced ? preset.reducedTransition : preset.transition
+    const dismissOnBackdrop = variant.dismissOnBackdrop !== false
     // 데스크톱 버튼 간격 두 가지 (띄움 = 단계 입장·밤 결과, 붙임 = 역할 공개·밤 차례)
     const raised = variant.confirmButtonClass === CONFIRM_BTN_CLASS_RAISED_FOCUS
     const confirmRef = useRef(null)
 
-    useEscape(onDismiss, open)
+    useEscape(onDismiss, open && dismissOnBackdrop && Boolean(onDismiss))
 
     // 바로 뜨는 창은 확인 버튼에 초점 (데스크톱 focusConfirmOnMount)
     useEffect(() => {
@@ -72,15 +77,16 @@ export default function ParchmentDialog({
                         type="button"
                         aria-label={variant.backdropLabel}
                         className={variant.backdropClass}
-                        data-sfx-kind="ui-cancel"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={transition}
-                        onClick={onDismiss}
+                        {...(dismissOnBackdrop && onDismiss
+                            ? { "data-sfx-kind": "ui-cancel", onClick: onDismiss }
+                            : { tabIndex: -1, "aria-hidden": "true" })}
                     />
                     <div className={variant.wrapClass}>
-                        <div className="flex h-full w-full items-center justify-center safe-pt safe-pb safe-px">
+                        <div className={`flex h-full w-full items-center justify-center ${centerInsetClassName}`.trim()}>
                             <motion.div
                                 role="dialog"
                                 aria-modal="true"
@@ -92,7 +98,11 @@ export default function ParchmentDialog({
                                 exit={preset.getPanelExit(reduced)}
                                 transition={transition}
                             >
-                                <ParchmentFrame>
+                                <ParchmentFrame
+                                    className={parchmentFrameClassName}
+                                    contentClassName={parchmentContentClassName}
+                                    scrollContent={scrollContent}
+                                >
                                     {children}
                                     {showConfirm && onDismiss ? (
                                         <ConfirmButton

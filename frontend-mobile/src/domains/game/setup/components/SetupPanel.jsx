@@ -11,6 +11,7 @@ import SetupSettingsScrollArea from "@m/domains/game/shared/settings/SetupSettin
 import { PARCHMENT_STYLE } from "../constants/setupLayout.js"
 import SetupTabs from "./SetupTabs.jsx"
 import SetupActions from "./actions/SetupActions.jsx"
+import RoomSetupTipClickGuide from "./tip/RoomSetupTipClickGuide.jsx"
 
 // 설정 패널 (처음 탭은 일반, 역할 구성은 데스크톱처럼 일반 탭 끝에)
 export default function SetupPanel({
@@ -44,7 +45,7 @@ export default function SetupPanel({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col">
-          <SetupSettingsScrollArea scrollKey={activeTab} parchmentStyle={PARCHMENT_STYLE}>
+          <SetupSettingsScrollArea scrollKey={activeTab} parchmentStyle={PARCHMENT_STYLE} chrome={<RoomSetupTipClickGuide />}>
             {activeTab === "general" ? (
               <SettingList
                 look="setup"

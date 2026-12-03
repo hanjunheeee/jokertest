@@ -6,6 +6,7 @@ import { useInGamePlayerSession } from "../hooks/useInGamePlayerSession.js"
 import { useInGameStore } from "../store/ingameStore.js"
 import { InGamePlayerSessionContext } from "./InGamePlayerSessionContext.js"
 import { buildPlayerSessionSourceFromGameState } from "../utils/buildPlayerSessionSourceFromGameState.js"
+import { augmentSourcePlayersAccountCosmetics } from "../utils/augmentSourcePlayersAccountCosmetics.js"
 
 // 판 상태로 플레이어 목록 만들어 넣음 (찾기·테마 함수 포함)
 export function InGamePlayerSessionProvider({
@@ -18,7 +19,11 @@ export function InGamePlayerSessionProvider({
   const [lastValid, setLastValid] = useState(null)
   const hasPlayers = Boolean(built.sourcePlayers?.length)
   if (hasPlayers && lastValid !== built) setLastValid(built)
-  const { sourcePlayers, localPlayerId } = hasPlayers ? built : (lastValid ?? built)
+  const { sourcePlayers: rawSourcePlayers, localPlayerId } = hasPlayers ? built : (lastValid ?? built)
+  const sourcePlayers = useMemo(
+    () => augmentSourcePlayersAccountCosmetics(rawSourcePlayers, localPlayerId, gameState?.players),
+    [rawSourcePlayers, localPlayerId, gameState?.players],
+  )
   const session = useInGamePlayerSession({ playerCount, sourcePlayers, localPlayerId })
 
   return (

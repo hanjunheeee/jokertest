@@ -70,7 +70,6 @@ function prepareJokerChatMessage(uuid, gameId, text, { now = Date.now } = {}) {
     // 밤에만, 산 사람만 (죽은 사람은 죽은 사람 채팅으로, 사용자 결정 2026-11-09)
     if (session.phase !== 'NIGHT') return { ok: false, code: 'INVALID_PHASE' }
     if (actor.alive !== true) return { ok: false, code: 'NOT_ELIGIBLE' }
-    // 시민은 밤 채팅 없음 (사용자 결정 2026-11-16)
     if (!isNightChatRole(actor.role)) return { ok: false, code: 'NOT_ELIGIBLE' }
 
     // 글 검사

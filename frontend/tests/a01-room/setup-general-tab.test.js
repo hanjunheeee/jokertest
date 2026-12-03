@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import "../helpers/domSetup.mjs"
 
 const React = await import("react")
-const { render, screen, cleanup } = await import("@testing-library/react")
+const { render, screen, cleanup, fireEvent } = await import("@testing-library/react")
 const { default: GameSetupPanel } = await import("../../src/domains/game/setup/components/GameSetupPanel.jsx")
 const H = await import("./a01a-helpers.mjs")
 
@@ -133,4 +133,15 @@ test("A01-F-128 직접 지정 → 귀족 수 안내 글", () => {
   renderPanel()
   goCustom()
   assert.ok(bodyText().includes("귀족 수는 게임 시작 시점의 실제 참가 인원에서 지정한 역할을 뺀 나머지로 정해집니다."))
+})
+
+test("A01-F-129 설정 목록 좌측 상단 tip → hover 시 옆 양피지 대제목 '[tip]'", () => {
+  renderPanel()
+  const trigger = screen.getByTestId("room-setup-tip-trigger")
+  assert.ok(trigger, "퀘스천마크 단추 없음")
+  const host = trigger.parentElement
+  fireEvent.mouseEnter(host)
+  const popover = screen.getByTestId("room-setup-tip-popover")
+  assert.ok(popover, "tip 양피지가 안 뜸")
+  assert.match(popover.textContent, /\[tip\]/)
 })

@@ -2,7 +2,7 @@
 // 조커 채팅 세션 훅이 사용
 
 // 판이 바뀔 때 되돌릴 처음 값 (판 id 빼고)
-const INITIAL_SYNCED_STATE_BASE = { messages: [], draft: "", status: "idle", error: null }
+const INITIAL_SYNCED_STATE_BASE = { messages: [], draft: "", status: "idle", error: null, nightDayIndex: null }
 
 // 다른 판이면 처음 상태로 바꿈 (새로고침 전 그 판 기록이 있으면 채움)
 function withGameSync(state, gameId, restored = null) {
@@ -52,6 +52,16 @@ export function jokerChatReducer(state, action) {
       if (action.gameId !== state.gameId) return state
       if (state.status !== "sending") return state
       return { ...state, status: "idle", error: null }
+
+    // 밤이 끝나거나 다음 밤(dayIndex)으로 넘어가면 같은 직업 채팅 목록 비움
+    case "CLEAR_ROLE_NIGHT":
+      if (action.gameId !== state.gameId) return state
+      return { ...state, messages: [], nightDayIndex: null }
+
+    case "SYNC_NIGHT_DAY":
+      if (action.gameId !== state.gameId) return state
+      if (state.nightDayIndex === action.dayIndex) return state
+      return { ...state, messages: [], nightDayIndex: action.dayIndex }
 
     default:
       return state

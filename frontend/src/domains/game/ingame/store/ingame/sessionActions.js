@@ -127,12 +127,25 @@ export const sessionActions = (set) => ({
         ? tagDayVoteSubmissionDay(nextSelf, submissionDay)
         : nextSelf
 
+      const payloadDayIndex = Number.isInteger(payload.dayIndex) ? payload.dayIndex : null
+      const staleVoteReceipts = payloadDayIndex !== null && payloadDayIndex !== current.state.dayIndex
+      let voteReceiptPatch = {}
+      if (staleVoteReceipts) {
+        voteReceiptPatch = { publicVoteReceiptCounts: null }
+      } else if (
+        Object.hasOwn(payload, "publicVoteReceiptCounts")
+        && isPlainObject(payload.publicVoteReceiptCounts)
+      ) {
+        voteReceiptPatch = { publicVoteReceiptCounts: { ...payload.publicVoteReceiptCounts } }
+      }
+
       return {
         state: {
           ...current.state,
           self: taggedSelf,
           ...(Number.isInteger(incomingSeq) ? { selfProgressSeq: incomingSeq } : {}),
           ...(isPublicProgress(payload.progress) ? { progress: { ...payload.progress } } : {}),
+          ...voteReceiptPatch,
         },
       }
     }),

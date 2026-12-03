@@ -34,10 +34,10 @@ test('A04-E-062 PC 7명 판 내가 피고·유죄 → 추방 연출 뒤 "사망 
     await expect(page).toHaveURL(/\/ingame/);
     await K.night.expectCard(page, user.account.nickname, 'dead');
     // 표시 칸은 누름이 통과하는 칸이라 가려짐 검사는 뺌
-    await K.readable(c.deadBadge(page), { uncovered: false });
+    await expect(c.deadBadge(page)).toHaveCount(0);
 });
 
-test('A04-E-064 PC 8명 판 처형된 내가 글을 씀 → 내 글이 죽은 사람끼리 채널, "죽은 사람끼리" 표시, 산 봇은 못 받음 @game', async ({ user, table }) => {
+test('A04-E-064 PC 8명 판 처형된 내가 글을 씀 → 내 글이 죽은 사람끼리 채널, "죽은 사람끼리" 표시 없음, 산 봇은 못 받음 @game', async ({ user, table }) => {
     const t = await getExecuted(table, user, 8);
     const page = user.page;
     const text = c.uniq('처형뒤');

@@ -16,11 +16,13 @@ export default function InGameParchmentConfirmButton({
   label = PARCHMENT_CONFIRM_LABEL,
   onClick,
   className = CONFIRM_BTN_CLASS_TIGHT,
+  labelClassName = LABEL_CLASS,
   buttonRef,
   sfxKind = "ui-confirm",
   type = "button",
   disabled = false,
   assetSrc = BTN_ASSET,
+  ...buttonProps
 }) {
   const focusClass = className.includes("focus-visible:")
     ? `outline-none ${className}`
@@ -47,7 +49,7 @@ export default function InGameParchmentConfirmButton({
     }),
     createElement(
       "span",
-      { className: LABEL_CLASS },
+      { className: labelClassName },
       label,
     ),
   )

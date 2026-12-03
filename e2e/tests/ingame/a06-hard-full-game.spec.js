@@ -246,7 +246,7 @@ test('A06-H-005 한 판 처음부터 끝까지 채팅 (사람 3 + 봇 5 = 8명):
     await c.expectLine(victim.page, nick(defendant), deadA);
     await sayAndSee(victim, deadB);
     await c.expectLine(defendant.page, nick(victim), deadB);
-    await expectReadable(c.deadBadge(victim.page), BADGE_READABLE);
+    await expect(c.deadBadge(victim.page)).toHaveCount(0);
     const dayC = uniq('낮셋');
     await sayAndSee(doctor, dayC);
     await expect(c.chatLog(doctor.page)).not.toContainText(deadA);

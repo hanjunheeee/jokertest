@@ -20,7 +20,9 @@ function latestServerAt(messages = [], emojis = []) {
 export function useTalkFeed() {
     const session = useInGameChatSessionContext()
     const { localPlayerId, getPlayerById } = useInGamePlayerSessionContext()
-    const joker = useInGameStore((s) => isJokerNightChatEligible(s.state))
+    const joker = useInGameStore(
+        (s) => s.state?.phase === "NIGHT" && s.state?.self?.role === "JOKER",
+    )
     const emojis = useEmojiHistory()
     const latestAt = latestServerAt(session.messages, emojis)
     const notices = useSystemNotices(latestAt)
@@ -37,8 +39,5 @@ export function useTalkFeed() {
         [session.messages, notices, emojis, localPlayerId, joker, getPlayerById],
     )
 
-    // 죽은 뒤엔 죽은 사람끼리 채팅 (채팅 세션이 알려 줌)
-    const dead = session.isDeadChat === true
-
-    return { lines, joker, dead, session }
+    return { lines, joker, session }
 }

@@ -44,22 +44,43 @@ export const MATCHING_PROMPT_CLASS =
   "text-center font-subheading app-text-scaled [--app-text-size:clamp(1.38rem,1.92vw,1.58rem)] font-bold leading-snug text-[#1a1008]"
 
 export const SLOTS_GRID_CLASS =
-  "mt-[clamp(3.75rem,7.8vh,5.75rem)] flex min-h-[clamp(6.65rem,13.5vh,9.35rem)] shrink-0 flex-col items-center justify-center gap-[clamp(0.42rem,0.88vh,0.68rem)]"
+  "mt-[clamp(3.75rem,7.8vh,5.75rem)] flex min-h-[clamp(6.65rem,13.5vh,9.35rem)] shrink-0 flex-col items-center justify-center gap-[clamp(0.34rem,0.72vh,0.56rem)]"
 
 export const SLOTS_ROW_CLASS =
-  "flex items-end justify-center gap-[clamp(0.42rem,1vw,0.82rem)]"
+  "flex items-end justify-center gap-[clamp(0.34rem,0.82vw,0.68rem)]"
 
 export const SLOT_CLASS_LARGE =
-  "block h-auto w-[clamp(5.35rem,9.4vw,7.35rem)] max-w-full shrink-0 select-none object-contain"
+  "block h-auto w-[clamp(4.95rem,8.65vw,6.85rem)] max-w-full shrink-0 select-none object-contain"
 
 export const SLOT_CLASS_COMPACT =
-  "block h-auto w-[clamp(4.25rem,7.2vw,5.75rem)] max-w-full shrink-0 select-none object-contain"
+  "block h-auto w-[clamp(3.95rem,6.65vw,5.35rem)] max-w-full shrink-0 select-none object-contain"
 
 export const SLOT_NOT_READY_OFFSET_CLASS =
-  "-translate-y-[clamp(0.42rem,2.1vh,0.75rem)]"
+  "-translate-y-[clamp(0.38rem,1.9vh,0.68rem)]"
 
 export const SLOT_WRAP_CLASS =
   "flex flex-col items-center"
+
+// 준비/미준비 실루엣 높이 차·미준비 translate가 닉네임 Y를 밀지 않도록 고정 높이(바닥 정렬)
+export const SLOT_SILHOUETTE_FRAME_LARGE =
+  "flex w-[clamp(4.95rem,8.65vw,6.85rem)] min-h-[clamp(6.45rem,11.5vh,8.55rem)] items-end justify-center"
+export const SLOT_SILHOUETTE_FRAME_COMPACT =
+  "flex w-[clamp(3.95rem,6.65vw,5.35rem)] min-h-[clamp(5.15rem,9.05vh,6.85rem)] items-end justify-center"
+
+export const SLOT_NICKNAME_TAG_WRAP_CLASS =
+  "pointer-events-none relative z-[1] mb-[clamp(0.2rem,0.44vh,0.36rem)] inline-flex w-[clamp(5.25rem,8.85vw,7.65rem)] max-w-full items-center justify-center"
+
+export const SLOT_NICKNAME_TAG_IMG_CLASS =
+  "block h-[clamp(1.28rem,2.1vh,1.55rem)] w-full select-none object-fill"
+
+export const SLOT_NICKNAME_TAG_LABEL_CLASS =
+  "pointer-events-none absolute inset-0 flex items-center justify-center truncate px-[0.5rem] text-center font-subheading app-text-scaled [--app-text-size:clamp(0.8rem,1.06vw,0.94rem)] font-bold leading-none tracking-tight text-[#f5f0e6] [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
+
+export const MATCHING_SEAT_NICKNAME_TAG = Object.freeze({
+  wrap: SLOT_NICKNAME_TAG_WRAP_CLASS,
+  img: SLOT_NICKNAME_TAG_IMG_CLASS,
+  label: SLOT_NICKNAME_TAG_LABEL_CLASS,
+})
 
 export const WAITING_MSG_CLASS =
   "mt-[clamp(0.58rem,1.2vh,0.92rem)] shrink-0 text-center font-subheading app-text-scaled [--app-text-size:clamp(1.08rem,1.42vw,1.22rem)] font-bold text-[#1a1008]"

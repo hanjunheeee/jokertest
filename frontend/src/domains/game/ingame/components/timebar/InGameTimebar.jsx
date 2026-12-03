@@ -1,4 +1,4 @@
-// 위쪽 시간 바 (낮 단계·남은 시간), 타이머 자리가 채팅이어도 재판 연출 중이면 바 위에 남은 초를 보임
+// 위쪽 시간 바 (낮 단계·트랙), 단계 명패·타이머는 설정된 자리(바/채팅)에만 (재판 연출 중엔 바 위 타이머 없음)
 // InGamePage가 씀
 import {
   DAY_TIMEBAR_ACTIVE_PHASE,
@@ -103,7 +103,6 @@ export default function InGameTimebar({
   className = POSITION_CLASS,
   showResourcesWithoutLabel = false,
 }) {
-  // 재판 연출 중엔 채팅 틀(틀 안 타이머)이 숨음 → 타이머 자리가 채팅이어도 바 위에 남은 시간을 보임
   const tribunalOpen = useInGameStore((s) => selectTribunalPresentationOpen(s.state))
   // 표가 다 차 마감이 당겨진 동안 바에 표시 속성 붙임
   const settled = useInGameStore((s) => selectInGamePhaseSettled(s.state))
@@ -115,7 +114,8 @@ export default function InGameTimebar({
   const remainingSec = remainingSecProp ?? internalProgress.remainingSec
   const hasStatusLabel = typeof statusLabel === "string" && statusLabel.length > 0
   const showTimerOnTimebar =
-    (timerPlacement === INGAME_TIMER_PLACEMENT.TIMEBAR || tribunalOpen)
+    !tribunalOpen
+    && timerPlacement === INGAME_TIMER_PLACEMENT.TIMEBAR
     && (hasStatusLabel || showResourcesWithoutLabel)
 
   const dayLabel = `제 ${day}일`

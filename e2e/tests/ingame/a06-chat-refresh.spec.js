@@ -78,11 +78,11 @@ test('A06-E-111 새로고침 뒤 죽은 사람 표시 그대로 (8명 판) → �
     const page = user.page;
     await k.execute(t, user.account.uuid);
     await c.readyToChat(page, { timeoutMs: 60_000 });
-    await expectReadable(c.deadBadge(page), k.BADGE_READABLE);
+    await expect(c.deadBadge(page)).toHaveCount(0);
 
     await page.reload();
     await c.readyToChat(page, { timeoutMs: 60_000 });
-    await expectReadable(c.deadBadge(page), k.BADGE_READABLE);
+    await expect(c.deadBadge(page)).toHaveCount(0);
     await expect(c.chatBox(page)).toBeEditable();
 });
 

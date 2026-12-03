@@ -15,7 +15,6 @@ export default function InGameTribunalPresentationChatPanel({
   status = null,
   error = null,
   truncateDraftOnInput = false,
-  isDeadChat = false,
   showEmbeddedPhaseTimer = false,
   embeddedPhaseTimerStatusLabel = null,
   embeddedPhaseTimerRemainingRatio = 0,
@@ -36,7 +35,6 @@ export default function InGameTribunalPresentationChatPanel({
         status={status}
         error={error}
         truncateDraftOnInput={truncateDraftOnInput}
-        isDeadChat={isDeadChat}
         showEmbeddedPhaseTimer={showEmbeddedPhaseTimer}
         embeddedPhaseTimerStatusLabel={embeddedPhaseTimerStatusLabel}
         embeddedPhaseTimerRemainingRatio={embeddedPhaseTimerRemainingRatio}

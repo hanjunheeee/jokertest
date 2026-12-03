@@ -13,6 +13,7 @@ export default function DefendantCard({ defendant, className = "" }) {
                 status={defendant.status}
                 theme={defendant.theme}
                 fitName
+                plainNickname
                 withE2e={false}
                 className="w-full"
             />

@@ -91,6 +91,22 @@ test("A01-F-544 정원 10 · 지금 10명 → 대상 = 나 뺀 9명, 자리 번�
   assert.ok(targets.every((t) => typeof t.membershipId === "string" && t.membershipId.length > 0))
 })
 
+test("A01-F-544-2 추방 대상에 방 명단의 프로필 사진·테두리 id 포함", () => {
+  const room = roomOf({ n: 3, max: 6 })
+  room.players[1] = {
+    ...room.players[1],
+    accountProfilePhotoId: "player-profile-금빛가면",
+    accountProfileBorderId: "profile-border-평민",
+  }
+  signIn("host")
+  useFakeSocket()
+  useMatchingStore.getState().setRoom(room)
+  const view = renderHook(() => useMatchingRoomKick({ isRoomVerified: true }))
+  const guest = view.result.current.kickTargets.find((t) => t.uuid === "guest-1")
+  assert.equal(guest.accountProfilePhotoId, "player-profile-금빛가면")
+  assert.equal(guest.accountProfileBorderId, "profile-border-평민")
+})
+
 test("A01-F-545 혼자 있는 방 (정원 5 · 1명) → 대상 0명", () => {
   const { view } = setup({ room: roomOf({ n: 1, max: 5 }) })
   assert.equal(view.result.current.kickTargets.length, 0)

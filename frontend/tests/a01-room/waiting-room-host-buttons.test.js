@@ -193,11 +193,10 @@ test("A01-F-160 누른 뒤 답 전 → 시작 단추 꺼짐", async () => {
   await act(async () => later.resolve({ ok: true, gameId: "g-1" }))
 })
 
-test("A01-F-161 방 title '가나다의 방' → 대기방 머리에 그 글", async () => {
+test("A01-F-161 방 title '가나다의 방' → 대기방 화면에는 방 이름 배지를 안 그림", async () => {
   H.renderMatchingPage({ room: H.roomOf({ n: 5, extra: { title: "가나다의 방" } }) })
   await waitVerified()
-  assert.ok(document.body.textContent.includes("가나다의 방"), "대기방 화면에 방 이름 글 있음")
-  assert.equal(screen.getByTestId("matching-room-title").textContent, "가나다의 방")
+  assert.equal(screen.queryByTestId("matching-room-title"), null)
 })
 
 test("A01-F-161-2 방 값에 title 칸 없음 → 방 이름 글을 안 그림", async () => {

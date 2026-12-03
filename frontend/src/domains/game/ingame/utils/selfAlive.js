@@ -24,7 +24,7 @@ export function resolveInGameSelfAliveForControls(state, localSessionPlayer) {
   return isSessionPlayerAlive(localSessionPlayer)
 }
 
-// 밤 같은 직업 채팅 직업들, 시민은 뺌 (서버와 같음, 사용자 결정 2026-11-16)
+// 밤 같은 직업 채팅 직업들 (서버 rules.js와 같음, 시민 제외)
 const NIGHT_CHAT_ROLES = ["JOKER", "DOCTOR", "GUARD", "WITCH_HUNTER"]
 
 // 밤 같은 직업 채팅을 쓸 수 있는지: 밤에 산 사람 중 위 직업만 (죽은 사람은 죽은 사람 채팅, 사용자 결정 2026-11-09)
@@ -35,9 +35,9 @@ export function isJokerNightChatEligible(state) {
   return NIGHT_CHAT_ROLES.includes(state?.self?.role)
 }
 
-// 밤 같은 직업 채팅을 받아 볼 수 있는지: 쓸 수 있는 사람 + 죽은 광대 (서버가 죽은 광대한테도 보냄, 읽기만)
+// 밤 같은 직업 채팅을 받아 볼 수 있는지: 산 같은 직업 채널 + 밤에 죽은 사람은 광대 채팅만 (읽기)
 export function canReadRoleNightChat(state) {
   if (isJokerNightChatEligible(state)) return true
   if (state?.phase !== "NIGHT") return false
-  return selectInGameSelfAlive(state) === false && state?.self?.role === "JOKER"
+  return selectInGameSelfAlive(state) === false
 }

@@ -1,4 +1,4 @@
-// 채팅 내용 틀: 틀 그림·메시지 목록·입력칸·보내기·상태 줄을 한 판에 배치, 밤에 산 시민은 입력칸 대신 까닭 한 줄, 역할 확인 동안은 입력칸 꺼짐
+// 채팅 내용 틀: 틀 그림·메시지 목록·입력칸·보내기·상태 줄을 한 판에 배치, 역할 확인 동안은 입력칸 꺼
 // 채팅 틀·크게 보기 창·재판 연출 채팅이 사용, 모양 차이는 variant로 나눔
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
@@ -29,7 +29,7 @@ import { useInGameStore } from "../../store/ingameStore.js"
 import {
   isNightChatInputClosed,
   isRoleRevealChatLocked,
-  NIGHT_CHAT_CLOSED_TEXT,
+  NIGHT_CITIZEN_CHAT_CLOSED_TEXT,
   ROLE_REVEAL_CHAT_LOCKED_TEXT,
 } from "../../utils/inGameChatChannel.js"
 
@@ -39,14 +39,6 @@ const CHAT_ROOT_CLASS =
 
 const CHAT_ROOT_BOARD_CLASS =
   `${CHAT_ROOT_CLASS} cursor-pointer`
-
-// 죽은 사람끼리 표시 (채팅 목록 칸 맨 위 가운데, 회색)
-const DEAD_CHAT_BADGE_CLASS =
-  "absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#9a9a9a]/60 bg-black/70 px-2 py-0.5 text-[0.62rem] font-semibold tracking-wide text-[#d4d4d4]"
-
-// 밤 시민 입력칸 닫힘 까닭 (어두운 바탕에 밝은 글자, 틀 그림 위에서도 보이게)
-const NIGHT_CLOSED_TEXT_CLASS =
-  "w-full truncate rounded bg-black/75 px-2 py-1 text-center text-[clamp(0.6rem,2.6cqi,0.85rem)] font-semibold text-[#f2e6cf]"
 
 const CHAT_FRAME_IMAGE_CLASS =
   "pointer-events-none absolute inset-0 h-full w-full select-none object-fill transition-[filter,transform] duration-200 ease-out group-hover:scale-[1.004] group-hover:brightness-[1.04]"
@@ -79,11 +71,10 @@ function useTextFieldWidth(inputWrapRef, layoutReady, inputClosed) {
   return textFieldWidth
 }
 
-// 하단 입력 줄 그리기 (밤 산 시민은 닫힘 문구, 그 밖엔 입력칸과 보내기 단추)
+// 하단 입력 줄 그리기
 function ChatTextFieldRow({
   variant,
   useUnifiedFrame,
-  inputClosed,
   inputLocked,
   inputWrapRef,
   draft,
@@ -97,35 +88,27 @@ function ChatTextFieldRow({
       style={getTextFieldInset(variant, { withEmbeddedPhaseTimer: useUnifiedFrame })}
       data-chat-interactive
     >
-      {inputClosed ? (
-        <p role="status" className={NIGHT_CLOSED_TEXT_CLASS} data-night-chat-closed="">
-          {NIGHT_CHAT_CLOSED_TEXT}
-        </p>
-      ) : (
-        <>
-          <InGameChatInput
-            ref={inputWrapRef}
-            value={draft}
-            onChange={(event) =>
-              onDraftChange(
-                truncateDraftOnInput
-                  ? event.target.value.slice(0, INPUT_MAX_LENGTH)
-                  : event.target.value,
-              )
-            }
-            onSend={onSend}
-            className={getInputShiftClass(variant)}
-            truncateDraftOnInput={truncateDraftOnInput}
-            disabled={inputLocked}
-            disabledHint={ROLE_REVEAL_CHAT_LOCKED_TEXT}
-          />
-          <InGameChatSendButton
-            onSend={onSend}
-            className={getSendBtnShiftClass(variant)}
-            disabled={inputLocked}
-          />
-        </>
-      )}
+      <InGameChatInput
+        ref={inputWrapRef}
+        value={draft}
+        onChange={(event) =>
+          onDraftChange(
+            truncateDraftOnInput
+              ? event.target.value.slice(0, INPUT_MAX_LENGTH)
+              : event.target.value,
+          )
+        }
+        onSend={onSend}
+        className={getInputShiftClass(variant)}
+        truncateDraftOnInput={truncateDraftOnInput}
+        disabled={inputLocked}
+        disabledHint={ROLE_REVEAL_CHAT_LOCKED_TEXT}
+      />
+      <InGameChatSendButton
+        onSend={onSend}
+        className={getSendBtnShiftClass(variant)}
+        disabled={inputLocked}
+      />
     </div>
   )
 }
@@ -133,7 +116,7 @@ function ChatTextFieldRow({
 // 채팅 한 판 그리기, 타이머가 없을 때는 빈 명패·시계 상자가 없는 틀을 씀
 export default function InGameChatContent({
   variant = "board", draft, messages, onDraftChange, onSend, onOpenCloseup = null,
-  status = null, error = null, truncateDraftOnInput = true, isDeadChat = false,
+  status = null, error = null, truncateDraftOnInput = true,
   showEmbeddedPhaseTimer = false, embeddedPhaseTimerStatusLabel = null,
   embeddedPhaseTimerRemainingRatio = 0, embeddedPhaseTimerRemainingSec = null,
   embeddedPhaseTimerShowResourcesWithoutLabel = false,
@@ -141,9 +124,11 @@ export default function InGameChatContent({
   const [layoutReady, setLayoutReady] = useState(false)
   const inputWrapRef = useRef(null)
   const isBoard = variant === "board"
-  const inputClosed = useInGameStore((s) => isNightChatInputClosed(s.state))
-  const inputLocked = useInGameStore((s) => isRoleRevealChatLocked(s.state))
-  const textFieldWidth = useTextFieldWidth(inputWrapRef, layoutReady, inputClosed)
+  const roleRevealLocked = useInGameStore((s) => isRoleRevealChatLocked(s.state))
+  const nightInputClosed = useInGameStore((s) => isNightChatInputClosed(s.state))
+  const inputLocked = roleRevealLocked
+  const hideInputRow = nightInputClosed
+  const textFieldWidth = useTextFieldWidth(inputWrapRef, layoutReady, hideInputRow)
   const useUnifiedFrame = showEmbeddedPhaseTimer && INGAME_CHAT_USE_UNIFIED_PANEL
   const frameSrc = useUnifiedFrame ? INGAME_CHAT_ASSETS.frame : INGAME_CHAT_ASSETS.frameWithoutTimer
   const listInset = getMsgListInset(variant, { withEmbeddedPhaseTimer: showEmbeddedPhaseTimer })
@@ -192,16 +177,22 @@ export default function InGameChatContent({
         <div className={MSG_LIST_CONTAINER_CLASS} style={listInset} data-chat-interactive>
           <InGameChatMessageList messages={messages} textFieldWidth={textFieldWidth} />
         </div>
-        {isDeadChat ? (
-          <div className="pointer-events-none absolute" style={listInset}>
-            <p className={DEAD_CHAT_BADGE_CLASS} data-dead-chat-badge="">죽은 사람끼리</p>
+        {hideInputRow ? (
+          <div
+            className={TEXT_FIELD_ROW_CLASS}
+            style={getTextFieldInset(variant, { withEmbeddedPhaseTimer: useUnifiedFrame })}
+          >
+            <p role="status" data-night-chat-closed="" className="text-center text-sm text-black">
+              {NIGHT_CITIZEN_CHAT_CLOSED_TEXT}
+            </p>
           </div>
-        ) : null}
-        <ChatTextFieldRow
-          variant={variant} useUnifiedFrame={useUnifiedFrame}
-          inputClosed={inputClosed} inputLocked={inputLocked} inputWrapRef={inputWrapRef}
-          draft={draft} onDraftChange={onDraftChange} truncateDraftOnInput={truncateDraftOnInput} onSend={handleSend}
-        />
+        ) : (
+          <ChatTextFieldRow
+            variant={variant} useUnifiedFrame={useUnifiedFrame}
+            inputLocked={inputLocked} inputWrapRef={inputWrapRef}
+            draft={draft} onDraftChange={onDraftChange} truncateDraftOnInput={truncateDraftOnInput} onSend={handleSend}
+          />
+        )}
         <div className={STATUS_LINE_WRAP_CLASS} style={getStatusLineInset(variant)}>
           <InGameChatStatusLine status={status} error={error} />
         </div>

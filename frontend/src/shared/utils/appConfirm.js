@@ -1,4 +1,4 @@
-// 앱 확인 창 (기본: window.confirm, 모바일은 양피지 확인 창으로 바꿀 수 있음)
+// 앱 확인 창 (기본: window.confirm, 설치 시 PC·모바일 양피지 확인 창)
 let handler = null
 
 export function setAppConfirmHandler(fn) {

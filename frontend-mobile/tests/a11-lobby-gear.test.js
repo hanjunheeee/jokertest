@@ -1,4 +1,4 @@
-// 모바일 로비 프로필 배너 시험: 톱니는 장식(눌러도 /lobby 그대로, "계정 설정" 단추 없음), 배너 누르면 마이페이지
+// 모바일 로비 프로필 배너 시험: 톱니 없음, "계정 설정" 단추 없음, 배너 누르면 마이페이지
 // 목록 A11b 모바일 A11-M-501·502 (돌리기: frontend-mobile 폴더에서 node --test --test-concurrency=1 tests/a11-lobby-gear.test.js)
 import "./helpers/mobileLoader.mjs"
 import { React } from "./helpers/dom.mjs"
@@ -22,19 +22,10 @@ async function openLobby() {
     await waitUntil(() => buttonNamed("마이페이지") !== null, { label: "프로필 배너" })
 }
 
-test("A11-M-501 모바일 로비 톱니 = 순수 장식: '계정 설정' 단추 0개, aria-hidden span, 눌러도 /lobby 그대로", async () => {
+test("A11-M-501 모바일 로비에 설정 톱니 그림·'계정 설정' 단추 없음", async () => {
     await openLobby()
     assert.equal(buttonNamed("계정 설정"), null, "계정 설정 단추가 남아 있음")
-    const banner = buttonNamed("마이페이지")
-    const gearImg = document.querySelector(`img[src="${GEAR_SRC}"]`)
-    assert.ok(gearImg, "톱니 장식 그림이 없음")
-    const gearWrap = gearImg.parentElement
-    assert.equal(gearWrap.tagName, "SPAN")
-    assert.equal(gearWrap.getAttribute("aria-hidden"), "true")
-    assert.equal(banner.contains(gearWrap), false, "톱니가 배너 단추 안에 들어가 누름이 번짐")
-    click(gearImg)
-    await flush()
-    assert.equal(router.state.location.pathname, "/lobby")
+    assert.equal(document.querySelector(`img[src="${GEAR_SRC}"]`), null, "톱니 장식 그림이 남아 있음")
 })
 
 test("A11-M-502 모바일 배너 누름 → /mypage", async () => {

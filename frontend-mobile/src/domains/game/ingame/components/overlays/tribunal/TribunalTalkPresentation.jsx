@@ -7,7 +7,6 @@ import {
     BACKDROP_MOTION,
     CARD_MOTION,
 } from "@/domains/game/ingame/constants/tribunalPresentation/ingameTribunalPresentationMotion.js"
-import { useHudInset } from "../../../hooks/overlays/useHudInset.js"
 import {
     TRIBUNAL_TALK_EXIT_MS,
     useTribunalTalkSequence,
@@ -15,14 +14,13 @@ import {
 import { TRIBUNAL_PRESENTATION_FIXED_CLASS } from "@m/domains/game/ingame/constants/tribunalPresentationLayer.js"
 import DefendantCard from "./DefendantCard.jsx"
 
-const STAGE_CLASS = "flex h-full flex-col items-center justify-center gap-4 px-4"
+const STAGE_CLASS = "absolute inset-0 flex flex-col items-center justify-center gap-4 px-4"
 const CLUSTER_CLASS = "flex w-full max-w-[24rem] flex-col items-center gap-5"
 const CARD_WRAP_CLASS = "w-[min(56vw,16rem,36svh)]"
 
 const ACCUSATION_TEXT_CLASS =
     "max-w-[min(92vw,22rem)] text-balance text-center font-display app-text-scaled [--app-text-size:clamp(1.05rem,4.6vw,1.4rem)] font-medium leading-snug tracking-normal text-[#f5e8c8] antialiased [text-shadow:0_2px_8px_rgba(0,0,0,0.88)]"
 
-// 안내 문구가 초상보다 조금 먼저 뜸
 const ACCUSATION_MOTION = {
     hidden: { opacity: 0, y: -14, scale: 0.94 },
     visible: {
@@ -52,7 +50,6 @@ function accusationLine(nickname) {
 
 export default function TribunalTalkPresentation({ open, onDismiss, defendant }) {
     const reduced = useReducedMotion()
-    const hudInset = useHudInset()
     const handleDismiss = useCallback(() => onDismiss?.(), [onDismiss])
     const phase = useTribunalTalkSequence({
         open,
@@ -63,7 +60,6 @@ export default function TribunalTalkPresentation({ open, onDismiss, defendant })
 
     if (!defendant) return null
 
-    const insetStyle = hudInset > 0 ? { paddingTop: hudInset } : undefined
     const exiting = phase === "exit"
 
     return createPortal(
@@ -75,7 +71,6 @@ export default function TribunalTalkPresentation({ open, onDismiss, defendant })
                     role="presentation"
                     data-ingame-tribunal-presentation=""
                     data-ingame-tribunal-layout={phase}
-                    style={insetStyle}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
@@ -88,7 +83,7 @@ export default function TribunalTalkPresentation({ open, onDismiss, defendant })
                         animate={exiting ? { opacity: 0, transition: { duration: TRIBUNAL_TALK_EXIT_MS / 1000 } } : "visible"}
                         aria-hidden="true"
                     />
-                    <div className={`relative h-full ${STAGE_CLASS}`}>
+                    <div className={STAGE_CLASS}>
                         <motion.div
                             className={CLUSTER_CLASS}
                             animate={exiting ? CLUSTER_EXIT : false}

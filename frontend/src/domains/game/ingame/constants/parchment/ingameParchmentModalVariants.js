@@ -5,6 +5,12 @@ import {
   CONFIRM_BTN_CLASS_TIGHT,
 } from "./ingameParchmentConfirmButton.js"
 import {
+  DEAD_CHOICE_PARCHMENT_CONTENT_CLASS,
+  DEAD_CHOICE_PARCHMENT_FALLBACK_CONTENT_CLASS,
+  DEAD_CHOICE_PARCHMENT_FALLBACK_FRAME_CLASS,
+  DEAD_CHOICE_PARCHMENT_FRAME_CLASS,
+} from "./ingameDeadParticipantChoiceLayout.js"
+import {
   FALLBACK_FRAME_CLASS,
   FRAME_CLASS,
 } from "./ingameParchmentLayout.js"
@@ -108,6 +114,43 @@ const MODAL_VARIANTS = Object.freeze({
     confirmButtonClass: CONFIRM_BTN_CLASS_RAISED_FOCUS,
     focusConfirmOnMount: true,
   }),
+  deadParticipantChoice: Object.freeze({
+    animation: "none",
+    backdropClass: "absolute inset-0 z-[68] w-full cursor-default border-0 bg-black/70 p-0",
+    wrapClass:
+      "pointer-events-none absolute inset-0 z-[69] flex items-center justify-center overflow-hidden px-[clamp(0.5rem,3vw,2rem)] py-[clamp(0.5rem,3vh,2rem)]",
+    panelClass: "pointer-events-auto max-w-full",
+    dialogLabel: "사망 후 선택",
+    backdropLabel: "사망 후 선택",
+    parchmentFrameClass: DEAD_CHOICE_PARCHMENT_FRAME_CLASS,
+    parchmentFallbackFrameClass: DEAD_CHOICE_PARCHMENT_FALLBACK_FRAME_CLASS,
+    parchmentContentClass: "",
+    parchmentContentBaseClass: DEAD_CHOICE_PARCHMENT_CONTENT_CLASS,
+    parchmentFallbackContentBaseClass: DEAD_CHOICE_PARCHMENT_FALLBACK_CONTENT_CLASS,
+    confirmButtonClass: CONFIRM_BTN_CLASS_RAISED_FOCUS,
+    focusConfirmOnMount: false,
+    dismissOnBackdrop: false,
+    trapFocusInDialog: true,
+  }),
+  deadParticipantChoiceMobile: Object.freeze({
+    animation: "none",
+    backdropClass:
+      "fixed inset-0 z-[68] w-full cursor-default border-0 bg-black/70 p-0 safe-pt safe-pb",
+    wrapClass:
+      "pointer-events-none fixed inset-0 z-[69] flex items-center justify-center overflow-hidden px-0 py-[clamp(0.25rem,2vh,1rem)]",
+    panelClass: "pointer-events-auto flex w-full max-w-full justify-center",
+    dialogLabel: "사망 후 선택",
+    backdropLabel: "사망 후 선택",
+    parchmentFrameClass: DEAD_CHOICE_PARCHMENT_FRAME_CLASS,
+    parchmentFallbackFrameClass: DEAD_CHOICE_PARCHMENT_FALLBACK_FRAME_CLASS,
+    parchmentContentClass: "",
+    parchmentContentBaseClass: DEAD_CHOICE_PARCHMENT_CONTENT_CLASS,
+    parchmentFallbackContentBaseClass: DEAD_CHOICE_PARCHMENT_FALLBACK_CONTENT_CLASS,
+    confirmButtonClass: CONFIRM_BTN_CLASS_RAISED_FOCUS,
+    focusConfirmOnMount: false,
+    dismissOnBackdrop: false,
+    trapFocusInDialog: true,
+  }),
   gameStartBlocked: Object.freeze({
     animation: "none",
     backdropClass: "absolute inset-0 z-40 w-full cursor-default border-0 bg-black/70 p-0",
@@ -130,6 +173,20 @@ const MODAL_VARIANTS = Object.freeze({
     panelClass: "pointer-events-auto max-w-full",
     dialogLabel: "팔레트 저장",
     backdropLabel: "팔레트 저장 안내 닫기",
+    parchmentFrameClass: FRAME_CLASS,
+    parchmentFallbackFrameClass: FALLBACK_FRAME_CLASS,
+    parchmentContentClass: "",
+    confirmButtonClass: CONFIRM_BTN_CLASS_RAISED_FOCUS,
+    focusConfirmOnMount: true,
+  }),
+  roomSetupTip: Object.freeze({
+    animation: "none",
+    backdropClass: "fixed inset-0 z-[90] w-full cursor-default border-0 bg-black/70 p-0",
+    wrapClass:
+      "pointer-events-none fixed inset-0 z-[91] flex items-center justify-center overflow-hidden px-[clamp(0.5rem,3vw,2rem)] py-[clamp(0.5rem,3vh,2rem)]",
+    panelClass: "pointer-events-auto max-w-full",
+    dialogLabel: "tip",
+    backdropLabel: "방 설정 도움말 닫기",
     parchmentFrameClass: FRAME_CLASS,
     parchmentFallbackFrameClass: FALLBACK_FRAME_CLASS,
     parchmentContentClass: "",

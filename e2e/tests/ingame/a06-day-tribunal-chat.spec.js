@@ -159,7 +159,7 @@ test('A06-E-063 사람이 처형되면 바로 죽은 사람 칸 (6명 판) → "
     await k.execute(t, user.account.uuid);
 
     await c.readyToChat(page, { timeoutMs: 60_000 });
-    await expectReadable(c.deadBadge(page), k.BADGE_READABLE);
+    await expect(c.deadBadge(page)).toHaveCount(0);
     const text = c.uniq('처형직후');
     await c.say(page, text);
     // 내 글은 내 칸에 죽은 사람 줄로 옴 (글이 진짜 나갔다는 표시)

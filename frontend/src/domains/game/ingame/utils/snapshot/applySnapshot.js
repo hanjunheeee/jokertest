@@ -10,6 +10,7 @@ import { readDayFields } from "./dayFields.js"
 import { goesBackward, readDayPhase, readSnapshotResultClosesAt, readVersions, readWinResult } from "./phaseFields.js"
 import { normRoomSettingsSource } from "./roomSettings.js"
 import { readTimerFields } from "./timerFields.js"
+import { readPublicVoteReceiptCounts } from "./voteReceipts.js"
 
 // 빈 문자열이면 null로
 const orNull = (value) => (isNonEmptyString(value) ? value : null)
@@ -50,6 +51,9 @@ export function applySessionSnapshotPure(current, response) {
   const versions = readVersions(response, current.state)
   if (versions === BAD) return current
 
+  const publicVoteReceiptCounts = readPublicVoteReceiptCounts(response, roster)
+  if (publicVoteReceiptCounts === BAD) return current
+
   // 새 판 상태
   const hostUuid = orNull(response.hostUuid)
   const { dayVoteResolution } = day
@@ -81,6 +85,7 @@ export function applySessionSnapshotPure(current, response) {
     dayVoteResolution,
     dayVoteRound: dayVoteResolution?.round ?? 1,
     ...(isPublicProgress(response.progress) ? { progress: { ...response.progress } } : {}),
+    publicVoteReceiptCounts,
   }
 
   return { state: nextState, hostUuid }

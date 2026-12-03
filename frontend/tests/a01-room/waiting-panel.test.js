@@ -37,7 +37,10 @@ async function openPage({ me = "host", room = roomOf({ n: 5, max: 6 }) } = {}) {
 const button = (name) => screen.queryByRole("button", { name })
 const SAME = { roomId: "room-1", roomInstanceId: "inst-1", bootEpoch: "boot-1" }
 // 자리 칸 (사람 그림 하나 = 자리 하나)
-const seats = () => [...document.querySelectorAll("img")].filter((img) => /참가자$/.test(img.alt)).map((img) => img.parentElement)
+const seats = () => [...document.querySelectorAll("img")]
+  .filter((img) => /참가자$/.test(img.alt))
+  .map((img) => img.closest('[data-testid="matching-participant-seat"]') ?? img.parentElement)
+const seatSilhouette = (seat) => seat.querySelector('img[alt*="참가자"]')
 
 test("A01-F-648 손님 화면 → \"준비완료\"·\"방 나가기\" 있음, \"게임시작\"·\"방 삭제하기\" 없음", async () => {
   await openPage({ me: "guest-1" })
@@ -67,17 +70,18 @@ test("A01-F-651 준비 보내는 중 → 단추 \"처리 중\", 꺼짐", async (
   assert.equal(button("처리 중").disabled, true)
 })
 
-test("A01-F-652 자리 표시: 준비한 사람 자리 \"준비완료\", 안 한 사람 \"대기중\"", async () => {
+test("A01-F-652 자리 표시: 준비한 사람은 준비 실루엣·data-ready, 미준비는 대기 실루엣", async () => {
   await openPage({ room: roomOf({ n: 5, max: 6, ready: ["host", "guest-2"] }) })
   const all = seats()
   assert.equal(all.length, 5)
-  const labelOf = (seat) => `${seat.textContent} ${[...seat.querySelectorAll("img")].map((i) => i.alt).join(" ")}`
-  assert.match(labelOf(all[0]), /준비완료/)
-  assert.match(labelOf(all[1]), /대기중/)
-  assert.match(labelOf(all[2]), /준비완료/)
-  // 그림 설명 글 말고 화면에 보이는 글로도 있음
-  assert.equal(all[0].textContent, "준비완료")
-  assert.equal(all[1].textContent, "대기중")
+  assert.ok(all[0].hasAttribute("data-ready"))
+  assert.ok(!all[1].hasAttribute("data-ready"))
+  assert.ok(all[2].hasAttribute("data-ready"))
+  assert.match(seatSilhouette(all[0]).alt, /준비 완료/)
+  assert.match(seatSilhouette(all[1]).alt, /준비 전/)
+  assert.match(seatSilhouette(all[2]).alt, /준비 완료/)
+  assert.ok(all[0].querySelector('[data-testid="matching-seat-nickname"]'))
+  assert.equal(all[0].querySelector('[data-testid="matching-seat-nickname"]').textContent, "사람1")
 })
 
 // 정원·지금 인원 → "파티 인원" 숫자
@@ -87,12 +91,11 @@ for (const [id, max, n] of [["A01-F-653", 5, 3], ["A01-F-654", 6, 5], ["A01-F-65
     const header = screen.getByLabelText(`파티 인원 ${n}명`)
     assert.match(header.textContent.replace(/\s+/g, " "), new RegExp(`파티 인원 ${n}명`))
     assert.equal(seats().length, n)
-    // 앉은 수/정원 숫자 (결정: 칸은 앉은 사람만큼, 숫자는 앉은 수/정원)
-    assert.equal(document.querySelector('[data-testid="matching-party-capacity"] [aria-hidden="true"]')?.textContent, `${n}/${max}`)
+    assert.equal(document.querySelector('[data-testid="matching-party-capacity"]'), null)
   })
 }
 
-test("A01-F-659 player_joined_room 뒤 → 새 자리 \"대기중\"", async () => {
+test("A01-F-659 player_joined_room 뒤 → 새 자리 미준비 실루엣", async () => {
   const { fake } = await openPage()
   await act(async () => {
     fake.serverSays("player_joined_room", { ...SAME, player: { uuid: "new-1", nickname: "새사람", isReady: false, membershipId: "m-new-1" } })
@@ -101,7 +104,8 @@ test("A01-F-659 player_joined_room 뒤 → 새 자리 \"대기중\"", async () =
   const all = seats()
   assert.equal(all.length, 6)
   const last = all[all.length - 1]
-  assert.match(`${last.textContent} ${[...last.querySelectorAll("img")].map((i) => i.alt).join(" ")}`, /대기중/)
+  assert.ok(!last.hasAttribute("data-ready"))
+  assert.match(seatSilhouette(last).alt, /준비 전/)
 })
 
 test("A01-F-660 host_changed { 나 } → \"게임시작\"·\"방 삭제하기\"·\"방 설정 변경\"·\"참가자 추방\" 생김", async () => {

@@ -213,7 +213,7 @@ async function dayCell({ user, table }, cell) {
     if (cell.dead) {
         const { t, deadBot } = await deadGame(table, user, cell.me);
         const page = user.page;
-        await readableOnScreen(page, talk.deadBanner(page));
+        await expect(talk.deadBanner(page)).toHaveCount(0);
         const text = uniq('죽은낮말');
         await say(page, text);
         await expectDeadOnly(t, deadBot, text);

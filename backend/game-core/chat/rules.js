@@ -50,15 +50,20 @@ function resolveGameChatChannel(session, actor) {
     return { ok: true, channel: CHAT_CHANNELS.DAY }
 }
 
-// 밤 같은 직업 채팅 여는 직업, 시민은 뺌 (시민끼리 서로 알게 되는 것 막기, 사용자 결정 2026-11-16)
-const NIGHT_CHAT_ROLES = new Set([GAME_ROLES.JOKER, GAME_ROLES.DOCTOR, GAME_ROLES.GUARD, GAME_ROLES.WITCH_HUNTER])
+// 밤 같은 직업 채팅 여는 직업 (시민끼리 포함)
+const NIGHT_CHAT_ROLES = new Set([
+    GAME_ROLES.JOKER,
+    GAME_ROLES.DOCTOR,
+    GAME_ROLES.GUARD,
+    GAME_ROLES.WITCH_HUNTER,
+])
 
 // 밤 같은 직업 채팅을 여는 직업인지 (예: 'DOCTOR' → true, 'CITIZEN' → false)
 function isNightChatRole(role) {
     return NIGHT_CHAT_ROLES.has(role)
 }
 
-// 받는 사람: 낮은 전원, 죽은 사람 채널은 죽은 사람만, 역할 채널은 같은 역할 산 사람 (광대는 죽어도 받음, 시민 채널은 아무도 안 받음)
+// 받는 사람: 낮은 전원, 죽은 사람 채널은 죽은 사람만, 역할 채널은 같은 역할 산 사람, 광대 채널은 산 광대 + 죽은 사람 전원(읽기)
 function getChatRecipientUuids(session, channel) {
     const uuids = []
     // 밤 채팅 여는 직업 채널인지 (시민 채널은 여기서 걸러짐)
@@ -70,9 +75,11 @@ function getChatRecipientUuids(session, channel) {
         } else if (channel === CHAT_CHANNELS.DEAD) {
             // 죽은 사람 채널: 죽은 사람만 (산 사람은 못 봄), 나간 사람은 소켓 쪽 자격에서 빠짐
             if (player.alive !== true) uuids.push(player.uuid)
-        } else if (roleChannel && player.role === channel) {
-            // 역할 채널: 같은 역할 중 산 사람, 광대는 죽어도
-            if (player.alive === true || channel === CHAT_CHANNELS.JOKER) uuids.push(player.uuid)
+        } else if (channel === CHAT_CHANNELS.JOKER) {
+            if (player.role === CHAT_CHANNELS.JOKER && player.alive === true) uuids.push(player.uuid)
+            else if (player.alive !== true) uuids.push(player.uuid)
+        } else if (roleChannel && player.role === channel && player.alive === true) {
+            uuids.push(player.uuid)
         }
     }
     return uuids

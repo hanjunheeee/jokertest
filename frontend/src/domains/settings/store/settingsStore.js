@@ -55,6 +55,7 @@ export const useSettingsStore = create(
         chatChecks: s.chatChecks,
         chatTextSize: s.chatTextSize,
         sfxMuted: s.sfxMuted,
+        bgmUiMuted: s.bgmUiMuted,
       }),
       merge: (persisted, current) => mergePersistedSettings(persisted, current),
     },

@@ -153,6 +153,7 @@ export const phaseActions = (set) => ({
           dayVoteRound: 1,
           dayVoteResolution: null,
           dayPhaseDeadline: dayPhaseDeadline ?? null,
+          publicVoteReceiptCounts: null,
           ...CLEARED_NIGHT_TURN,
           ...clearSelfActed(stateWithoutVote),
           players: mergeAlive(current.state.players, aliveByUuid, readDawnKilledUuids(dawnReport)),
@@ -223,6 +224,9 @@ export const phaseActions = (set) => ({
       // (모양·종류는 parseDayPhaseChangedPayload가 이미 봄)
       if (parsed.progress) nextState.progress = { ...parsed.progress }
       else if (current.state.progress?.kind === "DAY_VOTE") nextState.progress = null
+      nextState.publicVoteReceiptCounts = isPlainObject(parsed.publicVoteReceiptCounts)
+        ? { ...parsed.publicVoteReceiptCounts }
+        : {}
 
       return { state: nextState }
     }),

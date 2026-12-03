@@ -8,7 +8,7 @@ import assert from "node:assert/strict"
 import { act } from "./helpers/dom.mjs"
 import { click, flush, textOf } from "./a00-kit.mjs"
 import {
-    GAME, NAMES, boardSlot, fakeSocket, openRoster, renderPage, resetGame, rosterItem, rosterItems, rosterRow, rosterSheet, seat, sheetItems, uuidOf,
+    GAME, NAMES, boardSlot, confirmEntrances, dayPhaseChanged, fakeSocket, fire, nextDay, openRoster, renderPage, resetGame, rosterItem, rosterItems, rosterRow, rosterSheet, seat, selfProgress, sheetItems, uuidOf,
     wideLayout,
 } from "./a00-game.mjs"
 
@@ -81,6 +81,48 @@ test("A03-M-607 못 누르는 까닭 글 (6명 판 토론 중): 목록 부제 '�
     assert.deepEqual(rosterItems(2), [{ name: "투표하기", enabled: false, kind: "DAY_VOTE" }])
     assert.equal(rowHint(2), "토론 중입니다. 투표는 아직 열리지 않았습니다.")
     assert.equal(rowHint(0), "", "항목 없는 내 줄에 까닭 글")
+})
+
+test("A03-M-611 다음 날 투표: 전날 투표지 기록 없음 (6명 판)", async () => {
+    const socket = await dayPage()
+    await fire(socket, "session_self_progress", {
+        ...selfProgress({ phase: "DAY", dayIndex: 1, self: {}, done: 2, required: 6, kind: "DAY_VOTE" }),
+        publicVoteReceiptCounts: { [uuidOf(3)]: 2, [uuidOf(1)]: 1 },
+    })
+    await fire(socket, "night_result_applied", nextDay({ n: 6, dayIndex: 2, deadline: Date.now() + 60_000 }))
+    await confirmEntrances()
+    await fire(socket, "day_phase_changed", {
+        ...dayPhaseChanged({ dayIndex: 2, deadline: Date.now() + 60_000 }),
+        publicVoteReceiptCounts: {},
+    })
+    await openRoster()
+    assert.equal(rosterRow(3)?.querySelectorAll("[data-roster-vote-receipts] img").length, 0, "둘째 날 투표에 전날 투표지가 남음")
+})
+
+test("A03-M-610 투표 득표 수 (6명 판): 3번 자리 2표 → 프로필 아래 투표지 2개", async () => {
+    const socket = await dayPage()
+    await fire(socket, "session_self_progress", {
+        ...selfProgress({ phase: "DAY", dayIndex: 1, self: {}, done: 2, required: 6, kind: "DAY_VOTE" }),
+        publicVoteReceiptCounts: { [uuidOf(3)]: 2, [uuidOf(1)]: 1 },
+    })
+    await openRoster()
+    const receipts = rosterRow(3)?.querySelector("[data-roster-vote-receipts]")
+    assert.ok(receipts, "투표지 줄이 없음")
+    assert.equal(receipts.querySelectorAll("img").length, 2, "투표지 개수가 2가 아님")
+    assert.equal(rosterRow(2)?.querySelectorAll("[data-roster-vote-receipts] img").length, 0)
+})
+
+test("A03-M-609 죽은 참가자 목록 줄 (6명 판): 2번 자리 사망 → 사망 표시 그림, '투표하기'·줄 아래 까닭 글 없음", async () => {
+    seat({ n: 6, phase: "DAY", dayPhase: "DAY_VOTE", dead: [2] })
+    view = await renderPage(fakeSocket())
+    await openRoster()
+    const row = rosterRow(2)
+    assert.ok(row, "죽은 참가자 줄이 없음")
+    assert.ok(row.querySelector("[data-roster-death-plate]"), "사망 줄 반투명 플레이트가 없음")
+    assert.ok(row.querySelector("[data-roster-death-badge] img"), "사망 표시 그림이 없음")
+    assert.equal(rosterItems(2).length, 0, "죽은 줄에 행동 단추가 있음")
+    assert.equal(rowHint(2), "")
+    assert.deepEqual(rosterItems(3).map((item) => item.name), ["투표하기"])
 })
 
 test("A03-M-608 넓은 배치 카드 시트 (6명 판 낮 투표): 남의 칸 누름 → 제목 그 이름·'투표하기' 하나(따로 '취소' 없음), 누르면 cast_day_vote 1번", async () => {

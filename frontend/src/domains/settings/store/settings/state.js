@@ -1,7 +1,7 @@
 // 설정 스토어의 상태 모양과 바꾸기 액션 (음량·음소거·일반·채팅·인게임 탭·초기화)
 // store/settingsStore.js가 persist 안에서 불러 씀
 import { GENERAL_SETTING_TEXT_SIZE } from "../../constants/generalSettings.js"
-import { SFX_MUTED_DEFAULT } from "../../constants/settingsStorage.js"
+import { BGM_UI_MUTED_DEFAULT, SFX_MUTED_DEFAULT } from "../../constants/settingsStorage.js"
 import { defaultGeneralChecks, defaultVolumes } from "../../utils/settingsDefaults.js"
 
 // 처음 값과 바꾸기 액션 묶음 (set만 받음)
@@ -15,6 +15,10 @@ export const settingsState = (set) => ({
   setSfxMuted: (next) =>
     set((s) => (typeof next === "boolean" ? { sfxMuted: next } : s)),
   toggleSfxMuted: () => set((s) => ({ sfxMuted: !s.sfxMuted })),
+
+  bgmUiMuted: BGM_UI_MUTED_DEFAULT,
+  setBgmUiMuted: (next) =>
+    set((s) => (typeof next === "boolean" ? { bgmUiMuted: next } : s)),
 
   // 인게임 설정 창에서 고른 탭 (저장 안 함)
   inGameSettingTab: null,
@@ -44,5 +48,6 @@ export const settingsState = (set) => ({
       chatChecks: null,
       chatTextSize: null,
       sfxMuted: SFX_MUTED_DEFAULT,
+      bgmUiMuted: BGM_UI_MUTED_DEFAULT,
     }),
 })

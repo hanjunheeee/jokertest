@@ -143,13 +143,33 @@ async function main() {
     log(`도구 서버 켬: ${server.shellUrl}  (백엔드 ${o.api})`);
 
     let context = null;
-    const close = async () => {
-        await context?.close().catch(() => {});
-        await server.close().catch(() => {});
-        process.exit(0);
+    let shuttingDown = false;
+    const close = async (signal) => {
+        if (shuttingDown) {
+            log('강제 종료 (Ctrl+C 한 번 더)');
+            process.exit(1);
+            return;
+        }
+        shuttingDown = true;
+        log(`끄는 중… (${signal ?? 'signal'})`);
+        const forceTimer = setTimeout(() => {
+            log('종료 지연 — 연결을 끊고 강제 종료합니다.');
+            process.exit(1);
+        }, 4000);
+        try {
+            await context?.close().catch(() => {});
+            await server.close().catch(() => {});
+            log('도구 서버 종료됨');
+        } finally {
+            clearTimeout(forceTimer);
+            process.exit(0);
+        }
     };
-    process.on('SIGINT', close);
-    process.on('SIGTERM', close);
+    process.on('SIGINT', () => { void close('SIGINT'); });
+    process.on('SIGTERM', () => { void close('SIGTERM'); });
+    if (process.platform === 'win32') {
+        process.on('SIGBREAK', () => { void close('SIGBREAK'); });
+    }
 
     if (o.open) {
         context = await openWindow(server.shellUrl, o.headless).catch((error) => {
@@ -162,7 +182,7 @@ async function main() {
     } else {
         log(`크롬·엣지에서 ${server.shellUrl} 를 열면 됨 (주소는 꼭 multi.localhost — localhost:${o.port}로 열면 그리로 보냄)`);
     }
-    log('끄기: 이 터미널에서 Ctrl+C');
+    log('끄기: 이 터미널에서 Ctrl+C (안 되면 Ctrl+Break 또는 Ctrl+C 두 번)');
 }
 
 main().catch((error) => { console.error(`[여러계정] 멈춤: ${String(error?.message ?? error).split('\n')[0]}`); process.exit(1); });

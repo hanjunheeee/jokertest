@@ -46,30 +46,25 @@ test("A01-F-198 6명 중 5명 준비 표시 → 알림 뒤 준비 표시 0", asy
   assert.equal(readySeats(), 0)
 })
 
-// 화면에 보이는 "앉은 수/정원" 글 → 예: "5/8" (없으면 null)
-const capacityText = () => screen.queryByTestId("matching-party-capacity")?.querySelector('[aria-hidden="true"]')?.textContent ?? null
-
-// 정원 5~10 방(5명 앉음) → 자리 칸은 앉은 사람만큼(5), 숫자는 "5/정원" (결정: 칸은 그대로 두고 앉은 수/정원 숫자를 보임)
+// 정원 5~10 방(5명 앉음) → 자리 칸은 앉은 사람만큼(5), 앉은 수/정원 배지는 안 그림
 const SEAT_NOS = ["A01-F-199", "A01-F-200", "A01-F-201", "A01-F-202", "A01-F-203", "A01-F-204"]
 for (const [i, maxPlayers] of [5, 6, 7, 8, 9, 10].entries()) {
-  test(`${SEAT_NOS[i]} 정원 ${maxPlayers} 방, 5명 앉음 → 자리 칸 5, 숫자 "5/${maxPlayers}"`, async () => {
+  test(`${SEAT_NOS[i]} 정원 ${maxPlayers} 방, 5명 앉음 → 자리 칸 5, 정원 배지 없음`, async () => {
     H.renderMatchingPage({ room: H.roomOf({ n: 5, settings: { maxPlayers } }) })
     await waitVerified()
     assert.equal(H.seatImages().length, 5)
-    assert.equal(capacityText(), `5/${maxPlayers}`)
-    // 읽어 주는 글은 풀어서
-    assert.ok(screen.getByTestId("matching-party-capacity").textContent.includes(`앉은 사람 5명, 정원 ${maxPlayers}명`))
+    assert.equal(screen.queryByTestId("matching-party-capacity"), null)
   })
 }
 
-test("A01-F-205 정원 10 → 8 알림 → 자리 칸 5 그대로, 숫자 \"5/10\" → \"5/8\"", async () => {
+test("A01-F-205 정원 10 → 8 알림 → 자리 칸 5 그대로, 정원 배지 없음", async () => {
   const room = H.roomOf({ n: 5, settingsVersion: 2, settings: { maxPlayers: 10 } })
   const { socket } = H.renderMatchingPage({ room })
   await waitVerified()
-  assert.equal(capacityText(), "5/10")
+  assert.equal(screen.queryByTestId("matching-party-capacity"), null)
   act(() => socket.serverSays("room_settings_updated", settingsUpdated(room, { settingsVersion: 3, settings: { maxPlayers: 8 } })))
   assert.equal(H.seatImages().length, 5)
-  assert.equal(capacityText(), "5/8")
+  assert.equal(screen.queryByTestId("matching-party-capacity"), null)
 })
 
 test("A01-F-205-2 사람이 들어오면 앉은 수만 늘어남: 5/8 → player_joined_room → 6/8", async () => {

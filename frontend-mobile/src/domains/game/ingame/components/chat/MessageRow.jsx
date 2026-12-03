@@ -2,7 +2,7 @@
 // MessageList가 씀, 이름만 플레이어 테마 색 띠 (설정에서 끄면 기본색), 말 본문은 기본 글자색
 import { MSG_ROW_CLASS, TEXT_WRAP_CLASS, TEXT_WRAP_TRIM_CLASS } from "@/domains/game/ingame/constants/chat/ingameChatLayout.js"
 import { CHAT_NAME_BAND_CLASS, resolveChatNameBand } from "@/domains/game/ingame/utils/chatNameBand.js"
-import { TEXT_CLASS } from "./chatStyle.js"
+import { CHAT_SENDER_NAME_CLASS, TEXT_CLASS } from "./chatStyle.js"
 
 // 받은 시각 → 시:분 (이상한 값이면 안 보임)
 function formatTime(sentAt) {

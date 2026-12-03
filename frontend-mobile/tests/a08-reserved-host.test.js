@@ -1,4 +1,4 @@
-// 모바일 판 끝 뒤 대기방 시험: 비워 둔 방장 자리(맨 앞 빈 실루엣 + 판 아래 기다림 글), 판 중 설정 시트에 방관리 탭·"다음 게임 설정 유지" 없음
+// 모바일 판 끝 뒤 대기방 시험: 비워 둔 방장 자리(맨 앞 빈 실루엣 + 판 아래 기다림 글), 판 중 설정 시트에 방관리 탭(안내만)·"다음 게임 설정 유지" 없음
 // 목록 A08 모바일 A08-M-006·007 (돌리기: frontend-mobile 폴더에서 node --test tests/a08-reserved-host.test.js)
 import "./helpers/mobileLoader.mjs"
 import { React } from "./helpers/dom.mjs"
@@ -51,11 +51,15 @@ test("A08-M-006 방장 자리 비움: reservedHostUuid 있음·2명 → 자리 3
     assert.ok(reserved.hasAttribute("data-reserved-host"))
     assert.equal(reserved.querySelector("img")?.getAttribute("alt"), "비워 둔 방장 자리")
     assert.equal(textOf(seats[0]), "방장 자리")
-    assert.deepEqual([textOf(seats[1]), textOf(seats[2])], ["대기중", "대기중"])
+    assert.ok(!seats[1].hasAttribute("data-ready") && !seats[2].hasAttribute("data-ready"))
+    assert.deepEqual(
+        [seats[1].querySelector("img")?.getAttribute("alt"), seats[2].querySelector("img")?.getAttribute("alt")],
+        ["준비 전 참가자", "준비 전 참가자"],
+    )
     assert.ok(textOf(document.body).includes("방장 자리를 비워 두었습니다. 지난 판 방장이 오지 않으면 먼저 들어온 사람이 방장이 됩니다."), "기다림 글이 없음")
 })
 
-test("A08-M-007 설정 시트에 스위치 없음 [결정: 방관리 탭째 없앰]: 방장 판 중 설정 → '방관리' 탭·'다음 게임 설정 유지' 없음", async () => {
+test("A08-M-007 설정 시트: 방장 판 중 → '방관리' 탭 있음, '다음 게임 설정 유지' 스위치 없음", async () => {
     const socket = fakeSocket()
     seat({ n: 6, phase: "DAY", dayPhase: "DAY_DISCUSSION", hostUuid: "p0" })
     view = await renderPage(socket)
@@ -64,5 +68,8 @@ test("A08-M-007 설정 시트에 스위치 없음 [결정: 방관리 탭째 없�
     const sheet = document.querySelector('[data-testid="settings-sheet"]')
     assert.ok(sheet, "설정 시트가 안 열림")
     assert.ok(!textOf(sheet).includes("다음 게임 설정 유지"), "'다음 게임 설정 유지' 스위치가 보임")
-    assert.ok(!buttonNames(sheet).some((n) => n.includes("방관리")), `설정 시트 탭: ${buttonNames(sheet).join(" | ")}`)
+    assert.ok(buttonNames(sheet).some((n) => n.includes("방관리")), `설정 시트 탭: ${buttonNames(sheet).join(" | ")}`)
+    click(sheet.querySelector('[data-testid="setting-tab-room"]'))
+    await flush()
+    assert.ok(document.querySelector('[data-testid="ingame-room-tab-notice"]'), "방관리 안내 없음")
 })

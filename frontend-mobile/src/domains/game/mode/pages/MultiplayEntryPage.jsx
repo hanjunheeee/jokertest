@@ -15,6 +15,8 @@ import EnterBar from "@m/domains/game/mode/components/roomList/EnterBar.jsx"
 import Pager from "@m/domains/game/mode/components/roomList/Pager.jsx"
 import RoomCardList from "@m/domains/game/mode/components/roomList/RoomCardList.jsx"
 import { useRoomListPaging } from "@m/domains/game/mode/hooks/useRoomListPaging.js"
+import { useMatchingLobbyNotice } from "@/domains/game/matching/hooks/useMatchingLobbyNotice.js"
+import MatchingLobbyNoticeSheet from "../components/MatchingLobbyNoticeSheet.jsx"
 
 // 방 목록 화면
 export default function MultiplayEntryPage() {
@@ -34,9 +36,13 @@ export default function MultiplayEntryPage() {
     navigate("/roomInvite", { state: typeof roomId === "string" ? { roomId } : null })
 
   const list = useRoomListPaging({ rooms, isJoining, onEnterRoom: joinPublicRoom, onJoinByCode: joinByCode })
+  const { notice, dismiss } = useMatchingLobbyNotice()
 
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
+      {notice ? (
+        <MatchingLobbyNoticeSheet message={notice} onClose={dismiss} />
+      ) : null}
       <ModeBackdrop />
 
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">

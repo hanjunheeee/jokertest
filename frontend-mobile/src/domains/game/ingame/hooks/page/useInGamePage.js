@@ -1,6 +1,6 @@
 // 인게임 화면 로직 훅: 옆 창(기록·설정)·나가기·스냅샷 맞추기·잘못된 판이면 밖으로·화면 잠금 값
 // 모바일 InGamePage가 씀, 전면 연출이 뜨면 열어 둔 기록·설정 시트를 닫음
-import { useEffect } from "react"
+import { useEffect, useLayoutEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { useInGameStore } from "@/domains/game/ingame/store/ingameStore.js"
 import {
@@ -38,10 +38,20 @@ export function useInGamePage() {
   const roleRevealAvailable = useOverlayBridge((s) => s.roleRevealAvailable)
   const reopenRoleReveal = useOverlayBridge((s) => s.reopenRoleReveal)
 
-  // 재판·잠그는 단계 안내·낮 시작 결과·밤 차례 연출이 뜨면 기록·설정 시트를 닫음 (죽은 사람의 잠그지 않는 밤 안내는 유지)
-  if ((isTribunalPresentationOpen(gameState) || overlayOpen) && sidePanel.openPanel !== null) {
+  // 전면 연출이 뜨면 기록·설정 시트를 닫음
+  if (overlayOpen && sidePanel.openPanel !== null) {
     sidePanel.close()
   }
+
+  // 재판에 막 들어온 순간만 한 번 닫음 (재판 중에는 설정·전적·탭 다시 열 수 있음)
+  const tribunalPresentationOpen = isTribunalPresentationOpen(gameState)
+  const wasTribunalOpenRef = useRef(false)
+  useLayoutEffect(() => {
+    if (tribunalPresentationOpen && !wasTribunalOpenRef.current) {
+      sidePanel.close()
+    }
+    wasTribunalOpenRef.current = tribunalPresentationOpen
+  }, [tribunalPresentationOpen, sidePanel])
 
   const isValidGameSession = isValidInGameSession(gameId, gameState)
 

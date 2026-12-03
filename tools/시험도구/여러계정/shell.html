@@ -85,7 +85,7 @@
 (() => {
   'use strict';
   const CFG = window.__MULTI || { port: Number(location.port) || 80, api: '?', max: 10 };
-  const PHONE = { w: 390, h: 844, pad: 10, border: 2 };
+  const PHONE = { w: 393, h: 852, pad: 10, border: 2 };
   const stage = document.getElementById('stage');
   const slotsEl = document.getElementById('slots');
   const gridBtn = document.getElementById('gridBtn');
@@ -267,8 +267,15 @@
   }
 
   // 소리: 고른 칸만 / 모두 / 끔 — 칸 안 도우미(slot.js)에 말로 전함
+  function shellMutedForSlot(n) {
+    return state.sound === 'none' || (state.sound === 'active' && n !== active);
+  }
+  function syncSoundSlot(n) {
+    if (!cells.has(n)) return;
+    post(n, { type: 'mute', muted: shellMutedForSlot(n) });
+  }
   function syncSound() {
-    for (const n of cells.keys()) post(n, { type: 'mute', muted: state.sound === 'none' || (state.sound === 'active' && n !== active) });
+    for (const n of cells.keys()) syncSoundSlot(n);
   }
 
   function select(n) {
@@ -354,11 +361,16 @@
     if (!m || !e.data || e.data.__multi !== true) return;
     const n = Number(m[1]);
     if (e.data.type === 'key') onKey(String(e.data.key));
-    else if (e.data.type === 'hello') syncSound();
+    else if (e.data.type === 'hello') syncSoundSlot(n);
+    else if (e.data.type === 'navigated') syncSoundSlot(n);
     else if (e.data.type === 'info') {
       const before = JSON.stringify(info[n] || null);
       info[n] = { path: e.data.path, name: e.data.name, loggedIn: e.data.loggedIn };
-      if (e.data.path && lastPath[n] !== e.data.path) { lastPath[n] = e.data.path; local.set('paths', lastPath); }
+      if (e.data.path && lastPath[n] !== e.data.path) {
+        lastPath[n] = e.data.path;
+        local.set('paths', lastPath);
+        syncSoundSlot(n);
+      }
       if (before !== JSON.stringify(info[n])) drawBar();
     }
   });

@@ -24,7 +24,8 @@ function rosterSubtitle(ctx) {
 }
 
 function rosterTitle(ctx) {
-    if (ctx?.isNightTurnActor) return NIGHT_ROSTER_TITLE
+    // 밤에는 버튼이 "직업 행동"이므로, 내 차례가 아니어도 탑레벨 제목은 "직업행동"
+    if (ctx?.gameState?.phase === "NIGHT") return NIGHT_ROSTER_TITLE
     return "플레이어 목록"
 }
 

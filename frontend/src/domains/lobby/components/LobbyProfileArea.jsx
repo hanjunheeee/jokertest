@@ -1,4 +1,4 @@
-// 로비 오른쪽 위 내 프로필 배너 (누르면 마이페이지, 톱니는 장식)
+// 로비 오른쪽 위 내 프로필 배너 (누르면 마이페이지)
 // LobbyPage가 씀
 import { PROFILE_SHORTCUT_CLASS } from "@/shared/constants/lobbyLayoutStyle.js"
 import MyPageBannerButton from "@/domains/user/components/MyPageBannerButton.jsx"
@@ -11,7 +11,6 @@ export default function LobbyProfileArea({ profile, loading, onMyPage }) {
     <div className={PROFILE_SHORTCUT_CLASS}>
       <MyPageBannerButton
         onClick={onMyPage}
-        showSettingsIcon
         showProfilePortrait
         profile={profile}
       />

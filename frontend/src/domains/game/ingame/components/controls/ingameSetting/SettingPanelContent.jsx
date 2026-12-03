@@ -6,9 +6,11 @@ import {
   SCROLL_WRAP_CLASS,
   SETTING_FOOTER_ACTIONS_WRAP_CLASS,
 } from "../../../constants/controls/ingameSetting/ingameSettingLayout.js"
+import { useInGameSettingIsHost } from "../../../hooks/useInGameSettingIsHost.js"
 import { useInGameSettingPanel } from "../../../hooks/useInGameSettingPanel.js"
 import SettingChatTab from "./SettingChatTab.jsx"
 import SettingRoomCodeButton from "./SettingRoomCodeButton.jsx"
+import SettingRoomTab from "./SettingRoomTab.jsx"
 import SettingSoundTab from "./SettingSoundTab.jsx"
 import SettingTabs from "./SettingTabs.jsx"
 import SidePanelHeader from "../SidePanelHeader.jsx"
@@ -32,6 +34,7 @@ function SettingTabPanel({
       />
     )
   }
+  if (activeTab === "room") return <SettingRoomTab />
   return (
     <SettingSoundTab
       volumes={volumes}
@@ -43,15 +46,16 @@ function SettingTabPanel({
 }
 
 
-// 탭은 채팅·사운드 둘 (방장·방장 아님 같음)
+// 방장일 때만 방관리 탭이 보임
 export default function SettingPanelContent({
   onOpenRoomCode,
   timerPlacement,
   onTimerPlacementChange,
 }) {
   const scrollRef = useRef(null)
+  const isHost = useInGameSettingIsHost()
   const { activeTab, setActiveTab, visibleTabs, volumes, setVolume, sfxMuted, setSfxMuted } =
-    useInGameSettingPanel()
+    useInGameSettingPanel({ isHost })
 
   // 탭 본문은 스크롤 칸 안, 방 코드 버튼은 칸 밖 아래에 고정
   return (

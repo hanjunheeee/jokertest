@@ -5,38 +5,24 @@ import { InGameActionContext } from "@/domains/game/ingame/context/InGameActionC
 import { InGamePlayerSessionContext } from "@/domains/game/ingame/components/InGamePlayerSessionContext.js"
 import { useInGameStore } from "@/domains/game/ingame/store/ingameStore.js"
 import { resolveInGameTribunalPresentationNotice } from "@/domains/game/ingame/utils/resolveInGameTribunalPresentationNotice.js"
-import { pickInGameJobPortrait } from "@/domains/game/ingame/utils/pickInGameJobPortrait.js"
-import { INGAME_PLAYER_STATUS } from "@/domains/game/shared/constants/ingamePlayerStatus.js"
-
-const NO_PLAYERS = []
-const UNKNOWN_DEFENDANT_NICKNAME = "알 수 없는 플레이어"
+import { resolveTribunalDefendant } from "@/domains/game/ingame/utils/resolveTribunalDefendant.js"
 
 // 피고 정보·유무죄 단추·안내 문구·표 거절 사유 묶음 반환
 export function useTribunalPresentation() {
     const ctx = useContext(InGameActionContext)
-    const players = useContext(InGamePlayerSessionContext)?.players ?? NO_PLAYERS
+    const session = useContext(InGamePlayerSessionContext)
+    const getPlayerById = session?.getPlayerById ?? null
     const phase = useInGameStore((s) => s.state?.phase ?? null)
     const defendantUuid = useInGameStore((s) => s.state?.tribunal?.defendantUuid ?? null)
     const resolved = useInGameStore((s) => s.state?.tribunal?.resolved === true)
-    const storeDefendantNickname = useInGameStore((s) => {
-        const found = (s.state?.players ?? []).find((player) => player?.uuid === defendantUuid)
-        return typeof found?.nickname === "string" && found.nickname.length > 0 ? found.nickname : null
-    })
+    const rosterPlayers = useInGameStore((s) => s.state?.players ?? null)
 
     const active = phase === "TRIBUNAL" && Boolean(defendantUuid) && !resolved
 
-    const defendant = useMemo(() => {
-        if (!defendantUuid) return null
-        const found = players.find((p) => p.id === defendantUuid)
-        if (found) return found
-        return {
-            id: defendantUuid,
-            nickname: storeDefendantNickname ?? UNKNOWN_DEFENDANT_NICKNAME,
-            portraitSrc: pickInGameJobPortrait(0),
-            status: INGAME_PLAYER_STATUS.ALIVE,
-            theme: null,
-        }
-    }, [defendantUuid, players, storeDefendantNickname])
+    const defendant = useMemo(
+        () => resolveTribunalDefendant(defendantUuid, { getPlayerById, rosterPlayers }),
+        [defendantUuid, getPlayerById, rosterPlayers],
+    )
 
     const hasSubmitted = ctx?.tribunalVoteHasSubmitted === true
     const showVoteButtons = Boolean(

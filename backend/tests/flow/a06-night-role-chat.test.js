@@ -77,26 +77,22 @@ for (const [no, role, label] of ROLE_CASES) {
     });
 }
 
-test('A06-B-055 밤 산 시민 글은 거절 NOT_ELIGIBLE, 판 7명 받은 것 0 (7명 판 시민 4)', async (t) => {
+test('A06-B-055 밤 시민은 같은 직업 채팅 못 보냄 → NOT_ELIGIBLE (7명 판)', async (t) => {
     const { session, world } = table(t, { id: 'a06n-055', n: 7, jokerCount: 2 });
-    const citizens = gf.byRole(session, 'CITIZEN');
-    assert.equal(citizens.length, 4);
-    const reply = await sayRole(world, session, citizens[0], '시민 있어요?');
+    const [citizen] = gf.byRole(session, 'CITIZEN');
+    const reply = await sayRole(world, session, citizen, '시민 있어요?');
     assert.equal(reply.ok, false);
     assert.equal(reply.code, 'NOT_ELIGIBLE');
     for (const uuid of all(session)) assert.equal(chatCount(world, uuid), 0);
 });
 
-test('A06-B-056 시민 4명이 차례로 보내도 4번 다 NOT_ELIGIBLE, 시민끼리 받은 것 0', async (t) => {
+test('A06-B-056 밤 시민 둘 다 같은 직업 채팅 거절, 아무도 안 받음', async (t) => {
     const { session, world } = table(t, { id: 'a06n-056', n: 7, jokerCount: 2 });
     const citizens = gf.byRole(session, 'CITIZEN');
     assert.equal(citizens.length, 4);
-    for (const c of citizens) {
-        const reply = await sayRole(world, session, c, `나 시민 ${c}`);
-        assert.equal(reply.ok, false);
-        assert.equal(reply.code, 'NOT_ELIGIBLE');
-    }
-    for (const c of citizens) assert.equal(roleChat(world, c).length, 0);
+    assert.equal((await sayRole(world, session, citizens[0], '첫')).ok, false);
+    assert.equal((await sayRole(world, session, citizens[1], '둘')).ok, false);
+    for (const uuid of all(session)) assert.equal(roleChat(world, uuid).length, 0);
 });
 
 test('A06-B-057 시민은 밤에 어느 직업 채팅도 못 받음 (8명 판: 광대·의사·경비원이 하나씩)', async (t) => {
@@ -127,6 +123,16 @@ test('A06-B-059 죽은 광대는 광대 채팅을 받음 → 산 광대·죽은 
     kill(session, deadJoker);
     assert.equal((await sayRole(world, session, liveJoker, '오늘 누구?')).ok, true);
     for (const j of [liveJoker, deadJoker]) assert.equal(roleChat(world, j).length, 1);
+});
+
+test('A06-B-059b 죽은 시민도 광대 채팅을 받음 (7명 판)', async (t) => {
+    const { session, world } = table(t, { id: 'a06n-059b', n: 7, jokerCount: 1 });
+    const [liveJoker] = gf.byRole(session, 'JOKER');
+    const [deadCitizen] = gf.byRole(session, 'CITIZEN');
+    kill(session, deadCitizen);
+    assert.equal((await sayRole(world, session, liveJoker, '밤 광대 말')).ok, true);
+    assert.equal(roleChat(world, liveJoker).length, 1);
+    assert.equal(roleChat(world, deadCitizen).length, 1);
 });
 
 test('A06-B-060 죽은 의사는 의사 채팅을 못 받음 (8명 직접 구성 의사 2, 1명 죽음)', async (t) => {

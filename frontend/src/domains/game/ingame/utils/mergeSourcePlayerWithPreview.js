@@ -2,7 +2,12 @@
 // 플레이어 세션 훅이 사용
 import { INGAME_PLAYER_STATUS } from "../../shared/constants/ingamePlayerStatus.js"
 import { resolveInGamePlayerTheme } from "../../../../shared/constants/ingamePlayerTheme.js"
-import { resolveAccountCardFrameSrc } from "./pickInGamePlayerFrame.js"
+import {
+  isInGamePreviewSlotId,
+  isUsableCosmeticItemId,
+  resolveMergedPlayerFrameSrc,
+  resolveMergedPlayerPortraitSrc,
+} from "./ingamePlayerCosmetics.js"
 
 // 상태(카드 배지): 판에서 빠져 죽은 사람은 사망, 그다음 끊김, 그다음 생존
 // 빠진 사람은 다시 붙어도 판에 못 돌아와서 끊김 배지가 안 맞음 (죽은 채 판에 남은 사람은 끊김 먼저 그대로)
@@ -18,12 +23,10 @@ function playerStatus(player) {
 export function mergeSourcePlayerWithPreview(player, preview) {
   const status = playerStatus(player)
 
-  const resolvedAccountPhotoSrc = Object.hasOwn(player, "accountProfilePhotoId")
-    ? resolveInGameAccountProfilePhotoSrc(player.accountProfilePhotoId)
-    : null
-  const resolvedAccountCardFrameSrc = Object.hasOwn(player, "accountCardFrameId")
-    ? resolveAccountCardFrameSrc(player.accountCardFrameId)
-    : null
+  const portraitSrc = resolveMergedPlayerPortraitSrc(player, preview.portraitSrc)
+  const frameSrc = resolveMergedPlayerFrameSrc(player, preview.frameSrc)
+  const usingAccountPhoto = isUsableCosmeticItemId(player.accountProfilePhotoId) || !isInGamePreviewSlotId(player.id)
+  const usingAccountFrame = isUsableCosmeticItemId(player.accountCardFrameId) || !isInGamePreviewSlotId(player.id)
 
   return {
     ...preview,
@@ -31,21 +34,21 @@ export function mergeSourcePlayerWithPreview(player, preview) {
     nickname: player.name ?? preview.nickname,
     status,
     alive: player.alive !== false,
-    ...(resolvedAccountPhotoSrc != null ? { portraitSrc: resolvedAccountPhotoSrc } : {}),
-    ...(resolvedAccountCardFrameSrc != null ? { frameSrc: resolvedAccountCardFrameSrc } : {}),
+    portraitSrc,
+    frameSrc,
     ...(Object.hasOwn(player, "role") ? { role: player.role } : {}),
     ...(Object.hasOwn(player, "team") ? { team: player.team } : {}),
     ...(Object.hasOwn(player, "isAlly") ? { isAlly: player.isAlly } : {}),
     ...(Object.hasOwn(player, "themeIndex")
       ? { themeIndex: player.themeIndex, theme: resolveInGamePlayerTheme(player.themeIndex) }
       : {}),
-    ...(Object.hasOwn(player, "accountProfilePhotoId")
+    ...(usingAccountPhoto && isUsableCosmeticItemId(player.accountProfilePhotoId)
       ? { accountProfilePhotoId: player.accountProfilePhotoId }
       : {}),
     ...(Object.hasOwn(player, "accountProfileBorderId")
       ? { accountProfileBorderId: player.accountProfileBorderId }
       : {}),
-    ...(Object.hasOwn(player, "accountCardFrameId")
+    ...(usingAccountFrame && isUsableCosmeticItemId(player.accountCardFrameId)
       ? { accountCardFrameId: player.accountCardFrameId }
       : {}),
     ...(Object.hasOwn(player, "accountTotalGames")
@@ -57,24 +60,4 @@ export function mergeSourcePlayerWithPreview(player, preview) {
   }
 }
 
-// 계정 사진 경로 재료 (사각형 꼬리가 안 붙는 이름이 따로 있음)
-const PHOTO_BASE = "/shopItem/player-profile/ingame/"
-const ITEM_ID_PREFIX = "player-profile-"
-
-const NAMES_WITHOUT_SQUARE_SUFFIX = new Set(["화관쓴소녀"])
-
-// 사진 파일 이름 (_사각형이 안 붙는 이름이 따로 있음)
-function photoFileName(name) {
-  if (NAMES_WITHOUT_SQUARE_SUFFIX.has(name)) {
-    return `프로필-${name}.webp`
-  }
-  return `프로필-${name}_사각형.webp`
-}
-
-// 계정 사진 아이템 id → 인게임 사진 경로 (모르는 id면 null)
-export function resolveInGameAccountProfilePhotoSrc(itemId) {
-  if (typeof itemId !== "string" || !itemId.startsWith(ITEM_ID_PREFIX)) return null
-  const name = itemId.slice(ITEM_ID_PREFIX.length)
-  if (!name) return null
-  return `${PHOTO_BASE}${photoFileName(name)}`.normalize("NFD")
-}
+export { resolveInGameAccountProfilePhotoSrc } from "./ingameAccountProfilePhoto.js"

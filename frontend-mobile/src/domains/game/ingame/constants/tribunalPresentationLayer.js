@@ -2,4 +2,4 @@
 export const TRIBUNAL_PRESENTATION_Z_CLASS = "z-[67]"
 
 export const TRIBUNAL_PRESENTATION_FIXED_CLASS =
-  `fixed inset-0 ${TRIBUNAL_PRESENTATION_Z_CLASS} safe-pt safe-pb safe-px`
+  `fixed inset-0 min-h-[100svh] min-h-[100dvh] w-full ${TRIBUNAL_PRESENTATION_Z_CLASS} safe-pt safe-pb safe-px`

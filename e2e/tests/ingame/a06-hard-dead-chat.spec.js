@@ -164,8 +164,8 @@ test('A06-H-006 죽은 두 사람끼리 대화 (사람 죽은 2·산 1 + 봇 7 =
     await sayAndSee(killed, second);
     await c.expectLine(executed.page, nick(killed), second);
     expect(await c.lineChannel(killed.page, first)).toBe('DEAD');
-    await expectReadable(c.deadBadge(executed.page), BADGE_READABLE);
-    await expectReadable(c.deadBadge(killed.page), BADGE_READABLE);
+    await expect(c.deadBadge(executed.page)).toHaveCount(0);
+    await expect(c.deadBadge(killed.page)).toHaveCount(0);
 
     // 산 사람: 자기 낮 글이 보인 뒤에도(그 앞에 온 알림은 다 그려짐) 죽은 사람 줄이 하나도 없음
     await sayAndSee(alive, uniq('산사람'));
@@ -204,7 +204,7 @@ test('A06-H-007 처형된 시민과 산 시민 (사람 시민·시민 + 봇 3 = 
     const text = uniq('죽은시민');
     await sayAndSee(executed, text);
     expect(await c.lineChannel(executed.page, text)).toBe('DEAD');
-    await expectReadable(c.deadBadge(executed.page), BADGE_READABLE);
+    await expect(c.deadBadge(executed.page)).toHaveCount(0);
 
     // 산 시민 화면: 그 글이 없고 입력칸은 닫힌 채 까닭 글
     await expect(c.chatLog(alive.page)).not.toContainText(text);

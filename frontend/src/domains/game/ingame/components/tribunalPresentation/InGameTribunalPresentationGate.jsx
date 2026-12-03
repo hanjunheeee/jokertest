@@ -9,39 +9,24 @@ import { NOTICE_CLASS } from "../../constants/tribunalPresentation/ingameTribuna
 import { INGAME_CHAT_USE_UNIFIED_PANEL } from "../../constants/chat/ingameChatAssets.js"
 import { useTurnProgress } from "../../hooks/timebar/useTurnProgress.js"
 import { resolveInGameTribunalPresentationNotice } from "../../utils/resolveInGameTribunalPresentationNotice.js"
-import { pickInGameJobPortrait } from "../../utils/pickInGameJobPortrait.js"
 import { selectInGameTimebarStatusLabel } from "../../utils/selectInGameTimebarStatusMessage.js"
 import { selectInGameTimebarPhaseDeadline } from "../../utils/timebar/phaseDeadline.js"
-import { INGAME_PLAYER_STATUS } from "../../../shared/constants/ingamePlayerStatus.js"
+import { resolveTribunalDefendant } from "../../utils/resolveTribunalDefendant.js"
 import InGameTribunalPresentationOverlay from "./InGameTribunalPresentationOverlay.jsx"
-
-// 보드 목록에 피고가 없을 때 쓰는 이름
-const UNKNOWN_DEFENDANT_NICKNAME = "알 수 없는 플레이어"
 
 // 거절 까닭 글 자리: 연출 창(z-55·56) 위 가운데 위쪽, 단추는 그대로 눌리게 클릭은 통과
 const VOTE_ERROR_WRAP_CLASS = "pointer-events-none absolute inset-x-0 top-[8%] z-[57] flex justify-center px-4"
 const VOTE_ERROR_TEXT_CLASS = `${NOTICE_CLASS} max-w-[min(32rem,90%)] rounded-md bg-black/70 px-4 py-2`
 
-// 보드 명단 또는 스토어 명단에서 피고 표시 정보 찾기 (없으면 기본 초상화)
+// 보드 세션·판 명단에서 피고 카드 값 만들기 (장착 프로필·카드 테두리 우선)
 function useTribunalDefendant(defendantUuid) {
-  const { players } = useInGamePlayerSessionContext()
-  const storeDefendantNickname = useInGameStore((s) => {
-    const found = (s.state?.players ?? []).find((player) => player?.uuid === defendantUuid)
-    return typeof found?.nickname === "string" && found.nickname.length > 0 ? found.nickname : null
-  })
+  const { getPlayerById } = useInGamePlayerSessionContext()
+  const rosterPlayers = useInGameStore((s) => s.state?.players ?? null)
 
-  return useMemo(() => {
-    if (!defendantUuid) return null
-    const found = players.find((player) => player.id === defendantUuid)
-    if (found) return found
-    return {
-      id: defendantUuid,
-      nickname: storeDefendantNickname ?? UNKNOWN_DEFENDANT_NICKNAME,
-      portraitSrc: pickInGameJobPortrait(0),
-      status: INGAME_PLAYER_STATUS.ALIVE,
-      theme: null,
-    }
-  }, [defendantUuid, players, storeDefendantNickname])
+  return useMemo(
+    () => resolveTribunalDefendant(defendantUuid, { getPlayerById, rosterPlayers }),
+    [defendantUuid, getPlayerById, rosterPlayers],
+  )
 }
 
 // 재판 중·피고 있음·판정 전일 때만 띄움 (채팅 틀·인게임 화면도 같은 조건)

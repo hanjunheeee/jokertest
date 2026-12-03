@@ -74,6 +74,7 @@ export function applyTribunalResolvedPure(current, payload) {
         tribunal: null,
         // 재판을 벗어나니 옛 재판 마감 시각 비움
         tribunalDeadline: null,
+        publicVoteReceiptCounts: null,
         players: nextCancelPlayers,
       },
     }
@@ -148,6 +149,7 @@ export function applyTribunalResolvedPure(current, payload) {
         tribunal: null,
         // 재판을 벗어나니 옛 재판 마감 시각 비움
         tribunalDeadline: null,
+        publicVoteReceiptCounts: null,
         players: nextNightPlayers,
       },
     }

@@ -20,9 +20,9 @@ export async function openMatching({ room, me }) {
 
 // 자리 칸들 (화면 차례), 칸마다 { reserved, text, alt }
 export function seatSlots() {
-  const imgs = [...document.querySelectorAll('img[alt="준비 완료한 참가자"], img[alt="준비 전 참가자"], img[alt="비워 둔 방장 자리"]')]
+  const imgs = [...document.querySelectorAll('img[alt*="준비 완료한 참가자"], img[alt*="준비 전 참가자"], img[alt="비워 둔 방장 자리"]')]
   return imgs.map((img) => {
-    const wrap = img.parentElement
+    const wrap = img.closest('[data-testid="matching-participant-seat"], [data-reserved-host]') ?? img.parentElement
     return {
       reserved: wrap?.hasAttribute("data-reserved-host") ?? false,
       text: wrap?.textContent ?? "",

@@ -7,6 +7,10 @@ import {
 } from "@/domains/game/ingame/constants/board/ingamePlayerAssets.js"
 import { buildNameplateBand } from "@/domains/game/ingame/utils/nameplateBand.js"
 import {
+    PLAYER_LIST_NICKNAME_CLASS,
+    resolvePlayerListNicknameStyle,
+} from "@/domains/game/ingame/utils/chatNameBand.js"
+import {
     buildInGamePlayerNameplateStyle,
     resolveInGamePlayerCardThemeStyles,
 } from "@/domains/game/ingame/utils/playerCardStyles.js"
@@ -22,13 +26,38 @@ function resolveFitFontSize(nickname, fitName) {
     return `clamp(0.62rem, ${cqi}cqi, 0.9rem)`
 }
 
-// 이름 없으면 안 그림
-export default function Nameplate({ nickname = "", theme = null, voteHighlight = false, fitName = false }) {
+// plainNickname: 재판 피고 카드 등 — 알약 플레이트 없이 테마 색+그림자만
+export default function Nameplate({
+    nickname = "",
+    theme = null,
+    voteHighlight = false,
+    fitName = false,
+    plainNickname = false,
+}) {
     const themeStyles = resolveInGamePlayerCardThemeStyles(theme, voteHighlight)
     if (!nickname) return null
-    const band = buildNameplateBand(themeStyles?.color)
     const fitFontSize = resolveFitFontSize(nickname, fitName)
     const plateStyle = buildInGamePlayerNameplateStyle(themeStyles)
+
+    if (plainNickname) {
+        const listStyle = resolvePlayerListNicknameStyle(themeStyles)
+        const style = {
+            ...plateStyle,
+            ...listStyle,
+            ...(fitFontSize ? { fontSize: fitFontSize } : null),
+        }
+        return (
+            <p
+                className={`${INGAME_PLAYER_NAMEPLATE_CLASS} ${PLAYER_LIST_NICKNAME_CLASS} ${fitFontSize ? "" : SIZE_CLASS}`.trim()}
+                style={style}
+                data-ingame-nameplate-plain=""
+            >
+                {nickname}
+            </p>
+        )
+    }
+
+    const band = buildNameplateBand(themeStyles?.color)
 
     return (
         <p

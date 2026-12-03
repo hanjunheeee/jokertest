@@ -208,11 +208,11 @@ test('A06-E-132 밤 시민 (6명 판): 글을 쳐서 보내도 어느 봇에게�
     await nightCitizenSendsNothing(t, page);
 });
 
-test('A06-E-133 처형된 뒤 (8명 판): "죽은 사람끼리" 띠가 읽힘 @game', async ({ user, table }) => {
+test('A06-E-133 처형된 뒤 (8명 판): "죽은 사람끼리" 띠 없음 @game', async ({ user, table }) => {
     const t = await seat(table, user, { botRoles: EIGHT });
     const page = user.page;
     await getExecuted(t, user);
-    await readableOnScreen(page, talk.deadBanner(page));
+    await expect(talk.deadBanner(page)).toHaveCount(0);
 });
 
 // 합친 뒤 세로 카톡형: 재판 창 안 "최후의 반론 채팅" 칸이 없어짐 → 고발 연출 뒤 채팅방·바닥 입력 줄 그대로 말함 (frontend-mobile talk/TalkLayout.jsx)

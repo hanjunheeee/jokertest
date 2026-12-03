@@ -11,7 +11,7 @@ import {
   ROW_INNER_CLASS,
   STATS_CLASS,
 } from "../../../constants/controls/playerRecordList/ingamePlayerRecordListLayout.js"
-import { THEME_TEXT_RENDER_CLASS } from "../../../../../../shared/constants/ingamePlayerTheme.js"
+import { PLAYER_LIST_NICKNAME_CLASS, resolvePlayerListNicknameStyle } from "../../../utils/chatNameBand.js"
 import { useInGamePlayerSessionContext } from "../../InGamePlayerSessionContext.js"
 import PlayerProfilePortrait from "@/shared/ui/PlayerProfilePortrait.jsx"
 
@@ -27,9 +27,9 @@ export default function PlayerRecordListRow({
 }) {
   const { getThemeStylesByPlayerId } = useInGamePlayerSessionContext()
   const themeStyles = playerId ? getThemeStylesByPlayerId(playerId) : null
-  const nameStyle = themeStyles ? { color: themeStyles.color } : undefined
+  const nameStyle = resolvePlayerListNicknameStyle(themeStyles) ?? undefined
   const nameClass =
-    `${NAME_CLASS} ${themeStyles ? THEME_TEXT_RENDER_CLASS : ""}`.trim()
+    `${NAME_CLASS} ${nameStyle ? PLAYER_LIST_NICKNAME_CLASS : ""}`.trim()
 
   // 전적 글은 formatPlayerRecordStats가 만듦 (숫자 없으면 조회 실패)
   return (

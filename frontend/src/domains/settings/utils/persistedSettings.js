@@ -78,10 +78,13 @@ export function mergePersistedSettings(persisted, current) {
 
   const sfxMuted = typeof persisted.sfxMuted === "boolean" ? persisted.sfxMuted : current.sfxMuted
 
+  const bgmUiMuted =
+    typeof persisted.bgmUiMuted === "boolean" ? persisted.bgmUiMuted : current.bgmUiMuted
+
   const chatTextSize = clampNumber(persisted.chatTextSize, {
     ...CHAT_TEXT_SIZE_STORAGE_RANGE,
     fallback: current.chatTextSize,
   })
 
-  return { ...current, volumes, generalChecks, generalTextSize, chatChecks, chatTextSize, sfxMuted }
+  return { ...current, volumes, generalChecks, generalTextSize, chatChecks, chatTextSize, sfxMuted, bgmUiMuted }
 }

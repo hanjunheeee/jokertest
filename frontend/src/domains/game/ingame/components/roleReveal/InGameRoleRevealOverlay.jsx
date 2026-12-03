@@ -10,6 +10,7 @@ import {
   NICKNAME_CLASS,
   ROLE_NAME_CLASS,
   STANDING_IMG_CLASS,
+  STANDING_WRAP_CLASS,
   TEAM_LABEL_CLASS,
 } from "../../constants/roleReveal/ingameRoleRevealLayout.js"
 import { resolveInGameRoleRevealAllies } from "../../utils/roleReveal.js"
@@ -34,11 +35,7 @@ export default function InGameRoleRevealOverlay({
       onDismiss={onClose}
       confirmLabel={primaryLabel}
     >
-      {/* 내 그림: 낀 스킨, 없으면 직업 기본 그림 (글로 직업을 알려 주니 그림 설명은 비움) */}
       <div className={HEADER_ROW_CLASS}>
-        {roleInfo.standingSrc ? (
-          <PublicAsset src={roleInfo.standingSrc} alt="" className={STANDING_IMG_CLASS} data-ingame-role-reveal-standing="" />
-        ) : null}
         <div className={`min-w-0 ${HEADER_CLASS}`}>
           {roleInfo.nickname ? (
             <p className={NICKNAME_CLASS}>{roleInfo.nickname}</p>
@@ -52,6 +49,17 @@ export default function InGameRoleRevealOverlay({
 
       {roleInfo.description ? (
         <p className={DESC_CLASS}>{roleInfo.description}</p>
+      ) : null}
+
+      {roleInfo.standingSrc ? (
+        <div className={STANDING_WRAP_CLASS}>
+          <PublicAsset
+            src={roleInfo.standingSrc}
+            alt=""
+            className={STANDING_IMG_CLASS}
+            data-ingame-role-reveal-standing=""
+          />
+        </div>
       ) : null}
 
       {allies.length ? (

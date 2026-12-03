@@ -12,7 +12,7 @@ export const PANEL_CLASS = "pointer-events-auto relative"
 
 // 머리·닉네임·역할 이름·진영 표·설명 (양피지 위라 글은 전부 역할 이름과 같은 짙은 갈색 — 옅은 갈색은 어두운 얼룩 자리에서 안 보임)
 export const HEADER_CLASS =
-  "w-full space-y-1 border-b border-[#6b4321]/40 pb-[clamp(0.45rem,1.2vw,0.65rem)]"
+  "w-full space-y-1 border-b border-[#6b4321]/40 pb-[clamp(0.45rem,1.2vw,0.65rem)] text-center"
 
 export const NICKNAME_CLASS =
   "text-[clamp(1.05rem,2.65vw,1.25rem)] font-semibold tracking-wide text-[#3a1a0c]"
@@ -27,13 +27,17 @@ export const DESC_CLASS =
 export const TEAM_LABEL_CLASS =
   "text-[clamp(0.85rem,2.1vw,1rem)] font-semibold tracking-wide text-[#3a1a0c]"
 
-// 내 그림과 머리 글을 나란히 두는 줄 (그림 왼쪽, 글 오른쪽 — 창 높이가 덜 늘게)
+// 머리 글(닉네임·직업·진영)만 묶음 — 스탠딩은 본문 아래 별도
 export const HEADER_ROW_CLASS =
-  "flex w-full items-center justify-center gap-[clamp(0.6rem,2vw,1.25rem)]"
+  "flex w-full flex-col items-center justify-center"
 
-// 내 서 있는 그림 (창 높이가 정해져 있어 작게, 줄어들지 않게)
+// 본문(설명) 아래 가운데 스탠딩
+export const STANDING_WRAP_CLASS =
+  "mt-[clamp(0.5rem,1.35vw,0.8rem)] flex w-full justify-center"
+
+// 내 서 있는 그림
 export const STANDING_IMG_CLASS =
-  "h-[clamp(4.5rem,13vw,7.5rem)] w-auto shrink-0 select-none object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.35)]"
+  "h-[clamp(6.35rem,18.5vw,10.5rem)] w-auto shrink-0 select-none object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.35)]"
 
 // 같은 편 목록과 이름 칩
 export const ALLY_SECTION_CLASS =

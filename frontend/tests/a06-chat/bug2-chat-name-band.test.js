@@ -106,7 +106,7 @@ test("A06-F-217 띠는 줄 높이를 안 바꾸는 글 칸(inline, 위아래 여
   assert.equal(li.textContent, `${t.nick(1)}:"높이"`)
 })
 
-test("A06-F-218 재판 창 채팅 줄도 같은 규칙 (이름 띠 + 말 기본색)", async () => {
+test("A06-F-218 재판 창 채팅 줄: 이름은 테마 색+그림자(플레이트 없음), 말은 기본색", async () => {
   startFakeClock()
   const t = await openTable({ n: 7, me: 1, roles: { 0: "JOKER", 5: "DOCTOR" }, phase: "DAY", view: "page" })
   await t.openTribunal(3)
@@ -114,6 +114,10 @@ test("A06-F-218 재판 창 채팅 줄도 같은 규칙 (이름 띠 + 말 기본�
   await t.dayChat(2, "재판말")
   const li = rowByText(t.rowEls("tribunal"), "재판말")
   assert.ok(li, "재판 창 줄이 없음 (준비 잘못)")
-  assert.equal(bandOf(li)?.style.color, rgbText(INGAME_PLAYER_THEME_PALETTE[2].color))
+  const nick = li.querySelector("[data-tribunal-chat-nickname]")
+  assert.ok(nick, "재판 줄 테마 닉네임이 없음")
+  assert.equal(nick.style.color, rgbText(INGAME_PLAYER_THEME_PALETTE[2].color))
+  assert.ok(nick.style.textShadow, "이름 그림자 없음")
+  assert.equal(nick.style.backgroundColor, "", "이름 플레이트 배경이 남음")
   assert.equal(bodyOf(li).style.color, "")
 })

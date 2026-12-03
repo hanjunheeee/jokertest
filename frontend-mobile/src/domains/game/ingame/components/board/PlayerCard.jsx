@@ -36,6 +36,7 @@ export default function PlayerCard({
     isSelf = false,
     allyLabel = null,
     fitName = false,
+    plainNickname = false,
     withE2e = true,
     className = "",
 }) {
@@ -66,7 +67,13 @@ export default function PlayerCard({
                     <PublicAsset src={displayFrameSrc} alt="" className={FRAME_SHADOW_LAYER_CLASS} aria-hidden="true" />
                     <PublicAsset src={displayFrameSrc} alt="" className={FRAME_IMG_CLASS} />
                 </div>
-                <Nameplate nickname={nickname} theme={theme} voteHighlight={voteHighlight} fitName={fitName} />
+                <Nameplate
+                    nickname={nickname}
+                    theme={theme}
+                    voteHighlight={voteHighlight}
+                    fitName={fitName}
+                    plainNickname={plainNickname}
+                />
             </div>
         </div>
     )

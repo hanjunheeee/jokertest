@@ -31,7 +31,7 @@ export const DEAD_BANNER_CLASS =
 export const BUBBLE_TEXT_CLASS = "font-subheading font-semibold leading-[1.4] tracking-[0.02em]"
 
 // 닉네임·시각 (어두운 바탕 위)
-export const NAME_CLASS = "mb-0.5 truncate text-[0.72rem] font-semibold text-[#f3dcb0]"
+export const NAME_CLASS = "mb-0.5 truncate text-[0.84rem] font-semibold text-[#f3dcb0]"
 export const TIME_CLASS = "shrink-0 pb-0.5 text-[0.62rem] tabular-nums text-[#e8d5b0]/60"
 
 // 초상 자리

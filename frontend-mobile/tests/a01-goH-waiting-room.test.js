@@ -55,25 +55,22 @@ const seats = () => [...document.querySelectorAll("div.items-end.justify-center 
 // 자리 그림이 준비 실루엣인지 확인
 const seatReady = (seat) => !decodeURIComponent(seat.querySelector("img").getAttribute("src")).normalize("NFC").includes("미준비")
 
-test("A01-M-H2 정원 8 방에 3명 → 머리말에 방 이름 '가람의 방'·'파티 인원 3명'·정원 '3/8' 모두 표시", async () => {
+test("A01-M-H2 정원 8 방에 3명 → 머리말에 '파티 인원 3명'만 표시 (방 이름·정원 배지 없음)", async () => {
     await openWaitingRoom(roomOf())
-    assert.equal(textOf(byTestId("matching-room-title")), "가람의 방")
-    const party = document.querySelector('[aria-label="파티 인원 3명"]')
+    assert.equal(byTestId("matching-room-title"), null)
+    assert.equal(byTestId("matching-party-capacity"), null)
+    const party = byTestId("matching-party-count")
     assert.ok(party, "위 줄 인원 머리말이 없음")
+    assert.equal(party.getAttribute("aria-label"), "파티 인원 3명")
     assert.equal(textOf(party), "파티 인원 3명")
-    const cap = byTestId("matching-party-capacity")
-    assert.ok(cap, "앉은 수/정원 칸이 없음")
-    assert.equal(textOf(cap.querySelector('[aria-hidden="true"]')), "3/8")
-    assert.ok(textOf(cap).includes("앉은 사람 3명, 정원 8명"))
     assert.equal(seats().length, 3)
 })
 
-test("A01-M-H3 자리 그림: 준비한 사람은 준비 실루엣·data-ready·'준비완료', 미준비는 '대기중' 배지 표시", async () => {
+test("A01-M-H3 자리 그림: 준비한 사람은 준비 실루엣·data-ready, 미준비는 대기 실루엣", async () => {
     await openWaitingRoom(roomOf())
     const list = seats()
     assert.deepEqual(list.map(seatReady), [true, false, false])
     assert.deepEqual(list.map((seat) => seat.hasAttribute("data-ready")), [true, false, false])
-    assert.deepEqual(list.map((seat) => textOf(seat)), ["준비완료", "대기중", "대기중"])
     assert.deepEqual(list.map((seat) => seat.querySelector("img").getAttribute("alt")), ["준비 완료한 참가자", "준비 전 참가자", "준비 전 참가자"])
 })
 

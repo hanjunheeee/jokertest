@@ -1,4 +1,4 @@
-// 재판 '최후의 반론' 채팅 칸: 데스크톱 채팅 틀 그림을 목록 칸·입력 줄로 잘라 깔고 메시지 목록·죽은 사람끼리 띠·입력칸·보내기 배치
+// 재판 '최후의 반론' 채팅 칸: 데스크톱 채팅 틀 그림을 목록 칸·입력 줄로 잘라 깔고 메시지 목록·입력칸·보내기 배치
 // 재판 연출 창(TribunalOverlay)이 씀, 값은 채팅 세션 컨텍스트, 틀 자르기·입력 줄 모양은 채팅 담당 부품을 불러 씀
 import { useEffect, useRef } from "react"
 import { MSG_LIST_SPACER_CLASS } from "@/domains/game/ingame/constants/chat/ingameChatLayout.js"
@@ -13,7 +13,6 @@ import {
     dividerStyle,
     listInsetStyle,
 } from "../../chat/chatStyle.js"
-import { DEAD_BANNER_CLASS, DEAD_BANNER_TEXT } from "../../talk/talkStyle.js"
 import TribunalChatRow from "./TribunalChatRow.jsx"
 
 // 입력 줄 높이 (입력 띠 양피지 안에 입력칸 44px가 들어가는 높이, 채팅 입력 줄과 같음)
@@ -30,7 +29,6 @@ export default function TribunalChat({
     onSend,
     status = null,
     error = null,
-    isDeadChat = false,
 }) {
     const listRef = useRef(null)
 
@@ -53,11 +51,6 @@ export default function TribunalChat({
             <div className="relative min-h-0 flex-1 overflow-hidden">
                 <FrameSlice slice={FRAME_SLICE.list} />
                 <div className="absolute flex flex-col" style={listInsetStyle(FRAME_SLICE.list)}>
-                    {isDeadChat ? (
-                        <p className={DEAD_BANNER_CLASS} data-dead-chat-banner="" data-dead-chat-badge="">
-                            {DEAD_BANNER_TEXT}
-                        </p>
-                    ) : null}
                     <ul
                         ref={listRef}
                         role="log"

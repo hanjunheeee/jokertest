@@ -15,7 +15,12 @@ import { useSettingsStore } from "../../../../settings/store/settingsStore.js"
 import { useInGamePlayerSessionContext } from "../InGamePlayerSessionContext.js"
 import { useChatVariant } from "./InGameChatVariantContext.jsx"
 import { selectNicknameColorEnabled } from "./resolveInGameChatPlayerColor.js"
-import { CHAT_NAME_BAND_CLASS, resolveChatNameBand } from "../../utils/chatNameBand.js"
+import {
+  CHAT_NAME_BAND_CLASS,
+  PLAYER_LIST_NICKNAME_CLASS,
+  resolveChatNameBand,
+  resolveTribunalChatNicknameStyle,
+} from "../../utils/chatNameBand.js"
 
 // 시각 보이기 설정 id와 기본값 (설정 화면 목록 값 그대로)
 const SHOW_TIME_SETTING_ID = "show-time"
@@ -61,7 +66,10 @@ export default function InGameChatMessageRow({
   const showTimeEnabled = useSettingsStore(selectShowTimeEnabled)
   const chatTextSize = useSettingsStore(selectChatTextSize)
 
-  const nameBand = resolveChatNameBand(themeStyles, nicknameColorEnabled, { dead: channel === "DEAD" })
+  const isTribunalChat = variant === "tribunal"
+  const nameBand = isTribunalChat
+    ? resolveTribunalChatNicknameStyle(themeStyles, nicknameColorEnabled, { dead: channel === "DEAD" })
+    : resolveChatNameBand(themeStyles, nicknameColorEnabled, { dead: channel === "DEAD" })
 
   const chatTextScaleStyle = getInGameChatTextScaleStyle(chatTextSize)
 
@@ -80,9 +88,19 @@ export default function InGameChatMessageRow({
       ) : null}
       <span className={getInGameChatMessageSenderClass(variant)}>
         {nameBand ? (
-          <span className={CHAT_NAME_BAND_CLASS} style={nameBand.style} data-chat-name-band={nameBand.kind}>
-            {senderName}
-          </span>
+          isTribunalChat ? (
+            <span
+              className={PLAYER_LIST_NICKNAME_CLASS}
+              style={nameBand.style}
+              data-tribunal-chat-nickname=""
+            >
+              {senderName}
+            </span>
+          ) : (
+            <span className={CHAT_NAME_BAND_CLASS} style={nameBand.style} data-chat-name-band={nameBand.kind}>
+              {senderName}
+            </span>
+          )
         ) : senderName}:
       </span>
       <span

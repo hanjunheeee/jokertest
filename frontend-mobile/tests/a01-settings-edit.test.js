@@ -30,3 +30,14 @@ test("A01-M-005 모바일 설정 바꾸기 목록 두 탭에 '불이 꺼진 무�
         }
     }
 })
+
+test("A01-M-006 설정 목록 tip 단추 → 누르면 가운데 양피지 대제목 '[tip]'", () => {
+    view = render(React.createElement(SettingsEditSheet, {
+        settingsForm: null, formResetKey: "r1", isSaving: false,
+        onSubmit: () => {}, onCancel: () => {}, settingsError: null, hasPendingSettingsResult: false,
+    }))
+    click(document.querySelector('[data-testid="room-setup-tip-trigger"]'))
+    const modal = document.querySelector('[data-testid="room-setup-tip-modal"]')
+    assert.ok(modal, "tip 양피지가 안 뜸")
+    assert.match(modal.textContent, /\[tip\]/)
+})

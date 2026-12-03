@@ -13,3 +13,6 @@ export const CHAT_CHECK_STORAGE_IDS = ["show-time", "nickname-color"]
 
 // 효과음 음소거 처음값 (음소거 안 함)
 export const SFX_MUTED_DEFAULT = false
+
+// 배경음 UI 음소거 버튼 처음값 (음소거 안 함) — 기기 저장함
+export const BGM_UI_MUTED_DEFAULT = false

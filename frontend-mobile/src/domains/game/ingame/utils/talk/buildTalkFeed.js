@@ -1,16 +1,16 @@
 // 카톡형 채팅방 한 줄 목록 만들기: 채팅 말·시스템 알림·이모티콘을 시각 순으로 섞음
 // useTalkFeed가 씀, 순수 함수라 tests/talk에서 바로 시험
 
-// 밤 같은 직업 채널 이름 (줄 채널이 이것이면 조커 말풍선)
-const ROLE_CHANNELS = new Set(["JOKER", "CITIZEN", "DOCTOR", "GUARD", "WITCH_HUNTER"])
+// 밤 같은 직업 채널 (광대만 붉은 말풍선, 나머지 직업 밤 채팅은 낮과 같음)
+const NIGHT_ROLE_CHANNELS = new Set(["JOKER", "DOCTOR", "GUARD", "WITCH_HUNTER"])
 
-// 줄 모양: 채널이 붙어 있으면 그것으로 (죽은 사람 = 회색, 같은 직업 = 조커색), 없으면 목록 전체 joker 값
-// 예: { channel: "DEAD" } → { joker: false, dead: true }, { channel: "JOKER" } → { joker: true, dead: false }
+// 줄 모양: 채널 기준 (DEAD=회색, JOKER=붉음, 그 외 밤·낮=밝은 말풍선)
 function lineLook(message, joker) {
     if (message.channel === "DEAD") return { joker: false, dead: true }
-    if (ROLE_CHANNELS.has(message.channel)) return { joker: true, dead: false }
+    if (message.channel === "JOKER") return { joker: true, dead: false }
     if (message.channel === "DAY") return { joker: false, dead: false }
-    return { joker, dead: false }
+    if (NIGHT_ROLE_CHANNELS.has(message.channel)) return { joker: false, dead: false }
+    return { joker: false, dead: false }
 }
 
 // 시각이 이상하면 맨 뒤로 (정렬은 같은 시각끼리 들어온 순서 유지)

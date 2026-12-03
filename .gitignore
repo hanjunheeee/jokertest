@@ -51,3 +51,6 @@ frontend/public/video-direction/*.mov
 logs/
 # 부하 시험 계정 목록 (실서버용 비번 들어 있음)
 loadtest-accounts*.json
+
+# 로컬 QA: joker-multi-view 크롬 확장·프로필 타일 스크립트
+devtools/

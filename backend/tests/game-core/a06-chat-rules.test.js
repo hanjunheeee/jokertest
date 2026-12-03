@@ -194,12 +194,14 @@ for (const [no, role] of ROLE_CHANNEL_CASES) {
     });
 }
 
-test('A06-B-033 광대 채널은 죽은 광대도 받음 → 광대 2명 다', (t) => {
-    const { s, pairs } = tenWithOneDeadEach(t, 'a06r-033');
-    assert.deepEqual(sortIds(rules.getChatRecipientUuids(s, 'JOKER')), sortIds(pairs.JOKER));
+test('A06-B-033 광대 채널 = 산 광대 + 죽은 사람 전원', (t) => {
+    const { s } = tenWithOneDeadEach(t, 'a06r-033');
+    const aliveJokers = [...s.players.values()].filter((p) => p.role === 'JOKER' && p.alive === true).map((p) => p.uuid);
+    const deadAll = [...s.players.values()].filter((p) => p.alive !== true).map((p) => p.uuid);
+    assert.deepEqual(sortIds(rules.getChatRecipientUuids(s, 'JOKER')), sortIds([...aliveJokers, ...deadAll]));
 });
 
-test('A06-B-034 시민 채널 받는 사람 없음 → 빈 목록', (t) => {
+test('A06-B-034 시민 밤 채팅 없음 → CITIZEN 채널 받는 사람 없음', (t) => {
     const { s } = tenWithOneDeadEach(t, 'a06r-034');
     assert.deepEqual(rules.getChatRecipientUuids(s, 'CITIZEN'), []);
 });

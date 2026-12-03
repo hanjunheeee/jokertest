@@ -1,7 +1,27 @@
 // 채팅 줄 이름 띠: 이름에만 플레이어 테마 색 + 색에 맞는 띠 (말은 기본 글자색)
-// PC 채팅 줄(InGameChatMessageRow)·모바일 채팅 줄(MessageRow·TribunalChatRow·TalkBubble)이 씀, 띠 색 고르기는 카드 이름판과 같은 nameplateBand.js
+// PC 채팅 줄(InGameChatMessageRow)·모바일 채팅 줄(MessageRow·TalkBubble)이 씀, 재판 채팅은 resolveTribunalChatNicknameStyle, 띠 색 고르기는 nameplateBand.js
 import { THEME_TEXT_RENDER_CLASS, THEME_TEXT_SHADOW } from "../../../../shared/constants/ingamePlayerTheme.js"
 import { buildNameplateBand } from "./nameplateBand.js"
+
+// 플레이어 리스트·밤 행동 목록 등: 닉네임은 테마 색 + 그림자만 (채팅 이름 띠 플레이트 없음)
+export const PLAYER_LIST_NICKNAME_CLASS = THEME_TEXT_RENDER_CLASS
+
+export function resolvePlayerListNicknameStyle(themeStyles) {
+  const color = themeStyles?.color
+  if (!color) return null
+  return { color, textShadow: THEME_TEXT_SHADOW }
+}
+
+// 재판(최후의 변론) 채팅 줄: 목록과 같이 테마 색+그림자만 (이름 띠 플레이트 없음)
+export function resolveTribunalChatNicknameStyle(themeStyles, nicknameColorEnabled, { dead = false } = {}) {
+  if (dead) {
+    return { style: { color: DEAD_CHAT_NAME_COLOR, textShadow: THEME_TEXT_SHADOW } }
+  }
+  if (!nicknameColorEnabled) return null
+  const style = resolvePlayerListNicknameStyle(themeStyles)
+  if (!style) return null
+  return { style }
+}
 
 // 죽은 사람 줄 이름 색 (회색, 산 사람 줄과 구분하던 색 그대로, 띠 위라 읽힘)
 export const DEAD_CHAT_NAME_COLOR = "#a9a9a9"

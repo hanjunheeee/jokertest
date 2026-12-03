@@ -67,6 +67,18 @@ export const useMatchingStore = create((set) => ({
     // 나가기·삭제 직후 멀티플레이 복구가 옛 방으로 다시 끌어오지 않게 (타임스탬프)
     roomRecoverSuppressUntil: 0,
 
+    // 방 목록으로 보낸 뒤 띄울 안내 문구 (추방 등), 확인하면 지움
+    matchingLobbyNotice: null,
+
+    setMatchingLobbyNotice: (message) =>
+        set({
+            matchingLobbyNotice: typeof message === "string" && message.trim().length > 0
+                ? message.trim()
+                : null,
+        }),
+
+    dismissMatchingLobbyNotice: () => set({ matchingLobbyNotice: null }),
+
     // 빠른 매칭 찾기 켜기·끄기
     startSearch: () => set({ isSearching: true}),
     stopSearch: () => set({isSearching: false}),

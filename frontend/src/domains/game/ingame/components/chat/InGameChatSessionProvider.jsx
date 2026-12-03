@@ -6,7 +6,7 @@ import { useInGamePlayerSessionContext } from "../InGamePlayerSessionContext.js"
 import { useInGameStore } from "../../store/ingameStore.js"
 import { INGAME_CHAT_CHANNELS } from "../../utils/inGameChatChannel.js"
 import { mergeChatMessagesByTime } from "../../utils/mergeChatMessages.js"
-import { isJokerNightChatEligible } from "../../utils/selfAlive.js"
+import { isJokerNightChatEligible, selectInGameSelfAlive } from "../../utils/selfAlive.js"
 import { useInGameGameChatSession } from "../../hooks/useInGameGameChatSession.js"
 import { useInGameJokerChatSession } from "../../hooks/useInGameJokerChatSession.js"
 import { InGameChatSessionContext } from "./InGameChatSessionContext.js"
@@ -21,11 +21,23 @@ function useChatSessionValue() {
   const jokerChatSession = useInGameJokerChatSession({ getPlayerById })
   const composeSession = isRoleNight ? jokerChatSession : gameChatSession
   const isDeadChat = !isRoleNight && gameChatSession.isDeadChat === true
+  const selfAlive = selectInGameSelfAlive(gameState)
+  const deadJokerNightRead =
+    gameState?.phase === "NIGHT" && selfAlive === false && isDeadChat
 
+  const selfRole = gameState?.self?.role
+  const tagNightChannel = (message) => ({
+    ...message,
+    channel: message.channel ?? (selfRole === INGAME_CHAT_CHANNELS.JOKER ? INGAME_CHAT_CHANNELS.JOKER : selfRole),
+  })
+  const mapJokerNightUi = (message) => ({
+    ...tagNightChannel(message),
+    channel: INGAME_CHAT_CHANNELS.JOKER,
+  })
   const roleNightUiMessages = isRoleNight
-    ? jokerChatSession.messages
-    : isDeadChat && gameState?.self?.role === INGAME_CHAT_CHANNELS.JOKER
-      ? jokerChatSession.messages.map((m) => ({ ...m, channel: INGAME_CHAT_CHANNELS.JOKER }))
+    ? jokerChatSession.messages.map(tagNightChannel)
+    : deadJokerNightRead
+      ? jokerChatSession.messages.map(mapJokerNightUi)
       : []
 
   let messages = gameChatSession.messages

@@ -41,7 +41,10 @@ test('A03-B-324 7명 판 A가 Z 찍음 → A 말고 다른 사람이 받은 진�
     for (const uuid of g.ids.filter((u) => u !== A)) {
         for (const payload of addedSince(g, before, uuid)) {
             assert.deepEqual(H.pathsOf(payload, A), [], `${uuid} 알림에 낸 사람 A`);
-            assert.deepEqual(H.pathsOf(payload, Z), [], `${uuid} 알림에 표 대상 Z`);
+            const zPaths = H.pathsOf(payload, Z);
+            const disallowedZ = zPaths.filter((path) => path !== `publicVoteReceiptCounts.${Z}`);
+            assert.deepEqual(disallowedZ, [], `${uuid} 알림에 표 대상 Z(득표 수 칸만 허용): ${zPaths.join(", ")}`);
+            assert.equal(payload.publicVoteReceiptCounts?.[Z], 1, `${uuid} 공개 득표`);
             assert.deepEqual(Object.keys(payload.progress).sort(), ['doneCount', 'kind', 'requiredCount']);
             // 받는 사람 자기 표 칸은 아직 안 냈음
             assert.equal(payload.self.hasSubmittedDayVote, false);

@@ -1,4 +1,4 @@
-// 채팅방 (카톡형): 말·알림·이모티콘 줄을 아래부터 쌓아 보여 줌, 죽은 뒤엔 "죽은 사람끼리" 표시
+// 채팅방 (카톡형): 말·알림·이모티콘 줄을 아래부터 쌓아 보여 줌
 // TalkLayout이 화면 대부분 칸에 씀, 값은 useTalkFeed (채팅 세션·참가자 컨텍스트 안)
 import { useContext, useMemo, useRef } from "react"
 import { InGameActionContext } from "@/domains/game/ingame/context/InGameActionContext.jsx"
@@ -23,7 +23,6 @@ import { startsGroup } from "@m/domains/game/ingame/utils/talk/buildTalkFeed.js"
 import PublicAsset from "@/shared/ui/PublicAsset.jsx"
 import SystemLine from "./SystemLine.jsx"
 import TalkBubble from "./TalkBubble.jsx"
-import { DEAD_BANNER_CLASS, DEAD_BANNER_TEXT } from "./talkStyle.js"
 
 const SCROLL_CLASS =
     `relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-0 pb-1 ${CUSTOM_SCROLLBAR_HIDE_NATIVE_CLASS}`
@@ -95,12 +94,12 @@ function TalkHeaderButtons({ onTribunalOpen, onPlayerRoster, rosterControl, phas
     )
 }
 
-// 카톡형 채팅방 목록과 죽은 사람끼리 배너 표시
+// 카톡형 채팅방 목록
 export default function TalkList({ onPlayerRoster = null, onTribunalOpen = null }) {
     const actionCtx = useContext(InGameActionContext)
     const rosterControl = useMemo(() => talkRosterControl(actionCtx), [actionCtx])
     const scrollRef = useRef(null)
-    const { lines, dead, session } = useTalkFeed()
+    const { lines, session } = useTalkFeed()
     const { players, getPlayerById, getThemeStylesByPlayerId } = useInGamePlayerSessionContext()
     const { textScale, showTime, nicknameColor } = useChatDisplaySettings()
     const { unseen, scrollToBottom } = useStickToBottom(scrollRef, lines)
@@ -115,7 +114,6 @@ export default function TalkList({ onPlayerRoster = null, onTribunalOpen = null 
                 phase={actionCtx?.gameState?.phase ?? null}
             />
             <div className={TALK_CHAT_LIST_INSET_CLASS}>
-                {dead ? <p className={DEAD_BANNER_CLASS} data-dead-chat-banner="">{DEAD_BANNER_TEXT}</p> : null}
                 <div ref={scrollRef} className={SCROLL_CLASS} style={{ fontSize: chatFontSize(textScale, 0.95) }}>
                     <ul role="log" aria-label="채팅 내역" className="flex min-h-full flex-col justify-end">
                         {lines.map((line, index) => {

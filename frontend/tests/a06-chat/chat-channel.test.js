@@ -74,7 +74,7 @@ test("A06-F-014 명단에 내 자리 없음(생존 모름) → 보낼 채널 없
 const VIEW = [
   ["A06-F-015", { phase: "DAY" }, "DAY", "산 낮 → DAY"],
   ["A06-F-016", { phase: "NIGHT", role: "DOCTOR" }, "DOCTOR", "산 의사 밤 → DOCTOR"],
-  ["A06-F-017", { phase: "NIGHT", role: "CITIZEN" }, null, "산 시민 밤 → 없음"],
+  ["A06-F-017", { phase: "NIGHT", role: "CITIZEN" }, "DAY", "산 시민 밤 → 낮 채팅만 읽기"],
   ["A06-F-018", { phase: "DAY", alive: false }, "DEAD", "죽은 낮 → DEAD"],
   ["A06-F-019", { phase: "NIGHT", alive: false }, "DEAD", "죽은 밤 → DEAD"],
 ]
@@ -118,8 +118,9 @@ const READ_ROLE = [
   ["A06-F-031", { phase: "NIGHT", role: "JOKER" }, true, "밤 산 광대 → 예"],
   ["A06-F-032", { phase: "NIGHT", role: "DOCTOR" }, true, "밤 산 의사 → 예"],
   ["A06-F-033", { phase: "NIGHT", role: "CITIZEN" }, false, "밤 산 시민 → 아니오"],
+  ["A06-F-033b", { phase: "NIGHT", role: "CITIZEN", alive: false }, true, "밤 죽은 시민 → 광대 채팅 읽기만"],
   ["A06-F-034", { phase: "NIGHT", role: "JOKER", alive: false }, true, "밤 죽은 광대 → 예"],
-  ["A06-F-035", { phase: "NIGHT", role: "DOCTOR", alive: false }, false, "밤 죽은 의사 → 아니오"],
+  ["A06-F-035", { phase: "NIGHT", role: "DOCTOR", alive: false }, true, "밤 죽은 의사 → 광대 채팅 읽기만"],
   ["A06-F-036", { phase: "DAY", role: "JOKER" }, false, "낮 산 광대 → 아니오"],
 ]
 for (const [id, input, expected, label] of READ_ROLE) {

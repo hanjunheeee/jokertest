@@ -106,7 +106,7 @@ async function checkNightRole({ t, page, mates, others }) {
 // 죽은 사람: "죽은 사람끼리"가 읽히고, 보낸 글은 죽은 봇만 받음 (산 봇은 못 받음)
 async function checkDead({ t, page, deadBot }) {
     await c.readyToChat(page, { timeoutMs: 60_000 });
-    await expectReadable(c.deadBadge(page), k.BADGE_READABLE);
+    await expect(c.deadBadge(page)).toHaveCount(0);
     const text = c.uniq('저승에서');
     await c.say(page, text);
     await expect.poll(() => k.heard(deadBot, k.DEAD_EVT, text), { message: '죽은 봇이 받음' }).toBe(true);

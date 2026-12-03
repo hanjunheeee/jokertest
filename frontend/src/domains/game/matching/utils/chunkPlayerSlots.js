@@ -13,6 +13,7 @@ export function buildSlots({ isInRoom, players, hostSeatReserved = false }) {
   if (!isInRoom) return []
   const playerSlots = players.map((player) => ({
     id: player.uuid,
+    nickname: player.nickname ?? "",
     ready: Boolean(player.isReady),
     accountProfilePhotoId: player.accountProfilePhotoId,
     accountProfileBorderId: player.accountProfileBorderId,

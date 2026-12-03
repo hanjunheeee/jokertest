@@ -1,6 +1,20 @@
 // 낮 세부 단계(토론·투표) 고르기와 낮 단계 바뀜 알림·낮 마감 시각 칸 검사
 // 낮 이벤트 처리·행동 패널·카드 메뉴·밤 결과 검사·투표 판정 검사·단계 진행 액션이 사용
 import { isPublicProgress } from "./store/gamePayload.js"
+import { isPlainObject } from "./snapshot/checks.js"
+
+function parsePublicVoteReceiptCountsField(payload) {
+  if (!Object.hasOwn(payload, "publicVoteReceiptCounts")) return {}
+  const raw = payload.publicVoteReceiptCounts
+  if (!isPlainObject(raw)) return null
+  const counts = {}
+  for (const [uuid, count] of Object.entries(raw)) {
+    if (typeof uuid !== "string" || uuid.length === 0) return null
+    if (!Number.isInteger(count) || count < 1) return null
+    counts[uuid] = count
+  }
+  return counts
+}
 
 // 낮 세부 단계 이름
 export const INGAME_DAY_PHASES = Object.freeze({
@@ -47,11 +61,15 @@ export function parseDayPhaseChangedPayload({ payload, gameId, dayIndex }) {
     ? { ...payload.progress }
     : null
 
+  const publicVoteReceiptCounts = parsePublicVoteReceiptCountsField(payload)
+  if (publicVoteReceiptCounts === null) return null
+
   return {
     gameId: payloadGameId,
     dayIndex: payloadDayIndex,
     dayPhase,
     round,
+    publicVoteReceiptCounts,
     ...(dayPhaseDeadline !== undefined ? { dayPhaseDeadline } : {}),
     ...(progress ? { progress } : {}),
   }

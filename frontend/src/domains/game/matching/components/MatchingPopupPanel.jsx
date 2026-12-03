@@ -98,13 +98,7 @@ export default function MatchingPopupPanel({
         />
 
         <p className={MATCHING_TITLE_CLASS}>{MATCHING_POPUP_COPY.title}</p>
-        <MatchingPopupContent
-          slots={slots}
-          waitingMessage={waitingMessage}
-          roomTitle={roomTitle}
-          partyCount={partyCount}
-          partyMax={partyMax}
-        />
+        <MatchingPopupContent slots={slots} waitingMessage={waitingMessage} />
 
         <div className={START_GAME_BTN_AREA_CLASS}>
           {showStartReason ? (

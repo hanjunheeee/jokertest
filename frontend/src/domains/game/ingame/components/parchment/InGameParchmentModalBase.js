@@ -67,19 +67,32 @@ function useConfirmFocus(focusOnMount, confirmButtonRef, focusKey) {
 export default function InGameParchmentModalBase({
   variantKey,
   onDismiss,
+  dialogLabel,
   confirmLabel = PARCHMENT_CONFIRM_LABEL,
   confirmButtonRef,
   focusKey,
   showConfirm = true,
   parchmentProps = {},
   wrapperProps = {},
+  dialogRef: dialogRefProp,
   children,
 }) {
   const variant = getInGameParchmentModalVariant(variantKey)
+  const dialogRef = useRef(null)
+  const dismissOnBackdrop = variant.dismissOnBackdrop !== false
+  const trapFocusInDialog = variant.trapFocusInDialog === true
 
-  useParchmentModalEscape(onDismiss, Boolean(onDismiss))
+  useParchmentModalEscape(onDismiss, Boolean(onDismiss) && dismissOnBackdrop)
   useRestoreFocusOnClose(variant.focusConfirmOnMount)
   useConfirmFocus(variant.focusConfirmOnMount, confirmButtonRef, focusKey)
+  useInGameModalLayer({
+    open: trapFocusInDialog,
+    containerRef: dialogRef,
+    onClose: null,
+    moveFocus: true,
+  })
+
+  const resolvedDialogLabel = dialogLabel ?? variant.dialogLabel
 
   return createElement(
     "div",
@@ -88,8 +101,9 @@ export default function InGameParchmentModalBase({
       type: "button",
       "aria-label": variant.backdropLabel,
       className: variant.backdropClass,
-      "data-sfx-kind": "ui-cancel",
-      onClick: onDismiss,
+      ...(dismissOnBackdrop && onDismiss
+        ? { "data-sfx-kind": "ui-cancel", onClick: onDismiss }
+        : { tabIndex: -1, "aria-hidden": "true" }),
     }),
     createElement(
       "div",
@@ -97,10 +111,16 @@ export default function InGameParchmentModalBase({
       createElement(
         "div",
         {
+          ref: (node) => {
+            dialogRef.current = node
+            if (typeof dialogRefProp === "function") dialogRefProp(node)
+            else if (dialogRefProp && "current" in dialogRefProp) dialogRefProp.current = node
+          },
           role: "dialog",
           "aria-modal": "true",
-          "aria-label": variant.dialogLabel,
+          "aria-label": resolvedDialogLabel,
           className: variant.panelClass,
+          ...(trapFocusInDialog ? { tabIndex: -1 } : {}),
         },
         createElement(
           InGameParchmentPanelBase,

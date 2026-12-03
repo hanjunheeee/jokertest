@@ -7,6 +7,7 @@ const { getDayPhase } = require('../phase/day/state')
 const { DAY_PHASES } = require('../phase/day/constants')
 const { buildDayVoteResolvedPayload, buildPublicDayPhaseDeadlineField } = require('../phase/day/payloads')
 const { computeHasActed, buildSelfFields, buildPublicProgress } = require('./progress')
+const { buildPublicVoteReceiptCounts } = require('./voteReceipts')
 const { buildNightResultAppliedPayload, buildPublicNightTurnTimerFields } = require('../phase/night/payloads')
 const { buildTribunalVoteResolvedPayload } = require('../phase/tribunal/resolve')
 const { buildPublicWinResult } = require('../result/winReveal')
@@ -138,6 +139,9 @@ function buildSessionSnapshot(session, uuid) {
         },
         progress: buildPublicProgress(session),
     }
+
+    const voteReceiptCounts = buildPublicVoteReceiptCounts(session)
+    if (voteReceiptCounts !== null) fields.publicVoteReceiptCounts = voteReceiptCounts
 
     // 밤 판정이 있으면 공개 결과만 (누가 죽었나)
     if (session.nightResolution) {

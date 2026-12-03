@@ -5,6 +5,7 @@ export const GAME_MATCHING_ASSETS = {
   popupFrame: "/frame/매칭 팝업 프레임.webp",
   silhouetteReady: "/frame/매칭 준비 실루엣.webp",
   silhouetteNotReady: "/frame/매칭 미준비 실루엣.webp",
+  nicknameTag: "/frame/friendList/추천친구 태그.webp",
   startGameButton: "/button/버튼(수락 및 긍정).webp".normalize("NFD"),
   deleteRoomButton: "/button/버튼(취소 및 부정).webp".normalize("NFD"),
   roomCodeViewButton: "/button/버튼(수락 및 긍정).webp".normalize("NFD"),

@@ -47,12 +47,7 @@ export default function GameMatchingPage() {
       <MatchingBackdrop visible={page.uiVisible} />
 
       <div className="relative flex flex-1 flex-col">
-        <MatchingTopBar
-          visible={page.uiVisible}
-          roomTitle={page.roomTitle}
-          partyCount={page.partyCount}
-          partyMax={page.partyMax}
-        />
+        <MatchingTopBar visible={page.uiVisible} partyCount={page.partyCount} />
 
         <div className="flex flex-1 flex-col items-center justify-center px-3 pb-3 land:px-6 land:pb-1 md:px-8">
           <MatchingBoard

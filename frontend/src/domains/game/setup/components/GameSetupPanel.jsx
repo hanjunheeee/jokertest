@@ -29,6 +29,8 @@ import {
 import GameSetupTabs from "./GameSetupTabs.jsx"
 import GeneralGameSetupTab from "./GeneralGameSetupTab.jsx"
 import MeetingGameSetupTab from "./MeetingGameSetupTab.jsx"
+import RoomSetupTipHoverGuide from "./tip/RoomSetupTipHoverGuide.jsx"
+import { ROOM_SETUP_TIP_LIST_SHIFT_PC_CLASS } from "../constants/roomSetupTipLayout.js"
 import PublicAsset from "../../../../shared/ui/PublicAsset.jsx"
 
 export default function GameSetupPanel({
@@ -121,25 +123,28 @@ export default function GameSetupPanel({
           >
             <GameSetupTabs activeTab={activeTab} onSelect={setActiveTab} />
 
-            <div ref={setupContentRef} className={SETUP_CONTENT_CLASS}>
-              {activeTab === "general" ? (
-                <GeneralGameSetupTab
-                  checks={checks}
-                  ranges={ranges}
-                  setCheck={setCheck}
-                  setRange={handleSetRange}
-                  roleComposition={roleComposition}
-                  hiddenItemIds={hiddenItemIds}
-                />
-              ) : (
-                <MeetingGameSetupTab
-                  checks={checks}
-                  ranges={ranges}
-                  setCheck={setCheck}
-                  setRange={handleSetRange}
-                  hiddenItemIds={hiddenItemIds}
-                />
-              )}
+            <div ref={setupContentRef} className={`${SETUP_CONTENT_CLASS} relative`}>
+              <RoomSetupTipHoverGuide />
+              <div className={`min-h-0 flex-1 ${ROOM_SETUP_TIP_LIST_SHIFT_PC_CLASS}`}>
+                {activeTab === "general" ? (
+                  <GeneralGameSetupTab
+                    checks={checks}
+                    ranges={ranges}
+                    setCheck={setCheck}
+                    setRange={handleSetRange}
+                    roleComposition={roleComposition}
+                    hiddenItemIds={hiddenItemIds}
+                  />
+                ) : (
+                  <MeetingGameSetupTab
+                    checks={checks}
+                    ranges={ranges}
+                    setCheck={setCheck}
+                    setRange={handleSetRange}
+                    hiddenItemIds={hiddenItemIds}
+                  />
+                )}
+              </div>
             </div>
           </div>
         </div>

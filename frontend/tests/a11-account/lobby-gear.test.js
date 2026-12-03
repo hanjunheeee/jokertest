@@ -1,4 +1,4 @@
-// [버그 1] 로비 프로필 배너의 톱니는 장식 시험 (로비 화면 전체를 그려 톱니·배너·계정 관리 길 확인)
+// 로비 프로필 배너: 톱니 없음, 배너→마이페이지, /account 단추 없음
 // 목록 A11b 화면 부품 A11-F-751~756
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -51,14 +51,9 @@ const tabbables = () => [...document.querySelectorAll("button, input, select, te
   return !el.closest("[aria-hidden='true'],[hidden],[inert]")
 })
 
-test("A11-F-751 톱니 그림 누름 → 주소 /lobby 그대로", async () => {
-  const view = await lobby()
-  const gear = gearImage()
-  assert.ok(gear, "준비: 톱니 그림 있음")
-  await act(async () => { fireEvent.click(gear) })
-  await act(async () => { fireEvent.click(gear.parentElement) })
-  await flushUi()
-  assert.equal(view.path(), "/lobby")
+test("A11-F-751 로비 프로필 배너에 톱니 그림 없음", async () => {
+  await lobby()
+  assert.equal(gearImage(), undefined)
 })
 
 test("A11-F-752 로비에 접근성 이름 '계정 설정' 단추 0개", async () => {
@@ -67,13 +62,9 @@ test("A11-F-752 로비에 접근성 이름 '계정 설정' 단추 0개", async (
   assert.equal(screen.queryAllByRole("link", { name: /계정 설정/ }).length, 0)
 })
 
-test("A11-F-753 톱니 자리에 단추 역할·초점 없음 (aria-hidden, tabindex 없음)", async () => {
+test("A11-F-753 로비에 설정 톱니 장식 마크업 없음", async () => {
   await lobby()
-  const holder = gearImage().closest("[aria-hidden='true']")
-  assert.ok(holder, "톱니가 aria-hidden 안에 있음")
-  assert.equal(holder.closest("button, a, [role='button']"), null)
-  assert.equal(holder.hasAttribute("tabindex"), false)
-  assert.equal(holder.querySelectorAll("button, a, [role='button'], [tabindex]").length, 0)
+  assert.equal(gearImage(), undefined)
 })
 
 test("A11-F-754 배너 누름 → /mypage", async () => {
@@ -85,9 +76,8 @@ test("A11-F-754 배너 누름 → /mypage", async () => {
 
 test("A11-F-755 Tab 키 차례에 톱니 없음", async () => {
   await lobby()
-  const gear = gearImage()
+  assert.equal(gearImage(), undefined)
   assert.ok(tabbables().length > 0, "준비: Tab으로 닿는 단추가 있음")
-  assert.equal(tabbables().some((el) => el.contains(gear)), false)
 })
 
 test("A11-F-756 로비 화면에 /account로 가는 단추·링크 0", async () => {

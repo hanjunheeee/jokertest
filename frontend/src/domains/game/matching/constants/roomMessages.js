@@ -17,7 +17,11 @@ export const ROOM_MESSAGES = Object.freeze({
     "대기방에서 나가졌거나 방이 더 이상 유효하지 않습니다.\n로비로 이동합니다.",
   ROOM_DISBANDED:
     "방이 삭제되었습니다.\n로비로 이동합니다.",
+  ROOM_KICKED:
+    "방장에 의해 대기방에서 추방되었습니다.",
 })
+
+export const ROOM_KICKED_NOTICE_TITLE = "추방 안내"
 
 // 방장의 추방 단추가 잠긴 까닭 글, 방 확인 상태마다 따로 (끊긴 창에 "확인하는 중"이 뜨면 사실과 달라서)
 // 예: 같은 계정 새 창에 밀려 끊긴 옛 창 → waiting_socket 글

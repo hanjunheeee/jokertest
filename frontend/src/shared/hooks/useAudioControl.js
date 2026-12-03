@@ -1,25 +1,17 @@
 // 배경음 조절 값과 동작 (설정 스토어 배경음 크기 + 화면 음소거 상태)
 // SoundControl이 씀
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect } from "react"
 import { MUSIC_PLAYBACK_ENABLED } from "../constants/bgmAssets.js"
 import { useSettingsStore } from "../../domains/settings/store/settingsStore.js"
-import {
-    applyGlobalBgmToMedia,
-    getGlobalBgmUiMuted,
-    setGlobalBgmUiMuted,
-    subscribeGlobalBgmUiMuted,
-} from "./useBgmAutoplay.js"
+import { applyGlobalBgmToMedia } from "./useBgmAutoplay.js"
 
 // 값이 바뀌면 전역 배경음 미디어에 바로 입힘
 export function useAudioControl(audioRef) {
     const bgmPercent = useSettingsStore((s) => s.volumes?.["bgm-volume"])
     const masterPercent = useSettingsStore((s) => s.volumes?.["master-volume"])
     const setSettingsVolume = useSettingsStore((s) => s.setVolume)
-    const muted = useSyncExternalStore(
-        subscribeGlobalBgmUiMuted,
-        getGlobalBgmUiMuted,
-        getGlobalBgmUiMuted,
-    )
+    const muted = useSettingsStore((s) => s.bgmUiMuted === true)
+    const setBgmUiMuted = useSettingsStore((s) => s.setBgmUiMuted)
 
     // 배경음 끈 빌드거나 값이 숫자가 아니면 0
     const volume = MUSIC_PLAYBACK_ENABLED && Number.isFinite(bgmPercent) ? bgmPercent / 100 : 0
@@ -34,15 +26,15 @@ export function useAudioControl(audioRef) {
         if (!MUSIC_PLAYBACK_ENABLED) return
         const percent = Math.round(Math.min(1, Math.max(0, next)) * 100)
         setSettingsVolume("bgm-volume", percent)
-        setGlobalBgmUiMuted(percent === 0)
+        setBgmUiMuted(percent === 0)
     }
 
     // 음소거를 풀 때 음량이 0이면 60%로 올려 소리가 나게 함
     const toggleMute = () => {
         if (!MUSIC_PLAYBACK_ENABLED) return
-        const nextMuted = !getGlobalBgmUiMuted()
+        const nextMuted = !muted
         if (!nextMuted && volume === 0) setSettingsVolume("bgm-volume", 60)
-        setGlobalBgmUiMuted(nextMuted)
+        setBgmUiMuted(nextMuted)
     }
 
     // 음소거 중엔 슬라이더를 0에 둠

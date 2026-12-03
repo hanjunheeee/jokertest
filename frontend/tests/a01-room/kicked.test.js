@@ -11,6 +11,7 @@ const { useGameSessionSocketEvents } = await import("../../src/domains/game/inga
 const { default: GameMatchingPage } = await import("../../src/domains/game/matching/pages/GameMatchingPage.jsx")
 const { default: MultiplayEntryPage } = await import("../../src/domains/game/mode/pages/MultiplayEntryPage.jsx")
 const { useMatchingStore } = await import("../../src/domains/game/matching/store/matchingStore.js")
+const { ROOM_MESSAGES } = await import("../../src/domains/game/matching/constants/roomMessages.js")
 const { useFakeSocket, signIn, resetAll, roomOf, installDialogs, installFakeFetch, flush } = await import("./a01b-helpers.mjs")
 
 const h = React.createElement
@@ -94,7 +95,16 @@ test("A01-F-727 대기방 화면 + room_kicked { 나 } → 방 목록 화면이 
   assert.equal(screen.queryByRole("button", { name: "방 나가기" }), null)
 })
 
-test("A01-F-728 방장 화면 + player_left_room(쫓겨난 사람) → 자리 하나 줄고 인원 −1", async () => {
+test("A01-F-728 room_kicked { 나 } → 방 목록에서 추방 안내 창", async () => {
+  const fake = seatGuest()
+  renderApp({ withPages: true })
+  await act(async () => { await flush() })
+  await act(async () => { fake.serverSays("room_kicked", kickedPayload()); await flush() })
+  assert.equal(screen.getByTestId("where").textContent, "/multiplay")
+  assert.equal(screen.getByRole("alert").textContent, ROOM_MESSAGES.ROOM_KICKED)
+})
+
+test("A01-F-729 남은 사람 대기방: player_left_room → 자리 수 줄음", async () => {
   signIn("host", "방장")
   installDialogs(dom)
   installFakeFetch()

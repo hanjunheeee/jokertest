@@ -16,10 +16,14 @@ import { TRIBUNAL_PRESENTATION_FIXED_CLASS } from "@m/domains/game/ingame/consta
 import { useKeyboardInset } from "@m/domains/game/ingame/hooks/chat/useKeyboardInset.js"
 
 // intro는 카드 가운데 크게, split은 세로면 위 줄(카드 왼쪽·버튼 오른쪽), 가로 폰이면 왼쪽 칸
-// 가로 폰 왼쪽 칸은 키보드로 높이가 모자라면 안에서 스크롤 (가운데 맞춤이 위로 넘쳐 잘리지 않게 center-safe)
+// 무대 래퍼는 absolute inset-0으로 fixed 겹침 전체를 채움 (relative+absolute 혼용 시 세로 연출이 화면 아래에서 재생되는 문제)
+const STAGE_FRAME_CLASS = "absolute inset-0 flex min-h-0 flex-col overflow-hidden"
+const STAGE_INTRO_CLASS = "flex flex-1 flex-col items-center justify-center gap-4 px-4"
+const STAGE_SPLIT_CLASS =
+    "relative mx-auto flex min-h-0 flex-1 w-full flex-col gap-3 px-3 pb-3 pt-2 land:flex-row land:items-stretch md:max-w-[46rem] md:px-8 md:pb-6"
 const STAGE_CLASS = {
-    intro: "flex h-full flex-col items-center justify-center gap-4 px-4",
-    split: "mx-auto flex h-full w-full flex-col gap-3 px-3 pb-3 pt-2 land:flex-row land:items-stretch md:max-w-[46rem] md:px-8 md:pb-6",
+    intro: STAGE_INTRO_CLASS,
+    split: STAGE_SPLIT_CLASS,
 }
 const TOP_CLASS = {
     intro: "flex w-full flex-col items-center gap-4",
@@ -80,7 +84,8 @@ export default function TribunalOverlay({
                 aria-hidden="true"
             />
             <LayoutGroup>
-                <div className={`relative ${STAGE_CLASS[layoutPhase]}`}>
+                <div className={STAGE_FRAME_CLASS}>
+                <div className={STAGE_CLASS[layoutPhase]}>
                     <motion.div layout transition={layoutTransition} className={TOP_CLASS[layoutPhase]}>
                         <motion.div layout transition={layoutTransition} className={CARD_CLASS[layoutPhase]}>
                             <motion.div
@@ -120,6 +125,7 @@ export default function TribunalOverlay({
                             </motion.div>
                         ) : null}
                     </AnimatePresence>
+                </div>
                 </div>
             </LayoutGroup>
         </div>

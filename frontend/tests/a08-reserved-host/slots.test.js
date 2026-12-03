@@ -23,6 +23,7 @@ test("A08-F-050 방 reservedHostUuid 있음 + 2명 → 자리 목록 첫 칸이 
   const listed = buildSlots({ isInRoom: true, players: room.players, hostSeatReserved: true })
   assert.deepEqual(listed.map((s) => s.id), [RESERVED_HOST_SLOT_ID, B, C])
   assert.equal(RESERVED_HOST_SLOT_ID, "reserved-host-seat")
+  assert.equal(listed[1].nickname, room.players[0].nickname)
 })
 
 test("A08-F-051 reservedHostUuid null → 방장 자리 칸 없음", async () => {

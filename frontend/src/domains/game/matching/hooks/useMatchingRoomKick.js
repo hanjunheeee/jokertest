@@ -105,6 +105,8 @@ export function useMatchingRoomKick({ isRoomVerified = false, roomSyncStatus = "
       uuid: player.uuid,
       nickname: player.nickname,
       membershipId: player.membershipId,
+      accountProfilePhotoId: player.accountProfilePhotoId ?? null,
+      accountProfileBorderId: player.accountProfileBorderId ?? null,
     })), [players, myUuid])
 
   // 강퇴 가능할 때만 창 엶 (지난 성공 표시는 지우고 엶)

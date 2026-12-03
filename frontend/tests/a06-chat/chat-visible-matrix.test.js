@@ -17,11 +17,11 @@ const ME = [
   { key: "죽은 광대", seat: 0, role: "JOKER", dead: true },
 ]
 const EXPECTED = {
-  "산 시민": { DAY: ["낮글"], NIGHT: [] },
-  "산 의사": { DAY: ["낮글"], NIGHT: ["의사글"] },
-  "산 광대": { DAY: ["낮글"], NIGHT: ["광대글"] },
-  "죽은 시민": { DAY: ["낮글", "죽은글"], NIGHT: ["죽은글"] },
-  "죽은 광대": { DAY: ["낮글", "죽은글"], NIGHT: ["광대글", "죽은글"] },
+  "산 시민": { DAY: ["낮글"], NIGHT: ["낮글"] },
+  "산 의사": { DAY: ["낮글"], NIGHT: ["낮글", "의사글"] },
+  "산 광대": { DAY: ["낮글"], NIGHT: ["낮글", "광대글"] },
+  "죽은 시민": { DAY: ["낮글", "죽은글"], NIGHT: ["낮글", "광대글", "죽은글"] },
+  "죽은 광대": { DAY: ["낮글", "죽은글"], NIGHT: ["낮글", "광대글", "죽은글"] },
 }
 const WORDS = ["낮글", "죽은글", "의사글", "광대글"]
 
@@ -41,17 +41,16 @@ for (const me of ME) {
         dead: me.dead ? [6, me.seat] : [6], phase, view: "page",
       })
       // 낮엔 넷 다 넣음 (같은 직업 글은 서버가 안 보내지만 와도 안 그리는지)
-      // 밤엔 낮 글 없음 (밤엔 아무도 낮 채팅을 못 씀)
-      // 같은 직업 글 알림엔 채널 칸이 없어 화면은 받은 것을 내 직업 것으로 봄 → 의사·광대에겐 서버가 보내는 자기 직업 글만, 시민에겐 둘 다(잘못 온 것)
       if (phase === "DAY") {
         await t.dayChat(7, "낮글", { sentAt: 1_000 })
         await t.deadChat(6, "죽은글", { sentAt: 2_000 })
         await t.roleChat(3, "의사글", { sentAt: 3_000 })
         await t.roleChat(1, "광대글", { sentAt: 4_000 })
       } else {
-        const citizen = me.role === "CITIZEN"
-        if (citizen || me.role === "DOCTOR") await t.roleChat(3, "의사글", { sentAt: 1_000 })
-        if (citizen || me.role === "JOKER") await t.roleChat(1, "광대글", { sentAt: 2_000 })
+        // 밤에도 낮에 쓴 공개 채팅은 남아 있어야 함
+        await t.dayChat(7, "낮글", { sentAt: 500 })
+        if (me.role === "DOCTOR") await t.roleChat(3, "의사글", { sentAt: 1_000 })
+        if (me.role === "JOKER" || me.dead) await t.roleChat(1, "광대글", { sentAt: 2_000 })
         await t.deadChat(6, "죽은글", { sentAt: 3_000 })
       }
       assert.deepEqual(visible(t), expected)

@@ -23,7 +23,7 @@ export const TALK_CHAT_TRIBUNAL_BTN_IMG_CLASS =
     "pointer-events-none block h-full w-full select-none object-contain"
 
 export const TALK_CHAT_TRIBUNAL_BTN_LABEL_CLASS =
-    "pointer-events-none absolute inset-0 flex items-center justify-center px-[8%] text-center font-subheading text-[clamp(0.64rem,3cqi,0.84rem)] font-bold leading-tight text-white translate-y-[clamp(0.05rem,0.35cqi,0.12rem)] [text-shadow:0_1px_2px_rgba(0,0,0,0.75)]"
+    "pointer-events-none absolute inset-0 flex items-center justify-center px-[8%] text-center font-subheading text-[clamp(0.64rem,3cqi,0.84rem)] font-bold leading-tight text-white -translate-y-[clamp(0.1rem,0.65cqi,0.22rem)] [text-shadow:0_1px_2px_rgba(0,0,0,0.75)]"
 
 export const TALK_CHAT_COMPOSER_BAR_CLASS =
     "relative w-full shrink-0 overflow-hidden transition-transform duration-150 ease-out aspect-[405/77] [container-type:inline-size]"

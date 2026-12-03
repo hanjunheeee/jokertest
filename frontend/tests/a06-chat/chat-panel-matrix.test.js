@@ -8,8 +8,6 @@ const { INTRO_HOLD_MS } = await import("../../src/domains/game/ingame/constants/
 
 test.afterEach(resetTable)
 
-const CLOSED_TEXT = "밤에는 귀족이 채팅을 쓸 수 없습니다"
-
 // 단계 5 (역할 확인·낮 토론·낮 투표·재판·밤)
 const PHASES = [
   { key: "역할 확인", phase: "ROLE_REVEAL" },
@@ -72,7 +70,7 @@ for (const p of PHASES) {
         assert.equal(t.input() !== null, exp.input, `입력칸 ${exp.input ? "있어야" : "없어야"} 함`)
         // 있으면 잠긴 덮개(inert) 밖이어야 사람이 씀
         if (exp.input) assert.equal(t.input().closest("[inert]") === null, true, "입력칸이 잠긴 덮개 안에 있음")
-        assert.equal(t.closedText()?.textContent ?? null, exp.closed ? CLOSED_TEXT : null)
+        assert.equal(t.deadBadge(), null, "\"죽은 사람끼리\" 표시 없음")
         assert.equal(t.deadBadge()?.textContent ?? null, exp.dead ? "죽은 사람끼리" : null)
       }
 

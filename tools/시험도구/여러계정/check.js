@@ -154,7 +154,7 @@ async function main() {
         await appUp(2);
         const phone = await page.evaluate(() => { const f = document.querySelector('.cell[data-slot="2"] iframe'); return { w: f.offsetWidth, h: f.offsetHeight, phone: f.parentElement.classList.contains('phone') }; });
         const after = await frameOf(2).evaluate(() => fetch('/auth/multi-check', { credentials: 'include' }).then((r) => r.json()).then((j) => ({ cookie: j.cookie, ls: localStorage.getItem('multi-check') })));
-        check('2번 칸 폰 화면(390×844 틀)으로 바뀜', phone.phone && phone.w === 390 && phone.h === 844, JSON.stringify(phone));
+        check('2번 칸 폰 화면(393×852 틀)으로 바뀜', phone.phone && phone.w === 393 && phone.h === 852, JSON.stringify(phone));
         check('폰으로 바꿔도 2번 칸 쿠키·저장소 그대로', tokenOf(after.cookie) === 'p2' && after.ls === 'slot2', JSON.stringify(after));
         const servedMobile = await frameOf(2).evaluate(() => [...document.scripts].map((s) => s.src).join(' '));
         await sleep(1500);

@@ -37,6 +37,7 @@ const { markRoleRevealSeen } = await import("../../src/domains/game/ingame/utils
 const { useGameSessionSocketEvents } = await import("../../src/domains/game/ingame/hooks/useGameSessionSocketEvents.js")
 const { default: InGamePage } = await import("../../src/domains/game/ingame/pages/InGamePage.jsx")
 const { default: GameResultPage } = await import("../../src/domains/game/result/page/GameResultPage.jsx")
+const { setAppConfirmHandler } = await import("../../src/shared/utils/appConfirm.js")
 
 const h = React.createElement
 export { h, InGamePage, GameResultPage }
@@ -63,6 +64,10 @@ function installDialogs() {
   window.alert = alertFn
   globalThis.confirm = confirmFn
   window.confirm = confirmFn
+  setAppConfirmHandler(async (message) => {
+    dialogs.confirms.push(String(message))
+    return dialogs.confirmAnswer
+  })
 }
 installDialogs()
 

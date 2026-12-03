@@ -8,8 +8,6 @@ const { INTRO_HOLD_MS } = await import("../../src/domains/game/ingame/constants/
 
 test.afterEach(resetTable)
 
-const CLOSED_TEXT = "밤에는 귀족이 채팅을 쓸 수 없습니다"
-
 // 7명 낮 판, 0번 광대, 5번 의사, 나 = me번 시민 → 재판 시작 알림(피고 자리) → 처음 연출 1초 뒤 채팅 열림
 async function tribunalPage({ me = 1, defendant = 3, dead = [], uuid } = {}, before = async () => {}) {
   startFakeClock()
@@ -36,9 +34,9 @@ test("A06-F-149 나 = 피고 → 재판 창 입력칸 있음, Enter → submit_g
   assert.deepEqual(t.sentOf("submit_game_chat_message"), [{ gameId: t.gameId, text: "저는 시민입니다" }])
 })
 
-test("A06-F-150 나 죽은 사람 → 재판 창 채팅에 \"죽은 사람끼리\", Enter → submit_game_chat_message", async () => {
+test("A06-F-150 나 죽은 사람 → 재판 창 채팅에 \"죽은 사람끼리\" 없음, Enter → submit_game_chat_message", async () => {
   const t = await tribunalPage({ me: 4, dead: [4] })
-  assert.equal(t.deadBadge("tribunal")?.textContent, "죽은 사람끼리")
+  assert.equal(t.deadBadge("tribunal"), null)
   await t.type("죽어서 보는 중", "tribunal")
   await t.enter("tribunal")
   assert.deepEqual(t.sentOf("submit_game_chat_message"), [{ gameId: t.gameId, text: "죽어서 보는 중" }])

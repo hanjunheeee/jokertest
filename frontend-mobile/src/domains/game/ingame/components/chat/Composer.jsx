@@ -1,4 +1,4 @@
-// 채팅 입력 줄: 입력 띠 그림 위에 입력칸 + 보내기, 밤에 산 귀족은 잠금 안내, 역할 확인 10초 동안은 비활성
+// 채팅 입력 줄: 입력 띠 그림 위에 입력칸 + 보내기, 역할 확인 10초 동안은 비활성
 // ChatPanel(넓은 배치)·TalkLayout(폰 세로 바닥 자리)·CloseupSheet가 씀, 보내기·검사·오류 문구는 데스크톱 채팅 세션 훅
 import { useEffect, useRef } from "react"
 import { useKeyboardLift } from "@m/domains/game/ingame/hooks/chat/useKeyboardLift.js"
@@ -6,7 +6,7 @@ import { useInGameStore } from "@/domains/game/ingame/store/ingameStore.js"
 import {
     isNightChatInputClosed,
     isRoleRevealChatLocked,
-    NIGHT_CHAT_CLOSED_TEXT,
+    NIGHT_CITIZEN_CHAT_CLOSED_TEXT,
     ROLE_REVEAL_CHAT_LOCKED_TEXT,
 } from "@/domains/game/ingame/utils/inGameChatChannel.js"
 import { MOBILE_TALK_CHAT_ASSETS } from "@m/domains/game/ingame/constants/chat/mobileTalkChatAssets.js"
@@ -25,16 +25,10 @@ import { COMPOSER_BAR_CLASS, COMPOSER_ROW_CLASS, dividerStyle, FRAME_SLICE, TEXT
 // 상태 줄은 입력 띠 위 나무 띠에 얹음
 const DIVIDER_PLACE = dividerStyle(FRAME_SLICE.composer)
 
-// 밤 귀족 입력칸 닫힘 까닭 (어두운 바탕 위 밝은 글자로 입력 띠 그림 위에서도 선명하게)
-const NIGHT_CLOSED_TEXT_CLASS =
-    "mr-[clamp(0.6rem,4cqi,1.4rem)] w-full truncate rounded bg-black/80 px-2 py-1.5 text-center text-[0.8rem] font-semibold text-[#f2e6cf]"
-
 // 역할 확인 동안 안내 글이 한 줄 입력칸을 넘치지 않게 글자 크기 축소
 const ROLE_LOCKED_PLACEHOLDER_CLASS = "placeholder:text-[0.8rem] placeholder:tracking-normal"
 
-// 밤 귀족 잠금 줄 또는 입력칸·보내기 단추 묶음 표시
 function ComposerInputRow({
-    closed,
     roleRevealLocked,
     isTalk,
     variant,
@@ -44,13 +38,6 @@ function ComposerInputRow({
     onSend,
     textareaRef,
 }) {
-    if (closed) {
-        return (
-            <p role="status" className={NIGHT_CLOSED_TEXT_CLASS} data-night-chat-closed="">
-                {NIGHT_CHAT_CLOSED_TEXT}
-            </p>
-        )
-    }
     const areaClass = `${isTalk ? `${TEXTAREA_CLASS} ${TALK_CHAT_TEXTAREA_OFFSET_CLASS}` : TEXTAREA_CLASS}${
         roleRevealLocked ? ` ${ROLE_LOCKED_PLACEHOLDER_CLASS}` : ""
     }`
@@ -98,9 +85,9 @@ export default function Composer({
     const barRef = useRef(null)
     const textareaRef = useRef(null)
     const keyboardLift = useKeyboardLift(barRef, lift)
-    const closed = useInGameStore((s) => isNightChatInputClosed(s.state))
     const roleRevealLocked = useInGameStore((s) => isRoleRevealChatLocked(s.state))
-    const inputBlocked = locked || closed || roleRevealLocked
+    const nightInputClosed = useInGameStore((s) => isNightChatInputClosed(s.state))
+    const inputBlocked = locked || roleRevealLocked || nightInputClosed
 
     useEffect(() => {
         if (inputBlocked) textareaRef.current?.blur()
@@ -145,17 +132,22 @@ export default function Composer({
                 </>
             )}
             <div className={rowClass}>
-                <ComposerInputRow
-                    closed={closed}
-                    roleRevealLocked={roleRevealLocked}
-                    isTalk={isTalk}
-                    variant={variant}
-                    draft={draft}
-                    onDraftChange={onDraftChange}
-                    onKeyDown={handleKeyDown}
-                    onSend={send}
-                    textareaRef={textareaRef}
-                />
+                {nightInputClosed ? (
+                    <p role="status" data-night-chat-closed="" className="w-full text-center text-sm text-black">
+                        {NIGHT_CITIZEN_CHAT_CLOSED_TEXT}
+                    </p>
+                ) : (
+                    <ComposerInputRow
+                        roleRevealLocked={roleRevealLocked}
+                        isTalk={isTalk}
+                        variant={variant}
+                        draft={draft}
+                        onDraftChange={onDraftChange}
+                        onKeyDown={handleKeyDown}
+                        onSend={send}
+                        textareaRef={textareaRef}
+                    />
+                )}
             </div>
         </div>
     )

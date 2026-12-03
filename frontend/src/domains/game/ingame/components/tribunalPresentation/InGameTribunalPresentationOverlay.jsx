@@ -139,6 +139,7 @@ export default function InGameTribunalPresentationOverlay({
                     nickname={defendant.nickname}
                     status={defendant.status}
                     theme={defendant.theme}
+                    plainNickname
                     className="w-full"
                   />
                 </motion.div>

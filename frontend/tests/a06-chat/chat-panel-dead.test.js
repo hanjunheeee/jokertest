@@ -1,4 +1,4 @@
-// 죽은 사람 채팅 칸 시험(jsdom, 인게임 화면 전체) — "죽은 사람끼리" 표시, 죽은 사람 줄만 회색 이름 띠, 밤에도 잠금·차례 안내 없이 씀
+// 죽은 사람 채팅 칸 시험(jsdom, 인게임 화면 전체) — 죽은 사람 줄만 회색 이름 띠, 밤에도 잠금·차례 안내 없이 씀
 // 목록 A06-판중-채팅.md 화면 PC 번호 A06-F-113~119, A06-F-197~198
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -16,16 +16,16 @@ const grayByText = (rows) => Object.fromEntries(rows.map((li) => [li.textContent
 const deadTable = (options = {}) =>
   openTable({ n: 7, me: 3, roles: { 0: "JOKER", 5: "DOCTOR" }, dead: [3, 4], view: "page", ...options })
 
-test("A06-F-113 죽은 사람 낮 → 보드 모양에 \"죽은 사람끼리\" 표시", async () => {
+test("A06-F-113 죽은 사람 낮 → 보드 모양에 \"죽은 사람끼리\" 표시 없음", async () => {
   const t = await deadTable({ phase: "DAY" })
-  assert.equal(t.deadBadge("board")?.textContent, "죽은 사람끼리")
+  assert.equal(t.deadBadge("board"), null)
 })
 
-test("A06-F-114 죽은 사람 낮 → 크게 보기 모양에도 \"죽은 사람끼리\" 표시", async () => {
+test("A06-F-114 죽은 사람 낮 → 크게 보기 모양에도 \"죽은 사람끼리\" 표시 없음", async () => {
   const t = await deadTable({ phase: "DAY" })
   await t.openCloseup()
   assert.ok(t.closeup(), "크게 보기 창이 안 열림")
-  assert.equal(t.deadBadge("closeup")?.textContent, "죽은 사람끼리")
+  assert.equal(t.deadBadge("closeup"), null)
 })
 
 test("A06-F-115 낮 줄·죽은 사람 줄 → 죽은 사람 줄만 회색 이름 띠", async () => {

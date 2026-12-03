@@ -1,8 +1,7 @@
-// 내 프로필 배너 (배너 틀·초상·닉네임, 누르면 마이페이지, 톱니는 장식)
+// 내 프로필 배너 (배너 틀·초상·닉네임, 누르면 마이페이지)
 // 로비 TopBar가 씀
 import { useEffect } from "react"
 import { useEconomyStore } from "@/domains/economy/store/economy.store.js"
-import { LOBBY_ASSETS } from "@/shared/constants/lobbyAssets.js"
 import { MY_PAGE_ASSETS } from "@/domains/user/constants/myPageAssets.js"
 import {
     BANNER_FRAME_IMG_CLASS,
@@ -13,7 +12,6 @@ import {
 import PublicAsset from "@/shared/ui/PublicAsset.jsx"
 import BannerPortrait from "@m/shared/ui/portrait/BannerPortrait.jsx"
 
-// 배너 본체는 버튼 하나, 톱니는 배너 버튼 밖 장식 그림이라 눌러도 마이페이지·계정 화면으로 안 감
 export default function ProfileBanner({ profile, onMyPage }) {
     // 처음 그릴 때 지갑 요약 받기, 장착 초상이 이 응답으로 꾸미기 스토어에 들어옴
     useEffect(() => {
@@ -40,17 +38,6 @@ export default function ProfileBanner({ profile, onMyPage }) {
                     </span>
                 </span>
             </button>
-
-            <span
-                aria-hidden="true"
-                className="absolute right-[18.5%] top-[31%] z-10 block translate-x-1/2 -translate-y-1/2 select-none leading-none"
-            >
-                <PublicAsset
-                    src={LOBBY_ASSETS.settingsGear}
-                    alt=""
-                    className="block aspect-square w-[8.2cqi] min-w-[1.05rem] select-none object-contain"
-                />
-            </span>
         </div>
     )
 }

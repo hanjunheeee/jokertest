@@ -2,6 +2,7 @@
 // InGamePage 위 줄이 { open, onClose }로 엶, 탭·소리 값은 데스크톱 useInGameSettingPanel (SettingPanel과 같은 구성)
 import { useState } from "react"
 import { INGAME_SETTING_ASSETS } from "@/domains/game/ingame/constants/controls/ingameSetting/ingameSettingAssets.js"
+import { useInGameSettingIsHost } from "@/domains/game/ingame/hooks/useInGameSettingIsHost.js"
 import { useInGameSettingPanel } from "@/domains/game/ingame/hooks/useInGameSettingPanel.js"
 import { useInGameStore } from "@/domains/game/ingame/store/ingameStore.js"
 import Sheet from "./frame/Sheet.jsx"
@@ -11,12 +12,13 @@ import RoomCodeSheet from "./roomCode/RoomCodeSheet.jsx"
 import SettingsBody from "./settings/SettingsBody.jsx"
 import Tabs from "./settings/Tabs.jsx"
 
-// 설정 시트가 방 코드 시트 여닫기를 들고 있음 (방관리 탭은 서버에서 다음 게임 설정 유지를 없애 뺌)
-export default function SettingsSheet({ open, onClose }) {
+// 설정 시트가 방 코드 시트 여닫기를 들고 있음, 방장일 때만 방관리 탭
+export default function SettingsSheet({ open, onClose, onRequestExit }) {
   const [roomCodeOpen, setRoomCodeOpen] = useState(false)
   const roomCode = useInGameStore((s) => s.state?.roomCode ?? null)
+  const isHost = useInGameSettingIsHost()
   const { activeTab, setActiveTab, visibleTabs, volumes, setVolume, sfxMuted, setSfxMuted } =
-    useInGameSettingPanel()
+    useInGameSettingPanel({ isHost })
 
   // 설정 시트가 닫히면 위 시트도 닫음 (다시 열 때 남아 있지 않게, 그리는 중에 바로 맞춤)
   const [prevOpen, setPrevOpen] = useState(open)
@@ -29,13 +31,23 @@ export default function SettingsSheet({ open, onClose }) {
 
   // 방 코드 버튼은 탭과 상관없이 바닥 줄에 고정 (데스크톱 창 아래 버튼 자리)
   const footer = (
-    <div className="flex justify-end">
+    <div className="flex w-full items-center justify-between gap-2">
+      <ImageButton
+        look={SHEET_BUTTON_LOOK}
+        label="게임 나가기"
+        src={INGAME_SETTING_ASSETS.exitGameButton}
+        onClick={() => onRequestExit?.()}
+        className="h-11 w-[9.5rem] shrink-0"
+        labelClassName="text-[#ebe2cc]/90"
+        data-testid="setting-exit-game"
+        data-sfx-owner="explicit"
+      />
       <ImageButton
         look={SHEET_BUTTON_LOOK}
         label="방 코드 보기"
         src={INGAME_SETTING_ASSETS.roomCodeButton}
         onClick={() => setRoomCodeOpen(true)}
-        className="h-11 w-[9.5rem]"
+        className="h-11 w-[9.5rem] shrink-0"
         labelClassName="text-[#ebe2cc]/90"
         data-testid="setting-room-code"
       />

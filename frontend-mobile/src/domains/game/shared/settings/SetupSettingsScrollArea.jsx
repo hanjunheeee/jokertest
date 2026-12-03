@@ -2,13 +2,14 @@
 // SetupPanel·SettingsItemList가 씀
 import { useLayoutEffect, useRef } from "react"
 import Scrollbar from "@m/shared/ui/scroll/Scrollbar.jsx"
+import { ROOM_SETUP_TIP_LIST_SHIFT_MOBILE_CLASS } from "@/domains/game/setup/constants/roomSetupTipLayout.js"
 import {
   SETUP_SETTINGS_SCROLL_AREA_CLASS,
   SETUP_SETTINGS_SCROLL_WRAP_CLASS,
   SETUP_SETTINGS_SCROLLBAR_CLASS,
 } from "./setupScrollStyle.js"
 
-export default function SetupSettingsScrollArea({ scrollKey, parchmentStyle, children }) {
+export default function SetupSettingsScrollArea({ scrollKey, parchmentStyle, children, chrome }) {
   const scrollRef = useRef(null)
 
   useLayoutEffect(() => {
@@ -17,7 +18,13 @@ export default function SetupSettingsScrollArea({ scrollKey, parchmentStyle, chi
 
   return (
     <div className={SETUP_SETTINGS_SCROLL_WRAP_CLASS}>
-      <div ref={scrollRef} data-setup-content className={SETUP_SETTINGS_SCROLL_AREA_CLASS} style={parchmentStyle}>
+      {chrome}
+      <div
+        ref={scrollRef}
+        data-setup-content
+        className={`${SETUP_SETTINGS_SCROLL_AREA_CLASS} ${chrome ? ROOM_SETUP_TIP_LIST_SHIFT_MOBILE_CLASS : ""}`.trim()}
+        style={parchmentStyle}
+      >
         {children}
       </div>
       <Scrollbar scrollRef={scrollRef} syncKey={scrollKey} className={SETUP_SETTINGS_SCROLLBAR_CLASS} />
