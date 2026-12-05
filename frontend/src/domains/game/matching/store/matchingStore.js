@@ -109,7 +109,7 @@ export const useMatchingStore = create((set) => ({
         set({ roomRecoverSuppressUntil: Date.now() + durationMs }),
 
     // 설정 바뀜 방송 반영: 온 값만 바꾸고 나머지는 그대로 둠
-    applyRoomSettings: ({ settings, settingsVersion, accessType, players, canStart, hostUuid }) =>
+    applyRoomSettings: ({ settings, settingsVersion, accessType, players, canStart, hostUuid, minPlayers }) =>
         set((s) => ({
             accessType: accessType ?? s.accessType,
             settings: settings ?? s.settings,
@@ -117,6 +117,8 @@ export const useMatchingStore = create((set) => ({
             players: Array.isArray(players) ? players : s.players,
             canStart: canStart ?? s.canStart,
             hostUuid: hostUuid ?? s.hostUuid,
+            // 정원을 바꾸면 시작에 필요한 인원(= 정원)도 같이 바뀜 (안 받으면 시작 단추가 옛 정원 기준으로 꺼진 채 남음)
+            minPlayers: minPlayers ?? s.minPlayers,
             roomRevision: s.roomRevision + 1,
         })),
 
