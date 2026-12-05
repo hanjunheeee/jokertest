@@ -66,6 +66,7 @@ test('A01-B-128 5명 방 4명 준비, 방장이 지금 설정 그대로 저장 �
 });
 
 // 7명 방 정원 줄이기
+// 2026-12-05부터 방은 늘 직접 구성이라 정원 10 추천 구성(J2D2G2W2, 8명분)이면 정원 6·7에 안 들어감 → 작은 직접 구성(J1D1)으로 엶
 const SHRINK_CASES = [
     ['A01-B-129', 6, false],
     ['A01-B-130', 7, true],
@@ -74,7 +75,7 @@ const SHRINK_CASES = [
 for (const [no, maxPlayers, pass] of SHRINK_CASES) {
     test(`${no} 7명 방 → 정원 ${maxPlayers} ${pass ? '됨' : 'MAX_PLAYERS_BELOW_OCCUPANCY "현재 인원(7명)보다 적은 정원으로는 변경할 수 없습니다."'}`, async (t) => {
         const w = makeWorld(t);
-        const room = await w.openRoom({ prefix: no.slice(4).toLowerCase(), n: 7, maxPlayers: 10, readyAll: false });
+        const room = await w.openRoom({ prefix: no.slice(4).toLowerCase(), n: 7, maxPlayers: 10, readyAll: false, ...customRoles({ JOKER: 1, DOCTOR: 1 }) });
         const reply = await w.update(room.host, { maxPlayers });
         if (pass) {
             assert.equal(reply.ok, true, reply.message);
@@ -91,7 +92,7 @@ for (const [no, maxPlayers, pass] of SHRINK_CASES) {
 test('A01-B-132 6명 + 초대 입장 중 1명 → 정원 6 → 거절 "현재 인원(7명)…"', async (t) => {
     const invites = makeInviteService();
     const w = makeWorld(t, { depsOverrides: { gameInviteService: invites.service } });
-    const room = await w.openRoom({ prefix: 'b132', n: 6, maxPlayers: 10, readyAll: false });
+    const room = await w.openRoom({ prefix: 'b132', n: 6, maxPlayers: 10, readyAll: false, ...customRoles({ JOKER: 1, DOCTOR: 1 }) });
     const pending = await admitByInvite(w, invites, { uuid: 'b132-guest', roomHolder: room.host, point: 'decision' });
     const reply = await w.update(room.host, { maxPlayers: 6 });
     pending.open();
@@ -102,12 +103,14 @@ test('A01-B-132 6명 + 초대 입장 중 1명 → 정원 6 → 거절 "현재 �
 });
 
 // 5명 방 구성 바꾸기: 처음 구성 → 바꿀 칸 → 저장 설정에 있어야 할 것
+// 2026-12-05 규칙 바뀜: 구성 방식 하나로 합침, 방은 늘 직접 구성(처음엔 정원 5 추천 구성 J1D1), 자동 요청은 추천 구성으로 저장
 const COMPOSITION_CASES = [
-    ['A01-B-133', '광대 2→1', { jokerCount: 2 }, { jokerCount: 1 }, { jokerCount: 1, roleCompositionMode: 'auto' }],
-    ['A01-B-134', '자동→직접 J1D1', { jokerCount: 1 }, customRoles({ JOKER: 1, DOCTOR: 1 }),
-        { roleCompositionMode: 'custom', roleCounts: { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 } }],
-    ['A01-B-135', '직접→자동', customRoles({ JOKER: 1, DOCTOR: 1 }), { roleCompositionMode: 'auto', roleCounts: undefined },
-        { roleCompositionMode: 'auto', roleCounts: undefined }],
+    ['A01-B-133', '광대 2→1 (직접 J2D1 → J1D1)', customRoles({ JOKER: 2, DOCTOR: 1 }), customRoles({ JOKER: 1, DOCTOR: 1 }),
+        { jokerCount: 1, roleCompositionMode: 'custom', roleCounts: { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 } }],
+    ['A01-B-134', '추천 구성(J1D1)→직접 J1D1G1', {}, customRoles({ JOKER: 1, DOCTOR: 1, GUARD: 1 }),
+        { roleCompositionMode: 'custom', roleCounts: { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 0 } }],
+    ['A01-B-135', '직접 J2D1G1→자동(추천 구성 J1D1)', customRoles({ JOKER: 2, DOCTOR: 1, GUARD: 1 }), { roleCompositionMode: 'auto', roleCounts: undefined },
+        { jokerCount: 1, roleCompositionMode: 'custom', roleCounts: { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 } }],
 ];
 for (const [no, label, initial, change, expected] of COMPOSITION_CASES) {
     test(`${no} 5명 방 구성 ${label} → 저장 설정이 새 값, 버전 +1`, async (t) => {
@@ -193,7 +196,8 @@ test('A01-B-143 버전 2인 방에 expectedSettingsVersion 1 → SETTINGS_VERSIO
 
 test('A01-B-144 5명 방 시작 → 옛 방 id로 바꾸기 → ok:false(ALREADY_IN_GAME), 판 설정 그대로', async (t) => {
     const w = makeWorld(t);
-    const room = await w.openRoom({ prefix: 'b144', n: 5, maxPlayers: 10 });
+    // 정원이 다 차야 시작 (2026-12-05) → 정원 5
+    const room = await w.openRoom({ prefix: 'b144', n: 5, maxPlayers: 5 });
     const payload = await w.updatePayload(room.host, { maxPlayers: 8 });
     const started = await w.start(room.host);
     assert.equal(started.ok, true, started.message);
@@ -203,7 +207,7 @@ test('A01-B-144 5명 방 시작 → 옛 방 id로 바꾸기 → ok:false(ALREADY
     // 판 설정 = 사람이 다시 붙으면 받는 시작 내용의 방 설정
     const session = w.byId.getSessionById(started.gameId);
     const shown = w.core.buildGameStartedPayload(session, room.host).state.roomSettingsSource.settings;
-    assert.equal(shown.maxPlayers, 10);
+    assert.equal(shown.maxPlayers, 5);
 });
 
 test('A01-B-145 방 나간 사람이 바꾸기 → NOT_IN_ROOM', async (t) => {

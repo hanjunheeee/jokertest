@@ -41,3 +41,45 @@ test("A01-M-006 설정 목록 tip 단추 → 누르면 가운데 양피지 대�
     assert.ok(modal, "tip 양피지가 안 뜸")
     assert.match(modal.textContent, /\[tip\]/)
 })
+
+// 역할 구성 칸 값 읽기 (− 단추 옆 값 칸 글의 숫자)
+const roleValue = (label) => Number(buttonNamed(`${label} 감소`).parentElement.querySelector("[aria-live]").textContent.match(/\d+/)[0])
+const ROLE_ROWS = ["광대 인원", "의사 인원", "경비원 인원", "마녀사냥꾼 인원"]
+const roleValues = () => ROLE_ROWS.map(roleValue)
+
+// 방에 저장된 설정 폼 (정원 7·직접 J1D2G0W0)
+const storedForm = () => ({
+    ok: true,
+    accessType: "open",
+    checks: { "private-lobby": false },
+    ranges: { "max-players": 7, "day-discussion-time": 60, "day-vote-time": 60, "tribunal-time": 60, "night-action-time": 90 },
+    roleComposition: { mode: "custom", roleCounts: { JOKER: 1, DOCTOR: 2, GUARD: 0, WITCH_HUNTER: 0 } },
+    specifiedRoleNightActionTimes: [],
+})
+
+// 자동/직접 지정을 합침 (사용자 결정 2026-12-05): 열 땐 방에 저장된 수, 정원을 바꾸면 그 정원의 추천 구성
+test("A01-M-005-2 모바일 설정 바꾸기: 열면 방에 저장된 역할 수(J1D2G0W0), 고르기 칸·광대 수 칸 없음", () => {
+    view = render(React.createElement(SettingsEditSheet, {
+        settingsForm: storedForm(), formResetKey: "r1", isSaving: false,
+        onSubmit: () => {}, onCancel: () => {}, settingsError: null, hasPendingSettingsResult: false,
+    }))
+    assert.deepEqual(roleValues(), [1, 2, 0, 0])
+    assert.ok(pageText().includes("귀족: 4명 (자동 계산)"))
+    assert.equal(buttonNamed("역할 구성 증가"), null)
+    assert.equal(buttonNamed("광대(마피아) 플레이어 수 증가"), null)
+})
+
+test("A01-M-005-3 모바일 설정 바꾸기: 정원 7 → 8로 바꾸면 추천 구성 J2D2G1W1로 다시 채우고 저장 값에 실림", () => {
+    const saved = []
+    view = render(React.createElement(SettingsEditSheet, {
+        settingsForm: storedForm(), formResetKey: "r1", isSaving: false,
+        onSubmit: (form) => saved.push(form), onCancel: () => {}, settingsError: null, hasPendingSettingsResult: false,
+    }))
+    click(buttonNamed("최대 플레이어 수 증가"))
+    assert.deepEqual(roleValues(), [2, 2, 1, 1])
+    assert.ok(pageText().includes("귀족: 2명 (자동 계산)"))
+    click(buttonNamed("설정 저장"))
+    assert.equal(saved.length, 1)
+    assert.equal(saved[0].ranges["max-players"], 8)
+    assert.deepEqual(saved[0].roleComposition, { mode: "custom", roleCounts: { JOKER: 2, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 } })
+})

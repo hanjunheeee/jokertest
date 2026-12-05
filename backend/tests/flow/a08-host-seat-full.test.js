@@ -59,8 +59,9 @@ test('A08-B-117 5명 판(정원 5) A 빼고 4명 → A 들어감 5/5', async (t)
     assert.equal(r.room.players.length, 5);
 });
 
-test('A08-B-118 정원 10·7명 판 A 빼고 6명 + 새 사람 3명 = 9 → 새 사람 하나 더 ROOM_FULL', async (t) => {
-    const { w, g } = await allButHostReturn(t, 'b118', 7, { maxPlayers: 10 });
+// 2026-12-05부터 정원이 다 차야 시작 → 첫 판은 10명(정원 10), 그중 A 빼고 6명만 돌아옴 (전에는 정원 10에 7명 판)
+test('A08-B-118 정원 10·10명 판 A 빼고 6명 + 새 사람 3명 = 9 → 새 사람 하나 더 ROOM_FULL', async (t) => {
+    const { w, g } = await allButHostReturn(t, 'b118', 10, { count: 6 });
     for (let i = 0; i < 3; i += 1) {
         const joined = await newcomerJoins(w, g, `b118-${i}`);
         assert.equal(joined.ok, true, `새 사람 ${i} 막힘: ${joined.code}`);

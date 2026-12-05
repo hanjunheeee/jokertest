@@ -9,6 +9,7 @@ register(new URL("./devEnvLoaderHooks.mjs", import.meta.url))
 
 const { GENERAL_GAME_SETUP } = await import("../../src/domains/game/setup/constants/gameSetupOptions.js")
 const { buildDefaultFormState } = await import("../../src/domains/game/setup/utils/roomSettingsForm.js")
+const { getRoleCountRange } = await import("../../src/domains/game/setup/utils/roleComposition.js")
 const { readInGameTimerPlacement } = await import("../../src/domains/game/ingame/constants/timebar/ingameTimerPlacement.js")
 
 const itemOf = (id) => GENERAL_GAME_SETUP.find((item) => item.id === id)
@@ -19,9 +20,10 @@ test("A18-F-030 [단위 18] 개발 빌드 값으로 불러도 방 만들기 최�
 
   const max = itemOf("max-players")
   assert.deepEqual([max.min, max.max, max.defaultValue], [5, 10, 10])
-  assert.equal(itemOf("joker-count").min, 1)
+  // 광대 수 칸은 없앰 (사용자 결정 2026-12-05): 광대 최소 1은 역할 구성의 광대 인원 줄 범위로 봄
+  assert.equal(itemOf("joker-count"), undefined)
+  assert.equal(getRoleCountRange("JOKER", 10).min, 1)
 
   const form = buildDefaultFormState()
   assert.equal(form.ranges["max-players"], 10)
-  assert.ok(form.ranges["joker-count"] >= 1)
 })

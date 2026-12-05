@@ -1,4 +1,5 @@
-// 방 만들기 화면 일반 탭 시험: 코드로만 참가 칸, 처음 값, 경계 단추 꺼짐, 구성 고르기, 직접 지정 칸·시민 수 글·합 넘음 오류·안내 글
+// 방 만들기 화면 일반 탭 시험: 코드로만 참가 칸, 처음 값, 경계 단추 꺼짐, 역할별 인원 칸(정원별 추천 구성·정원 바꾸면 다시 채움)·시민 수 글·합 넘음 오류·안내 글
+// 자동/직접 지정 고르기와 광대 수 칸은 없앰 (사용자 결정 2026-12-05)
 // 목록 A01a "화면 PC" A01-F-101~128, 설정 패널(만들기 모드)을 그려서 봄
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -12,7 +13,7 @@ const H = await import("./a01a-helpers.mjs")
 test.afterEach(() => cleanup())
 
 const MAX = "최대 플레이어 수"
-const JOKER = "광대(마피아) 플레이어 수"
+const JOKER = "광대 인원"
 const ROLE_LABELS = { JOKER: "광대 인원", DOCTOR: "의사 인원", GUARD: "경비원 인원", WITCH_HUNTER: "마녀사냥꾼 인원" }
 
 const renderPanel = () =>
@@ -20,12 +21,21 @@ const renderPanel = () =>
 const bodyText = () => document.body.textContent
 const createButton = () => H.buttonNamed("게임 만들기")
 
-// 직접 지정으로 바꾸고 직업 수 맞춤 (예: { JOKER: 1, DOCTOR: 2 })
-function goCustom(counts = {}) {
-  H.press("역할 구성 증가")
-  for (const [role, label] of Object.entries(ROLE_LABELS)) {
-    if (counts[role] !== undefined) H.stepTo(label, counts[role])
-  }
+// 정원별 추천 구성 (사용자 결정 2026-12-05)
+const RECOMMENDED = {
+  5: { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 },
+  6: { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 0 },
+  7: { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 },
+  8: { JOKER: 2, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 },
+  9: { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 1 },
+  10: { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 },
+}
+const roleValues = () => Object.fromEntries(Object.entries(ROLE_LABELS).map(([role, label]) => [role, H.stepperValue(label)]))
+
+// 직업 수 맞춤 (안 준 직업은 광대 1·나머지 0, 예: { JOKER: 1, DOCTOR: 2 }), 정원을 바꾸면 추천 구성으로 다시 채워지니 정원 뒤에 부름
+function setCounts(counts = {}) {
+  const target = { JOKER: 1, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, ...counts }
+  for (const [role, label] of Object.entries(ROLE_LABELS)) H.stepTo(label, target[role])
 }
 
 test("A01-F-101 일반 탭 → '코드로만 참가' 체크칸 + '방 목록에 코드 필요로 표시되며…' 글", () => {
@@ -40,9 +50,10 @@ test("A01-F-102 처음 값: 정원 칸 10", () => {
   assert.equal(H.stepperValue(MAX), 10)
 })
 
-test("A01-F-103 처음 값: 광대 칸 1", () => {
+test("A01-F-103 처음 값: 정원 10 추천 구성 (광대·의사·경비원·마녀사냥꾼 2명씩), 광대 수 칸 없음", () => {
   renderPanel()
-  assert.equal(H.stepperValue(JOKER), 1)
+  assert.deepEqual(roleValues(), RECOMMENDED[10])
+  assert.equal(H.buttonNamed("광대(마피아) 플레이어 수 증가"), null)
 })
 
 const EDGE_CASES = [
@@ -62,21 +73,39 @@ for (const [no, name, label, value, side] of EDGE_CASES) {
   })
 }
 
-test("A01-F-108 '역할 구성' 칸에 '자동'·'직접 지정', 처음 자동, 직업 인원 칸 안 보임", () => {
+test("A01-F-108 '역할 구성' 자동/직접 지정 고르기 칸 없음", () => {
   renderPanel()
-  assert.equal(H.stepperText("역할 구성"), "자동")
-  H.press("역할 구성 증가")
-  assert.equal(H.stepperText("역할 구성"), "직접 지정")
-  H.press("역할 구성 감소")
-  assert.equal(H.stepperText("역할 구성"), "자동")
-  for (const label of Object.values(ROLE_LABELS)) assert.ok(H.buttonNamed(`${label} 증가`) === null, `${label} 없음`)
+  assert.equal(H.buttonNamed("역할 구성 증가"), null)
+  assert.equal(H.buttonNamed("역할 구성 감소"), null)
+  assert.equal(bodyText().includes("자동은 인원 수에 맞춰"), false)
 })
 
-test("A01-F-109 '직접 지정' 누름 → 광대·의사·경비원·마녀사냥꾼 인원 칸 + '귀족: …명 (자동 계산)'", () => {
+test("A01-F-109 처음부터 광대·의사·경비원·마녀사냥꾼 인원 칸 + '귀족: 2명 (자동 계산)'", () => {
   renderPanel()
-  goCustom()
   for (const label of Object.values(ROLE_LABELS)) assert.ok(H.buttonNamed(`${label} 증가`), `${label} 있음`)
-  assert.match(bodyText(), /귀족: \d+명 \(자동 계산\)/)
+  assert.ok(bodyText().includes("귀족: 2명 (자동 계산)"))
+  assert.ok(bodyText().includes("지정한 인원 합계: 8 / 10명"))
+})
+
+// 정원을 바꾸면 그 정원의 추천 구성으로 다시 채움 (손댄 수도 덮음)
+for (const maxPlayers of [5, 6, 7, 8, 9]) {
+  test(`A01-F-109-${maxPlayers} 정원 ${maxPlayers}로 바꿈 → 추천 구성 + 귀족 ${maxPlayers - Object.values(RECOMMENDED[maxPlayers]).reduce((a, b) => a + b, 0)}명`, () => {
+    renderPanel()
+    H.stepTo(MAX, maxPlayers)
+    assert.deepEqual(roleValues(), RECOMMENDED[maxPlayers])
+    const fixed = Object.values(RECOMMENDED[maxPlayers]).reduce((a, b) => a + b, 0)
+    assert.ok(bodyText().includes(`귀족: ${maxPlayers - fixed}명 (자동 계산)`))
+    assert.equal(createButton().disabled, false)
+  })
+}
+
+test("A01-F-109-10 직업 수를 손댄 뒤 정원 바꿈 → 손댄 수 버리고 새 정원 추천 구성", () => {
+  renderPanel()
+  setCounts({ JOKER: 1, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 1 })
+  H.stepTo(MAX, 9)
+  assert.deepEqual(roleValues(), RECOMMENDED[9])
+  H.stepTo(MAX, 10)
+  assert.deepEqual(roleValues(), RECOMMENDED[10])
 })
 
 // 정원 5~10 × 직접 J1 → 시민 정원-1명
@@ -84,8 +113,8 @@ const CITIZEN_NOS = ["A01-F-110", "A01-F-111", "A01-F-112", "A01-F-113", "A01-F-
 for (const [i, maxPlayers] of [5, 6, 7, 8, 9, 10].entries()) {
   test(`${CITIZEN_NOS[i]} 정원 ${maxPlayers} 직접 J1 → '귀족: ${maxPlayers - 1}명 (자동 계산)', '지정한 인원 합계: 1 / ${maxPlayers}명'`, () => {
     renderPanel()
-    goCustom({ JOKER: 1 })
     H.stepTo(MAX, maxPlayers)
+    setCounts({ JOKER: 1 })
     assert.ok(bodyText().includes(`귀족: ${maxPlayers - 1}명 (자동 계산)`))
     assert.ok(bodyText().includes(`지정한 인원 합계: 1 / ${maxPlayers}명`))
   })
@@ -95,15 +124,15 @@ const PLUS_NOS = [["A01-F-116", "JOKER"], ["A01-F-117", "DOCTOR"], ["A01-F-118",
 for (const [no, role] of PLUS_NOS) {
   test(`${no} 정원 10 ${ROLE_LABELS[role]} 2까지 올림 → + 꺼짐`, () => {
     renderPanel()
-    goCustom({ JOKER: 1 })
+    setCounts({ JOKER: 1 })
     H.stepTo(ROLE_LABELS[role], 2)
     assert.equal(H.buttonNamed(`${ROLE_LABELS[role]} 증가`).disabled, true)
   })
 }
 
-test("A01-F-120 직접 지정 광대 1 → − 꺼짐", () => {
+test("A01-F-120 광대 인원 1 → − 꺼짐", () => {
   renderPanel()
-  goCustom({ JOKER: 1 })
+  setCounts({ JOKER: 1 })
   assert.equal(H.buttonNamed("광대 인원 감소").disabled, true)
 })
 
@@ -114,8 +143,8 @@ for (const [i, maxPlayers] of [5, 6, 7, 8, 9, 10].entries()) {
   const over = maxPlayers < 8
   test(`${OVER_NOS[i]} 정원 ${maxPlayers} J2D2G2W2 → ${over ? "오류 글 + '게임 만들기' 꺼짐" : "글 없음·켜짐"}`, () => {
     renderPanel()
-    goCustom({ JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 })
     H.stepTo(MAX, maxPlayers)
+    setCounts({ JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 })
     assert.equal(bodyText().includes(OVER_MSG), over)
     assert.equal(createButton().disabled, over)
   })
@@ -123,16 +152,16 @@ for (const [i, maxPlayers] of [5, 6, 7, 8, 9, 10].entries()) {
 
 test("A01-F-127 정원 5 J2D1G1W1 → '귀족: 0명', 만들기 켜짐", () => {
   renderPanel()
-  goCustom({ JOKER: 2, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 })
   H.stepTo(MAX, 5)
+  setCounts({ JOKER: 2, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 })
   assert.ok(bodyText().includes("귀족: 0명"))
   assert.equal(createButton().disabled, false)
 })
 
-test("A01-F-128 직접 지정 → 귀족 수 안내 글", () => {
+test("A01-F-128 역할 구성 칸 → 귀족 수 안내 글 (정원 − 지정한 역할)", () => {
   renderPanel()
-  goCustom()
-  assert.ok(bodyText().includes("귀족 수는 게임 시작 시점의 실제 참가 인원에서 지정한 역할을 뺀 나머지로 정해집니다."))
+  assert.ok(bodyText().includes("귀족 수는 정원에서 지정한 역할을 뺀 나머지로 정해집니다."))
+  assert.equal(bodyText().includes("게임 시작 시점의 실제 참가 인원"), false)
 })
 
 test("A01-F-129 설정 목록 좌측 상단 tip → hover 시 옆 양피지 대제목 '[tip]'", () => {

@@ -84,10 +84,10 @@ function roomWith(n, readyCount = 0) {
     })
 }
 
-test("A01-M-H4 3명 방 방장: '게임시작' 사전 잠금 + '5명부터 시작할 수 있습니다. (지금 3명)' 표시", async () => {
+test("A01-M-H4 3명 방 방장: '게임시작' 사전 잠금 + '정원 5명이 모두 모여야 시작할 수 있습니다. (지금 3명)' 표시", async () => {
     await openWaitingRoom(roomWith(3, 3))
     assert.equal(buttonNamed("게임시작").disabled, true)
-    assert.equal(textOf(byTestId("start-locked-reason")), "5명부터 시작할 수 있습니다. (지금 3명)")
+    assert.equal(textOf(byTestId("start-locked-reason")), "정원 5명이 모두 모여야 시작할 수 있습니다. (지금 3명)")
 })
 
 test("A01-M-H5 5명 중 3명 준비 방장: '게임시작' 사전 잠금 + '모두 준비해야 시작할 수 있습니다. (준비 3/5)' 표시", async () => {
@@ -116,7 +116,7 @@ test("A01-M-H7 3명 방 손님: '게임시작' 단추도 까닭 글도 없음", 
 test("A01-M-H11 방 값 minPlayers 4 반영: 3명이면 '4명부터…' 잠금, 4명 전원 준비면 켜짐", async () => {
     await openWaitingRoom({ ...roomWith(3, 3), canStart: false, minPlayers: 4 })
     assert.equal(buttonNamed("게임시작").disabled, true)
-    assert.equal(textOf(byTestId("start-locked-reason")), "4명부터 시작할 수 있습니다. (지금 3명)")
+    assert.equal(textOf(byTestId("start-locked-reason")), "정원 4명이 모두 모여야 시작할 수 있습니다. (지금 3명)")
     resetGame(view)
     view = null
     useMatchingStore.getState().clearRoom?.()

@@ -167,14 +167,15 @@ function countRoles(roles) {
     return counts;
 }
 
-test('A02-B-264 5명 판 끝 → 5명 모두 같은 방으로 → 둘째 판 시작 → 직업 수 J1C4', async (t) => {
+// 2026-12-05 규칙 바뀜: 방은 정원의 추천 구성 (5명 = J1D1, 전에는 J1C4)
+test('A02-B-264 5명 판 끝 → 5명 모두 같은 방으로 → 둘째 판 시작 → 직업 수 J1D1C3', async (t) => {
     const w = makeWorld(t);
     const g = await w.openAndStart({ prefix: 'b264', n: 5 });
     await w.playToCitizenWin(g);
     const room = await w.returnAll(g);
     const second = await w.startAgain(room, g.uuids, g.host);
     assert.equal(second.reply.ok, true, `둘째 판 시작 실패: ${second.reply.message}`);
-    assert.deepEqual(countRoles(second.roles), { JOKER: 1, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, CITIZEN: 4 });
+    assert.deepEqual(countRoles(second.roles), { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0, CITIZEN: 3 });
 });
 
 test('A02-B-265 6명 둘째 판 → 0일째 역할 확인, 10초에 1일째 낮', async (t) => {
@@ -255,17 +256,19 @@ test('A02-B-269 5명 판 끝, 결과 화면 중 같은 방 둘째 판 시작 →
     for (const uuid of g.uuids) assert.ok(second.started.get(uuid), `${uuid} 둘째 판 알림 없음`);
 });
 
-test('A02-B-270 6명 판 끝, 같은 방에 새 사람 1명 들어와 7명 → 자동 구성 7명 기준 J1D1C5', async (t) => {
+// 2026-12-05 규칙 바뀜: 정원이 다 차야 시작 → 첫 판은 7명, 6명만 돌아오고 새 사람 1명이 채움, 구성은 정원 7 추천 구성
+test('A02-B-270 7명 판 끝, 6명만 같은 방으로 + 새 사람 1명 들어와 7명 → 추천 구성 7명 J1D1G1W1C3', async (t) => {
     const w = makeWorld(t);
-    const g = await w.openAndStart({ prefix: 'b270', n: 6, maxPlayers: 7 });
+    const g = await w.openAndStart({ prefix: 'b270', n: 7, maxPlayers: 7 });
     await w.playToCitizenWin(g);
-    const room = await w.returnAll(g);
+    const returning = g.uuids.slice(0, 6);
+    const room = await w.returnAll(g, returning);
     const newcomer = 'b270-new';
     w.connect(newcomer);
     await MM.handleJoinRoomByCode(w.io, w.sock(newcomer), newcomer, g.roomCode);
     assert.equal(matchmaking.hasRoomMembership(newcomer), true, '새 사람이 방에 못 들어감');
-    const everyone = [...g.uuids, newcomer];
+    const everyone = [...returning, newcomer];
     const second = await w.startAgain(room, everyone, g.host);
     assert.equal(second.reply.ok, true, `둘째 판 시작 실패: ${second.reply.message}`);
-    assert.deepEqual(countRoles(second.roles), { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0, CITIZEN: 5 });
+    assert.deepEqual(countRoles(second.roles), { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1, CITIZEN: 3 });
 });

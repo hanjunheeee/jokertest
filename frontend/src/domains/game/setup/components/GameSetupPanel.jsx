@@ -54,8 +54,8 @@ export default function GameSetupPanel({
   })
   const roleComposition = useRoleCompositionState({
     maxPlayers: ranges["max-players"],
-    autoJokerCount: ranges["joker-count"],
     initialComposition: initialFormState?.roleComposition ?? null,
+    initialMaxPlayers: initialFormState?.ranges?.["max-players"],
     resetKey: formResetKey,
   })
 
@@ -64,6 +64,7 @@ export default function GameSetupPanel({
 
   const { editedRoleTimeIds, handleSetRange } = useNightTimeEdits({
     ranges, setRange, initialFormState, formResetKey,
+    onMaxPlayersChange: roleComposition.resetToRecommended,
   })
 
   // 편집 모드에선 방 만든 뒤 못 바꾸는 항목 숨김

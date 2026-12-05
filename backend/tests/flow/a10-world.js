@@ -19,6 +19,7 @@ const maintenance = require('../../services/ops/maintenance');
 const e2eHooks = require('../../socket/e2e/gameHooks');
 const { getSessionById } = require('../../game-core/queries/byId');
 const coreSession = require('../../game-core/gameSession');
+const { computeRoleComposition } = require('../../game-core/core/rules/roleComposition');
 
 const G = gs.__testables;
 const S = socketModule.__testables;
@@ -271,7 +272,10 @@ function makeWorld(t, { realDb = false, realSessions = false } = {}) {
         const uuids = given ?? Array.from({ length: n }, (_, i) => `${prefix}-${i}`);
         for (const uuid of uuids) if (!sock(uuid)?.connected) await connect(uuid);
         const [host, ...guests] = uuids;
-        const created = await createRoom(host, { maxPlayers, accessType, jokerCount });
+        // 2026-12-05부터 자동 요청은 정원별 추천 구성(8명부터 광대 2)이 됨 → 이 세상 시험들이 기대는 옛 자동 구성(광대 jokerCount명)을 직접 구성으로 보냄
+        const { JOKER, DOCTOR, GUARD, WITCH_HUNTER } = computeRoleComposition(maxPlayers, jokerCount);
+        const roleCounts = { JOKER, DOCTOR, GUARD, WITCH_HUNTER };
+        const created = await createRoom(host, { maxPlayers, accessType, jokerCount, roleCompositionMode: 'custom', roleCounts });
         assert.equal(created.ok, true, `방 만들기 실패: ${created.message}`);
         for (const uuid of guests) {
             const joined = await joinByCode(uuid, created.room.roomCode);

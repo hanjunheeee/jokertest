@@ -23,7 +23,7 @@ const HOST_SEAT_RESERVED_MESSAGE =
   "방장 자리를 비워 두었습니다. 지난 판 방장이 오지 않으면 먼저 들어온 사람이 방장이 됩니다."
 
 // 시작 단추가 꺼진 까닭 글 고르기 (방장만, 없으면 null)
-// 예: 3명 → "5명부터 시작할 수 있습니다. (지금 3명)", 5명 중 3명 준비 → "모두 준비해야 시작할 수 있습니다. (준비 3/5)"
+// 예: 정원 8에 3명 → "정원 8명이 모두 모여야 시작할 수 있습니다. (지금 3명)", 5명 중 3명 준비 → "모두 준비해야 시작할 수 있습니다. (준비 3/5)"
 function pickStartLockedReason({ isHost, lacksPlayers, someoneNotReady, partyCount, readyCount, minStartPlayers }) {
   if (!isHost) return null
   if (lacksPlayers) return startShortageMessage(partyCount, minStartPlayers)
@@ -235,7 +235,7 @@ export function useMatchingPage() {
   // 준비 쪽은 서버가 준 canStart가 거짓이고 명단에도 준비 안 한 사람이 보일 때만 끔
   // → canStart가 거짓인데 명단은 전원 준비(역할 구성 안 맞음·입장 처리 중·값이 낡음)면 안 끄고 서버 거절 글에 맡김
   const readyCount = players.filter((player) => player?.isReady === true).length
-  // 최소 인원은 서버가 방 값에 실어 보낸 값 (없거나 이상하면 5명)
+  // 시작 인원은 서버가 방 값에 실어 보낸 값 (= 정원, 없거나 이상하면 5명)
   const minStartPlayers = resolveMinStartPlayers(minPlayers)
   const lacksPlayers = minStartPlayers !== null && partyCount < minStartPlayers
   const someoneNotReady = canStart !== true && readyCount < partyCount

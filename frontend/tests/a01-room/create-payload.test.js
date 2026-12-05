@@ -47,14 +47,37 @@ for (const maxPlayers of [5, 6, 7, 8, 9, 10]) {
   }
 }
 
-for (const [id, joker] of [["A01-F-013", 1], ["A01-F-014", 2]]) {
-  test(`${id} 자동 구성 광대 ${joker} → jokerCount ${joker}, 'auto', roleCounts 없음`, () => {
-    const payload = payloadOf({ ranges: { "joker-count": joker }, roleComposition: { mode: "auto", roleCounts: null } })
+// 정원별 추천 구성 표 (사용자 결정 2026-12-05)
+const RECOMMENDED = {
+  5: { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 },
+  6: { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 0 },
+  7: { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 },
+  8: { JOKER: 2, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 },
+  9: { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 1 },
+  10: { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 },
+}
+
+// 자동/직접을 합침 (사용자 결정 2026-12-05): 옛 자동 구성이 와도 늘 'custom' + 그 정원의 추천 구성으로 보냄
+for (const [id, maxPlayers, joker] of [["A01-F-013", 5, 1], ["A01-F-014", 8, 2]]) {
+  test(`${id} 옛 자동 구성 정원 ${maxPlayers} → 'custom', 추천 roleCounts, jokerCount ${joker}`, () => {
+    const payload = payloadOf({ ranges: { "max-players": maxPlayers }, roleComposition: { mode: "auto", roleCounts: null } })
+    assert.equal(payload.roleCompositionMode, "custom")
+    assert.deepEqual(payload.roleCounts, RECOMMENDED[maxPlayers])
     assert.equal(payload.jokerCount, joker)
-    assert.equal(payload.roleCompositionMode, "auto")
-    assert.equal(Object.hasOwn(payload, "roleCounts"), false)
   })
 }
+
+test("A01-F-013-2 어떤 직접 구성이든 → 늘 'custom' + roleCounts + jokerCount = roleCounts.JOKER", () => {
+  for (const roleCounts of [
+    { JOKER: 1, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0 },
+    { JOKER: 2, DOCTOR: 1, GUARD: 2, WITCH_HUNTER: 0 },
+  ]) {
+    const payload = payloadOf({ roleComposition: { mode: "custom", roleCounts } })
+    assert.equal(payload.roleCompositionMode, "custom")
+    assert.deepEqual(payload.roleCounts, roleCounts)
+    assert.equal(payload.jokerCount, roleCounts.JOKER)
+  }
+})
 
 test("A01-F-015 직접 J2D1 → roleCounts {JOKER:2,DOCTOR:1,GUARD:0,WITCH_HUNTER:0}, jokerCount 2", () => {
   const payload = payloadOf({
@@ -121,14 +144,24 @@ test("A01-F-022 어떤 폼이든 → 값에 lightsOut·soulBetting·voteReveal �
   }
 })
 
-test("A01-F-023 안 건드린 폼 → 처음 값 그대로 만들기 값", () => {
+test("A01-F-023 안 건드린 폼 → 처음 값 그대로 만들기 값 (정원 10의 추천 구성, 'custom')", () => {
   assert.deepEqual(payloadOf(), {
     accessType: "open",
     maxPlayers: 10,
-    jokerCount: 1,
+    jokerCount: 2,
     dayDiscussionTime: 60,
     dayVoteTime: 60,
     nightActionTime: 90,
-    roleCompositionMode: "auto",
+    roleCompositionMode: "custom",
+    roleCounts: { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 },
   })
+})
+
+test("A01-F-023-2 패널을 안 건드리고 만들기 → 정원 10 추천 구성 'custom'·roleCounts·jokerCount 2", () => {
+  const created = renderPanel()
+  click("게임 만들기")
+  assert.equal(created.length, 1)
+  assert.equal(created[0].roleCompositionMode, "custom")
+  assert.deepEqual(created[0].roleCounts, RECOMMENDED[10])
+  assert.equal(created[0].jokerCount, 2)
 })

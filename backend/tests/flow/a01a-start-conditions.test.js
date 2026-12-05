@@ -1,14 +1,13 @@
 'use strict';
 
-// 시작 조건 시험 — 4명 거절(개발 환경 포함), 정원 안 채워도 시작, 구성이 지금 인원과 맞음, 시민 0명·광대 2명, 전원 준비, 들어오는 중·끊김, 손님 시작, 시작 사이 바뀜·따닥, 대기방 없어짐, 시작 가능 표시, 남은 칸 그대로
+// 시작 조건 시험 — 4명 거절(개발 환경 포함), 정원이 다 차야 시작(2026-12-05 규칙 바뀜, 전에는 정원 안 채워도 시작), 구성이 지금 인원과 맞음, 시민 0명·광대 2명, 전원 준비, 들어오는 중·끊김, 손님 시작, 시작 사이 바뀜·따닥, 대기방 없어짐, 시작 가능 표시, 남은 칸 그대로
 // 목록 A01-B-155~180 (docs/게임_의도_2026-11-15/시험목록/A01a-방만들기-설정-시작.md "시작 조건"), 돌리기: node --env-file=.env.test --test tests/flow/a01a-start-conditions.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { makeWorld, customRoles, makeInviteService, admitByInvite } = require('./a01a-world');
 
-const MIN_PLAYERS_MESSAGE = '게임을 시작하기 위한 인원 조건을 아직 충족하지 못했습니다.';
-const COMPOSITION_MESSAGE = '설정한 역할 구성이 현재 인원과 맞지 않습니다. 인원을 더 모아주세요.';
+const MIN_PLAYERS_MESSAGE = '방 정원이 다 차야 게임을 시작할 수 있습니다. 인원이 모자라면 방 설정에서 인원을 줄여주세요.';
 const NOT_READY_MESSAGE = '아직 준비하지 않은 참가자가 있습니다.';
 const J2D2G2W2 = { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 };
 
@@ -35,13 +34,15 @@ for (const [no, maxPlayers] of [['A01-B-155', 5], ['A01-B-156', 10]]) {
     });
 }
 
-// ── 정원 안 채워도 시작 ──
-const PARTIAL_CASES = [['A01-B-157', 5], ['A01-B-158', 7], ['A01-B-159', 9], ['A01-B-160', 10]];
-for (const [no, n] of PARTIAL_CASES) {
-    test(`${no} 정원 10 방에 ${n}명 전원 준비 → { ok:true, gameId }`, async (t) => {
+// ── 정원이 다 차야 시작 (2026-12-05 규칙 바뀜: 전에는 정원 10 방에 5명이어도 시작) ──
+const PARTIAL_CASES = [['A01-B-157', 5, false], ['A01-B-158', 7, false], ['A01-B-159', 9, false], ['A01-B-160', 10, true]];
+for (const [no, n, pass] of PARTIAL_CASES) {
+    test(`${no} 정원 10 방에 ${n}명 전원 준비 → ${pass ? '{ ok:true, gameId }' : 'MIN_PLAYERS_NOT_MET'}`, async (t) => {
         const w = makeWorld(t);
         const room = await w.openRoom({ prefix: no.slice(4).toLowerCase(), n, maxPlayers: 10 });
-        assertStarted(w, await w.start(room.host), room.uuids);
+        const reply = await w.start(room.host);
+        if (pass) assertStarted(w, reply, room.uuids);
+        else assertRejected(w, reply, room.uuids, 'MIN_PLAYERS_NOT_MET', MIN_PLAYERS_MESSAGE);
     });
 }
 
@@ -53,21 +54,21 @@ test('A01-B-161 NODE_ENV=development + GAME_DEV_MIN_PLAYERS=1, 4명 → MIN_PLAY
     assertStarted(w, await w.start(five.host), five.uuids);
 });
 
-// ── 직접 구성이 지금 인원과 맞아야 함 (정원 10 J2D2G2W2) ──
-const COMPOSITION_CASES = [['A01-B-162', 5, false], ['A01-B-163', 7, false], ['A01-B-164', 8, true]];
-for (const [no, n, pass] of COMPOSITION_CASES) {
-    test(`${no} 정원 10 J2D2G2W2, 지금 ${n}명 → ${pass ? '시작' : 'INVALID_ROLE_COMPOSITION'}`, async (t) => {
+// ── 직접 구성 J2D2G2W2 (정원이 다 차야 시작이라 정원 10에 5·7명은 인원 조건에서 먼저 막힘, 정원 8에 8명이면 시작) ──
+const COMPOSITION_CASES = [['A01-B-162', 5, 10, false], ['A01-B-163', 7, 10, false], ['A01-B-164', 8, 8, true]];
+for (const [no, n, maxPlayers, pass] of COMPOSITION_CASES) {
+    test(`${no} 정원 ${maxPlayers} J2D2G2W2, 지금 ${n}명 → ${pass ? '시작' : 'MIN_PLAYERS_NOT_MET'}`, async (t) => {
         const w = makeWorld(t);
-        const room = await w.openRoom({ prefix: no.slice(4).toLowerCase(), n, maxPlayers: 10, ...customRoles(J2D2G2W2) });
+        const room = await w.openRoom({ prefix: no.slice(4).toLowerCase(), n, maxPlayers, ...customRoles(J2D2G2W2) });
         const reply = await w.start(room.host);
         if (pass) assertStarted(w, reply, room.uuids);
-        else assertRejected(w, reply, room.uuids, 'INVALID_ROLE_COMPOSITION', COMPOSITION_MESSAGE);
+        else assertRejected(w, reply, room.uuids, 'MIN_PLAYERS_NOT_MET', MIN_PLAYERS_MESSAGE);
     });
 }
 
-test('A01-B-165 정원 10 직접 J1D1, 지금 5명(남는 자리 시민) → 시작', async (t) => {
+test('A01-B-165 정원 5 직접 J1D1, 지금 5명(남는 자리 시민) → 시작', async (t) => {
     const w = makeWorld(t);
-    const room = await w.openRoom({ prefix: 'b165', n: 5, maxPlayers: 10, ...customRoles({ JOKER: 1, DOCTOR: 1 }) });
+    const room = await w.openRoom({ prefix: 'b165', n: 5, maxPlayers: 5, ...customRoles({ JOKER: 1, DOCTOR: 1 }) });
     assertStarted(w, await w.start(room.host), room.uuids);
 });
 
@@ -96,12 +97,13 @@ test('A01-B-169 6명, 1명 준비 안 함 → PLAYERS_NOT_READY', async (t) => {
     assertRejected(w, await w.start(room.host), room.uuids, 'PLAYERS_NOT_READY', NOT_READY_MESSAGE);
 });
 
-test('A01-B-170 5명 전원 준비 + 초대 수락 중 1명 → ADMISSION_IN_PROGRESS, 입장 끝나고 그 사람 준비하면 시작', async (t) => {
+// 2026-12-05 규칙 바뀜: 정원이 다 차야 시작, 입장 중인 사람은 아직 명단에 없어 인원 조건에서 먼저 막힘 (전에는 ADMISSION_IN_PROGRESS)
+test('A01-B-170 정원 6·5명 전원 준비 + 초대 수락 중 1명 → MIN_PLAYERS_NOT_MET, 입장 끝나고 그 사람 준비하면 시작', async (t) => {
     const invites = makeInviteService();
     const w = makeWorld(t, { depsOverrides: { gameInviteService: invites.service } });
-    const room = await w.openRoom({ prefix: 'b170', n: 5, maxPlayers: 10 });
+    const room = await w.openRoom({ prefix: 'b170', n: 5, maxPlayers: 6 });
     const pending = await admitByInvite(w, invites, { uuid: 'b170-guest', roomHolder: room.host, point: 'decision' });
-    assertRejected(w, await w.start(room.host), room.uuids, 'ADMISSION_IN_PROGRESS');
+    assertRejected(w, await w.start(room.host), room.uuids, 'MIN_PLAYERS_NOT_MET', MIN_PLAYERS_MESSAGE);
     pending.open();
     const accepted = await pending.reply;
     assert.equal(accepted.ok, true, `초대 입장 실패: ${accepted.code}`);
@@ -206,10 +208,10 @@ for (const [no, label, options, expected] of CAN_START_CASES) {
     });
 }
 
-test('A01-B-180 정원 7·광대 1·직접 J1D1G1·토론 90·투표 30·재판 45·밤 60(+지운 3칸)으로 만든 방 → 5명 시작 → game_started 설정이 그 값', async (t) => {
+test('A01-B-180 정원 7·광대 1·직접 J1D1G1·토론 90·투표 30·재판 45·밤 60(+지운 3칸)으로 만든 방 → 7명 시작 → game_started 설정이 그 값', async (t) => {
     const w = makeWorld(t);
     const room = await w.openRoom({
-        prefix: 'b180', n: 5, maxPlayers: 7, ...customRoles({ JOKER: 1, DOCTOR: 1, GUARD: 1 }),
+        prefix: 'b180', n: 7, maxPlayers: 7, ...customRoles({ JOKER: 1, DOCTOR: 1, GUARD: 1 }),
         dayDiscussionTime: 90, dayVoteTime: 30, tribunalTime: 45, nightActionTime: 60,
         lightsOut: true, soulBetting: true, voteReveal: false,
     });

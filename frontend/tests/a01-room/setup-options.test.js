@@ -7,6 +7,7 @@ const { GENERAL_GAME_SETUP, MEETING_GAME_SETUP } = await import("../../src/domai
 const { ALL_SETUP_ITEMS } = await import("../../src/domains/game/setup/constants/roomSettingsForm.js")
 const { buildDefaultFormState } = await import("../../src/domains/game/setup/utils/roomSettingsForm.js")
 const { buildCreateRoomPayload } = await import("../../src/domains/game/setup/utils/buildCreateRoomPayload.js")
+const { getRoleCountRange } = await import("../../src/domains/game/setup/utils/roleComposition.js")
 
 // 두 탭 항목을 id로 찾기
 const itemOf = (id) => [...GENERAL_GAME_SETUP, ...MEETING_GAME_SETUP].find((item) => item.id === id)
@@ -21,7 +22,6 @@ const valuesOf = (item) => {
 
 const RANGE_CASES = [
   ["A01-F-024", "정원", "max-players", [5, 6, 7, 8, 9, 10]],
-  ["A01-F-025", "광대 수", "joker-count", [1, 2]],
   ["A01-F-026", "토론 시간 (간격 30)", "day-discussion-time", [30, 60, 90, 120, 150]],
   ["A01-F-027", "투표 시간 (간격 30)", "day-vote-time", [30, 60, 90]],
   ["A01-F-028", "재판 시간 (간격 15)", "tribunal-time", [15, 30, 45, 60, 75, 90, 105, 120]],
@@ -43,6 +43,13 @@ const REMOVED_CASES = [
   ["A01-F-032", "vote-reveal"],
 ]
 
+// 광대 수 칸도 없앰: 역할 구성의 광대 인원 줄이 대신함 (사용자 결정 2026-12-05)
+test("A01-F-025 광대 수 칸 joker-count 항목이 항목 표에 없음 (광대 인원 줄 범위는 1~2)", () => {
+  const ids = [...GENERAL_GAME_SETUP, ...MEETING_GAME_SETUP, ...ALL_SETUP_ITEMS].map((item) => item.id)
+  assert.equal(ids.includes("joker-count"), false)
+  assert.deepEqual(getRoleCountRange("JOKER", 10), { min: 1, max: 2 })
+})
+
 for (const [no, id] of REMOVED_CASES) {
   test(`${no} 지운 칸 ${id} 항목이 항목 표에 없음`, () => {
     const ids = [...GENERAL_GAME_SETUP, ...MEETING_GAME_SETUP, ...ALL_SETUP_ITEMS].map((item) => item.id)
@@ -50,16 +57,18 @@ for (const [no, id] of REMOVED_CASES) {
   })
 }
 
-test("A01-F-033 처음 폼 상태: 코드로만 참가 꺼짐·정원 10·광대 1·토론 60·투표 60·재판 60·밤 90·자동", () => {
+test("A01-F-033 처음 폼 상태: 코드로만 참가 꺼짐·정원 10·토론 60·투표 60·재판 60·밤 90, 구성은 정원 10 추천 'custom'", () => {
   const form = buildDefaultFormState()
   assert.equal(form.checks["private-lobby"], false)
   assert.equal(form.ranges["max-players"], 10)
-  assert.equal(form.ranges["joker-count"], 1)
+  assert.equal(Object.hasOwn(form.ranges, "joker-count"), false)
   assert.equal(form.ranges["day-discussion-time"], 60)
   assert.equal(form.ranges["day-vote-time"], 60)
   assert.equal(form.ranges["tribunal-time"], 60)
   assert.equal(form.ranges["night-action-time"], 90)
-  // 구성 방식은 폼에 따로 안 정하면 자동으로 감
+  // 구성을 폼에 따로 안 정해도 늘 직접 지정 + 정원의 추천 구성으로 감
   const payload = buildCreateRoomPayload({ ...form, roleComposition: undefined, specifiedRoleNightActionTimes: [] })
-  assert.equal(payload.roleCompositionMode, "auto")
+  assert.equal(payload.roleCompositionMode, "custom")
+  assert.deepEqual(payload.roleCounts, { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 })
+  assert.equal(payload.jokerCount, 2)
 })

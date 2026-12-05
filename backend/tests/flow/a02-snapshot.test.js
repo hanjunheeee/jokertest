@@ -143,7 +143,8 @@ function toFirstNight(gameId) {
 
 // A02-B-257~260 1일 밤 새로고침 뒤 동료
 const NIGHT_PAIRS = [
-    ['A02-B-257', '광대 2', 'JOKER', { n: 6, jokerCount: 2 }],
+    // 2026-12-05부터 자동 요청은 추천 구성(6명 = 광대 1)이 됨 → 광대 2는 직접 구성으로 보냄
+    ['A02-B-257', '광대 2', 'JOKER', { n: 6, jokerCount: 2, roleCounts: {} }],
     ['A02-B-258', '의사 2', 'DOCTOR', { n: 7, roleCounts: { DOCTOR: 2 } }],
     ['A02-B-259', '경비원 2', 'GUARD', { n: 8, roleCounts: { GUARD: 2 } }],
     ['A02-B-260', '마녀사냥꾼 2', 'WITCH_HUNTER', { n: 10, roleCounts: { WITCH_HUNTER: 2 } }],

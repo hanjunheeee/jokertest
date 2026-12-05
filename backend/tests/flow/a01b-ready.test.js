@@ -148,20 +148,24 @@ for (const [no, label, make] of SHAPES) {
     });
 }
 
-test('A01-B-625 정원 6 · 지금 5명 전원 준비, 6번째 코드 입장 → player_joined_room canStart: false', async (t) => {
+// 2026-12-05 규칙 바뀜: 정원이 다 차야 시작 → 5/6명 전원 준비는 canStart false, 6번째가 들어와 준비해야 true
+test('A01-B-625 정원 6 · 지금 5명 전원 준비(정원 안 참 → false), 6번째 코드 입장 → player_joined_room canStart: false, 6번째 준비 → true', async (t) => {
     const w = makeWorld(t);
     const room = await roomWithReady(w, { prefix: 'b625', n: 5, maxPlayers: 6, readyUuids: [0, 1, 2, 3, 4] });
-    assert.equal(w.last(room.host, 'player_ready_changed')?.canStart, true);
+    assert.equal(w.last(room.host, 'player_ready_changed')?.canStart, false);
     w.connect('sixth');
     await w.joinByCode('sixth', room.roomCode);
     const got = w.last(room.host, 'player_joined_room');
     assert.equal(got?.player.uuid, 'sixth');
     assert.equal(got.canStart, false);
+    assert.equal((await w.ready('sixth', room)).ok, true);
+    assert.equal(w.last(room.host, 'player_ready_changed')?.canStart, true);
 });
 
 // A01-B-626~627 준비 안 한 사람이 나가면 다시 계산
+// 2026-12-05 규칙 바뀜: 정원이 다 차야 시작 → 나가면 정원보다 적어져 늘 false (전에는 626이 true)
 const LEAVE_CASES = [
-    ['A01-B-626', 7, 6, true],
+    ['A01-B-626', 7, 6, false],
     ['A01-B-627', 6, 5, false],
 ];
 for (const [no, max, n, expected] of LEAVE_CASES) {
@@ -177,7 +181,8 @@ for (const [no, max, n, expected] of LEAVE_CASES) {
     });
 }
 
-test('A01-B-628 정원 6 · 6명(5명 준비), 안 한 1명 추방 → player_left_room canStart: true', async (t) => {
+// 2026-12-05 규칙 바뀜: 추방 뒤 5/6명이라 정원 안 참 → false (전에는 true)
+test('A01-B-628 정원 6 · 6명(5명 준비), 안 한 1명 추방 → player_left_room canStart: false', async (t) => {
     const w = makeWorld(t);
     const room = await roomWithReady(w, { prefix: 'b628', n: 6, maxPlayers: 6, readyUuids: [0, 1, 2, 3, 4] });
     const notReady = room.uuids[5];
@@ -185,7 +190,7 @@ test('A01-B-628 정원 6 · 6명(5명 준비), 안 한 1명 추방 → player_le
     assert.equal(r.ok, true, `추방 실패: ${r.code}`);
     const got = w.last(room.uuids[1], 'player_left_room');
     assert.equal(got?.uuid, notReady);
-    assert.equal(got.canStart, true);
+    assert.equal(got.canStart, false);
 });
 
 test('A01-B-629 정원 6, 준비했던 손님이 나갔다 코드로 다시 → isReady: false', async (t) => {

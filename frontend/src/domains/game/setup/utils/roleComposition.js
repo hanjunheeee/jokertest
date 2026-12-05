@@ -1,18 +1,29 @@
-// 직업 구성 계산: 처음 값·특수 직업 합·시민 수·직접 지정 검사·직업별 인원 범위
+// 직업 구성 계산: 처음 값·정원별 추천 구성·특수 직업 합·시민 수·구성 검사·직업별 인원 범위
 // RoleCompositionSection·useRoleCompositionState·formState가 씀, 시험도 씀
 import {
   CUSTOM_ROLE_KEYS,
   MAX_CUSTOM_JOKER_COUNT,
   MAX_SPECIAL_ROLE_COUNT,
   MIN_CUSTOM_JOKER_COUNT,
-  ROLE_COMPOSITION_MODES,
   DEFAULT_CUSTOM_ROLE_COUNTS,
+  RECOMMENDED_ROLE_COUNTS,
 } from "../constants/roleComposition.js"
 import { isNonNegativeInteger } from "../../shared/utils/valueChecks.js"
 
 // 직접 지정 처음 값 (사본)
 export function createDefaultCustomRoleCounts() {
   return { ...DEFAULT_CUSTOM_ROLE_COUNTS }
+}
+
+// 정원에 맞는 추천 구성 사본 (표에 없는 정원이면 null)
+export function getRecommendedRoleCounts(maxPlayers) {
+  const recommended = Number.isInteger(maxPlayers) ? RECOMMENDED_ROLE_COUNTS[maxPlayers] : undefined
+  return recommended ? { ...recommended } : null
+}
+
+// 정원에 맞는 추천 구성, 표에 없는 정원이면 처음 값 (폼 첫 값·정원 바꿀 때 씀)
+export function recommendedOrDefaultRoleCounts(maxPlayers) {
+  return getRecommendedRoleCounts(maxPlayers) ?? createDefaultCustomRoleCounts()
 }
 
 // 특수 직업 인원 합 (숫자 아닌 값 있으면 NaN)
@@ -32,7 +43,7 @@ export function deriveCitizenCount(maxPlayers, roleCounts) {
   return citizen < 0 ? null : citizen
 }
 
-// 직접 지정 오류 문구
+// 구성 오류 문구
 export const ERROR_MSGS = Object.freeze({
   INVALID_MAX_PLAYERS: "최대 플레이어 수가 올바르지 않습니다.",
   ROLE_COUNTS_NOT_OBJECT: "역할 구성 값이 올바르지 않습니다.",
@@ -45,10 +56,8 @@ export const ERROR_MSGS = Object.freeze({
   FIXED_ROLES_EXCEED_MAX_PLAYERS: "지정한 역할 인원의 합이 최대 플레이어 수를 넘습니다.",
 })
 
-// 직접 지정 검사 (자동이면 늘 통과)
-export function validateRoleComposition({ mode, roleCounts, maxPlayers }) {
-  if (mode !== ROLE_COMPOSITION_MODES.CUSTOM) return { ok: true }
-
+// 구성 검사 (자동/직접 지정을 합쳐 늘 검사함, 옛 부름이 싣는 mode는 안 봄)
+export function validateRoleComposition({ roleCounts, maxPlayers }) {
   // 실패 결과 만들기
   const fail = (code) => ({ ok: false, code, message: ERROR_MSGS[code] })
 

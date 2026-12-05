@@ -16,6 +16,13 @@ async function backAndReady(w, g, people, readyPeople = people) {
     for (const uuid of readyPeople) assert.equal((await w.ready(uuid)).ok, true, `${uuid} 준비 실패`);
 }
 
+// 2026-12-05부터 정원이 다 차야 시작: 덜 돌아왔으면 방장이 정원을 지금 인원으로 줄이고(설정이 바뀌어 준비가 풀림) 다시 준비
+async function shrinkAndReady(w, g, people, changes = {}) {
+    const updated = await w.updateSettings(g.host, { maxPlayers: people.length, ...changes });
+    assert.equal(updated.ok, true, `정원 줄이기 실패: ${updated.code} ${updated.message}`);
+    for (const uuid of people) assert.equal((await w.ready(uuid)).ok, true, `${uuid} 준비 실패`);
+}
+
 // 전원 돌아와 다음 판 시작 → 다음 판 내용
 async function nextGame(w, g) {
     await backAndReady(w, g, g.uuids);
@@ -29,12 +36,13 @@ async function endedGame(t, prefix, n, opts = {}) {
     return { w, g };
 }
 
-test('A08-B-185 5명 판 4명만 대기방으로·준비 → 방장 시작 → 거절 "인원 조건을 아직 충족하지 못했습니다."', async (t) => {
+// 2026-12-05 규칙 바뀜: 정원이 다 차야 시작, 문구도 바뀜
+test('A08-B-185 5명 판 4명만 대기방으로·준비 → 방장 시작 → 거절 "방 정원이 다 차야 게임을 시작할 수 있습니다."', async (t) => {
     const { w, g } = await endedGame(t, 'b185', 5);
     await backAndReady(w, g, g.uuids.slice(0, 4));
     const reply = await w.start(g.host);
     assert.equal(reply.ok, false);
-    assert.match(reply.message, /인원 조건을 아직 충족하지 못했습니다\./);
+    assert.match(reply.message, /방 정원이 다 차야 게임을 시작할 수 있습니다\./);
 });
 
 test('A08-B-186 5명 판 전원 대기방으로·준비 → 시작 성공', async (t) => {
@@ -59,9 +67,10 @@ test('A08-B-188 6명 판 6명 준비, 1명 끊김 → 시작 거절', async (t) 
     assert.equal(reply.ok, false, '끊긴 사람이 있는데 시작됨');
 });
 
-test('A08-B-189 5명 판(정원 6) 5명 준비, 판 밖 사람 입장 처리 중 → 시작 거절', async (t) => {
-    const { w, g } = await endedGame(t, 'b189', 5, { maxPlayers: 6 });
-    await backAndReady(w, g, g.uuids);
+// 정원이 다 차야 시작이라 첫 판은 6명, 둘째 판 대기방엔 5명만 돌아옴
+test('A08-B-189 6명 판(정원 6) 5명 대기방으로·준비, 판 밖 사람 입장 처리 중 → 시작 거절', async (t) => {
+    const { w, g } = await endedGame(t, 'b189', 6, { maxPlayers: 6 });
+    await backAndReady(w, g, g.uuids.slice(0, 5));
     const room = await w.currentRoom(g.host);
     const friend = 'b189-friend';
     w.connect(friend);
@@ -81,15 +90,19 @@ test('A08-B-190 8명 판(광대2·의사2·경비원2·마녀사냥꾼2) 5명만
     assert.equal(reply.ok, false, '구성이 인원과 안 맞는데 시작됨');
 });
 
-test('A08-B-191 8명 판(자동) 6명 대기방으로·준비 → 시작, 둘째 판에 의사 있음·경비원 없음', async (t) => {
+// 2026-12-05 규칙 바뀜: 정원이 다 차야 시작 → 방장이 정원 6으로 줄이며 자동 요청(정원 6 추천 구성 J1D1G1), 전에는 8명 방 그대로 6명 자동 구성(의사만)
+test('A08-B-191 8명 판(자동) 6명 대기방으로·준비 → 정원 6·추천 구성으로 줄여 시작, 둘째 판에 광대 1·의사·경비원 있음·마녀사냥꾼 없음', async (t) => {
     const { w, g } = await endedGame(t, 'b191', 8);
     const people = g.uuids.slice(0, 6);
     await backAndReady(w, g, people);
+    await shrinkAndReady(w, g, people, { roleCompositionMode: 'auto', roleCounts: undefined });
     const g2 = await w.startGame(people, g.host, w.jokerPresets(people, 1));
     const roles = [...g2.roles.values()];
     assert.equal(roles.length, 6);
+    assert.equal(roles.filter((r) => r === 'JOKER').length, 1, `광대 수: ${roles.join(',')}`);
     assert.ok(roles.includes('DOCTOR'), `의사 없음: ${roles.join(',')}`);
-    assert.equal(roles.includes('GUARD'), false, `경비원 있음: ${roles.join(',')}`);
+    assert.ok(roles.includes('GUARD'), `경비원 없음: ${roles.join(',')}`);
+    assert.equal(roles.includes('WITCH_HUNTER'), false, `마녀사냥꾼 있음: ${roles.join(',')}`);
 });
 
 test('A08-B-192 6명 판 4명 대기방으로 → 시작 거절 → 판 밖 사람 코드 입장·준비 → 시작 성공', async (t) => {
@@ -101,6 +114,9 @@ test('A08-B-192 6명 판 4명 대기방으로 → 시작 거절 → 판 밖 사�
     w.connect(newcomer);
     assert.equal((await w.joinCode(newcomer, g.roomCode)).ok, true);
     assert.equal((await w.ready(newcomer)).ok, true);
+    // 2026-12-05부터 정원이 다 차야 시작: 5/6명이면 아직 거절, 방장이 정원을 5로 줄이면 시작
+    assert.equal((await w.start(g.host)).code, 'MIN_PLAYERS_NOT_MET', '5/6명인데 시작됨');
+    await shrinkAndReady(w, g, [...people, newcomer]);
     const reply = await w.start(g.host);
     assert.equal(reply.ok, true, `시작 실패: ${reply.code} ${reply.message}`);
 });
@@ -179,6 +195,7 @@ test('A08-B-199 6명 판 F 결과 화면 그대로, 나머지 둘째 판 시작 
     const f = g.uuids[5];
     const people = g.uuids.slice(0, 5);
     await backAndReady(w, g, people);
+    await shrinkAndReady(w, g, people);
     const g2 = await w.startGame(people, g.host, w.jokerPresets(people, 1));
     const r = await w.ret(f, g.gameId);
     assert.equal(r.ok, false);

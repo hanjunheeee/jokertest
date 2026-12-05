@@ -76,8 +76,9 @@ test('A10-B-125 2명 방 방장 로비 입장 → 손님이 방장, 방 남음',
     assert.deepEqual(room.players.map((p) => p.uuid), [r.guests[0]]);
 });
 
+// 2026-12-05 규칙 바뀜: 정원(10)이 다 차야 시작 → 한 명 빠진 5명·4명 방은 둘 다 false (전에는 126이 true)
 const CAN_START = [
-    ['A10-B-126', 6, true],
+    ['A10-B-126', 6, false],
     ['A10-B-127', 5, false],
 ];
 for (const [id, n, expected] of CAN_START) {

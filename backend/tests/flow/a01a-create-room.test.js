@@ -146,13 +146,15 @@ test('A01-B-084 [지금 동작] 설정 버전 처음 값 → room.settingsVersio
     assert.equal(reply.room.settingsVersion, 1);
 });
 
-test('A01-B-085 구성 방식 안 보냄 → room.settings.roleCompositionMode = auto, roleCounts 없음', async (t) => {
+// 2026-12-05 규칙 바뀜: 구성 방식 하나로 합침, 안 보내면 정원의 추천 구성을 직접(custom)으로 저장
+test('A01-B-085 구성 방식 안 보냄(정원 10·광대 1) → room.settings.roleCompositionMode = custom, roleCounts = 추천 구성 J2D2G2W2, jokerCount 2', async (t) => {
     const w = makeWorld(t);
     w.connect('maker');
     const reply = await w.create('maker');
     assert.equal(reply.ok, true, reply.message);
-    assert.equal(reply.room.settings.roleCompositionMode, 'auto');
-    assert.equal(Object.hasOwn(reply.room.settings, 'roleCounts'), false);
+    assert.equal(reply.room.settings.roleCompositionMode, 'custom');
+    assert.deepEqual(reply.room.settings.roleCounts, { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 });
+    assert.equal(reply.room.settings.jokerCount, 2);
 });
 
 test('A01-B-086 custom + J1D1G1W0 → room.settings.roleCounts = 그 값', async (t) => {
@@ -410,16 +412,17 @@ for (const [id, label, extra] of [
 }
 
 // ── 방 값에 시작 최소 인원 칸 (방 값이 나가는 길마다) ──
-// 약속: 칸 이름 minPlayers, 값은 서버 시작 판정이 쓰는 최소 인원 한 곳에서만 옴 (화면이 이 값으로 시작 단추를 미리 끔)
-const startMinimum = () => require('../../socket/matchmaking/core/config').getRequiredPlayers();
+// 약속: 칸 이름 minPlayers, 값은 서버 시작 판정이 쓰는 필요 인원 한 곳에서만 옴 (화면이 이 값으로 시작 단추를 미리 끔)
+// 2026-12-05 규칙 바뀜: 정원이 다 차야 시작 → 값 = 방 정원 (전에는 늘 5)
+const startMinimum = (maxPlayers) => require('../../socket/matchmaking/core/config').getRequiredPlayers(maxPlayers);
 
-test('A01-B-209 방 만들기 답 room.minPlayers = 서버 시작 최소 인원(5)', async (t) => {
+test('A01-B-209 방 만들기 답 room.minPlayers = 서버 시작 필요 인원(정원 8)', async (t) => {
     const w = makeWorld(t);
     w.connect('t209-host');
     const made = await w.create('t209-host', { accessType: 'open', maxPlayers: 8 });
     assert.equal(made.ok, true, made.message);
-    assert.equal(made.room.minPlayers, startMinimum());
-    assert.equal(made.room.minPlayers, 5);
+    assert.equal(made.room.minPlayers, startMinimum(8));
+    assert.equal(made.room.minPlayers, 8);
 });
 
 test('A01-B-210 5명 정원 방에 코드 입장 → room_joined 값 minPlayers, 6명 정원 방 초대 수락 답 room.minPlayers', async (t) => {
@@ -431,13 +434,15 @@ test('A01-B-210 5명 정원 방에 코드 입장 → room_joined 값 minPlayers,
     await w.join('t210-b', open.room.roomCode);
     const joined = w.received('t210-b', 'room_joined').at(-1);
     assert.ok(joined, '입장 알림 없음');
-    assert.equal(joined.minPlayers, startMinimum());
+    assert.equal(joined.minPlayers, startMinimum(5));
+    assert.equal(joined.minPlayers, 5);
     const code = await w.create('t210-c', { accessType: 'code', maxPlayers: 6 });
     assert.equal(code.ok, true, code.message);
     invites.addInvite('inv-t210', { receiverId: 't210-d', room: code.room, bootEpoch: w.matchmaking.__getBootEpochForTests() });
     const accepted = await w.emit('t210-d', 'accept_game_invite', { inviteId: 'inv-t210' });
     assert.equal(accepted.ok, true, `초대 수락 거절: ${accepted.code} ${accepted.message}`);
-    assert.equal(accepted.room.minPlayers, startMinimum());
+    assert.equal(accepted.room.minPlayers, startMinimum(6));
+    assert.equal(accepted.room.minPlayers, 6);
 });
 
 test('A01-B-211 8명 정원 3명 방 방장·손님 get_current_room → 둘 다 room.minPlayers', async (t) => {
@@ -445,7 +450,8 @@ test('A01-B-211 8명 정원 3명 방 방장·손님 get_current_room → 둘 다
     const room = await w.openRoom({ prefix: 't211', n: 3, maxPlayers: 8, readyAll: false });
     for (const uuid of [room.host, room.guests[0]]) {
         const current = await w.currentRoom(uuid);
-        assert.equal(current.minPlayers, startMinimum(), `${uuid}가 본 최소 인원`);
+        assert.equal(current.minPlayers, startMinimum(8), `${uuid}가 본 필요 인원`);
+        assert.equal(current.minPlayers, 8);
     }
 });
 
@@ -456,10 +462,12 @@ test('A01-B-212 5명 방 설정 바꾸기 옛 버전 거절 답·결과 다시 �
     assert.equal((await w.emit(room.host, 'update_room_settings', payload)).ok, true);
     const conflict = await w.update(room.host, { maxPlayers: 8 }, { version: 1 });
     assert.equal(conflict.code, 'SETTINGS_VERSION_CONFLICT');
-    assert.equal(conflict.room.minPlayers, startMinimum());
+    // 정원 9로 바뀐 뒤의 방 → 9
+    assert.equal(conflict.room.minPlayers, startMinimum(9));
+    assert.equal(conflict.room.minPlayers, 9);
     const asked = await w.emit(room.host, 'get_room_settings_update_result', { roomId: payload.roomId, requestId: payload.requestId });
     assert.equal(asked.status, 'APPLIED');
-    assert.equal(asked.room.minPlayers, startMinimum());
+    assert.equal(asked.room.minPlayers, startMinimum(9));
 });
 
 test('A01-B-213 5명 판 끝 뒤 "대기방으로"(return_to_room) → 답 room.minPlayers', async (t) => {
@@ -476,7 +484,7 @@ test('A01-B-213 5명 판 끝 뒤 "대기방으로"(return_to_room) → 답 room.
     assert.equal(w.byId.getSessionById(started.gameId)?.phase, 'ENDED', '판이 안 끝남 (시험 준비 틀림)');
     const back = await w.emit(stayer, 'return_to_room', { gameId: started.gameId });
     assert.equal(back.ok, true, `대기방으로 거절: ${back.code} ${back.message}`);
-    assert.equal(back.room.minPlayers, startMinimum());
+    assert.equal(back.room.minPlayers, startMinimum(5));
 });
 
 test('A01-B-214 이름 없는 방(자동 매칭 방 모양)도 방 값에 minPlayers', (t) => {

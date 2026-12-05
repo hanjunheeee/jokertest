@@ -1,6 +1,7 @@
 // 설정 편집 폼 값 → 방 설정 바꾸기 요청 payload
 // matching/hooks/room/useSettingsSave가 씀
-import { CUSTOM_ROLE_KEYS, ROLE_COMPOSITION_MODES } from "../../constants/roleComposition.js"
+import { ROLE_COMPOSITION_MODES } from "../../constants/roleComposition.js"
+import { pickRoleCounts } from "../buildCreateRoomPayload.js"
 import { collectSpecifiedRoleTimes } from "./nightTimes.js"
 import { pickTribunalTime } from "./tribunalTime.js"
 
@@ -14,11 +15,8 @@ export function buildUpdateRoomSettingsPayload({
   requestId,
   expectedSettingsVersion,
 }) {
-  // 직접 지정이 아니면 자동으로 봄
-  const mode =
-    roleComposition?.mode === ROLE_COMPOSITION_MODES.CUSTOM
-      ? ROLE_COMPOSITION_MODES.CUSTOM
-      : ROLE_COMPOSITION_MODES.AUTO
+  // 구성 방식은 늘 직접 지정 (자동/직접을 합침, 사용자 결정 2026-12-05), 광대 수는 직업 수의 광대로 맞춤
+  const roleCounts = pickRoleCounts(roleComposition, ranges?.["max-players"])
 
   const payload = {
     roomId,
@@ -26,8 +24,8 @@ export function buildUpdateRoomSettingsPayload({
     expectedSettingsVersion,
     accessType: checks?.["private-lobby"] ? "code" : "open",
     maxPlayers: ranges?.["max-players"],
-    jokerCount: ranges?.["joker-count"],
-    roleCompositionMode: mode,
+    jokerCount: roleCounts.JOKER,
+    roleCompositionMode: ROLE_COMPOSITION_MODES.CUSTOM,
     dayDiscussionTime: ranges?.["day-discussion-time"],
     dayVoteTime: ranges?.["day-vote-time"],
     nightActionTime: ranges?.["night-action-time"],
@@ -41,17 +39,5 @@ export function buildUpdateRoomSettingsPayload({
   const roleNightActionTimes = collectSpecifiedRoleTimes(ranges, specifiedRoleNightActionTimes)
   if (roleNightActionTimes !== null) payload.roleNightActionTimes = roleNightActionTimes
 
-  if (mode === ROLE_COMPOSITION_MODES.AUTO) {
-    return payload
-  }
-
-  // 직접 지정: 직업 수를 싣고 조커 수는 직업 수의 조커로 맞춤
-  const roleCounts = {}
-  for (const key of CUSTOM_ROLE_KEYS) roleCounts[key] = roleComposition.roleCounts?.[key]
-
-  return {
-    ...payload,
-    jokerCount: roleCounts.JOKER,
-    roleCounts,
-  }
+  return { ...payload, roleCounts }
 }

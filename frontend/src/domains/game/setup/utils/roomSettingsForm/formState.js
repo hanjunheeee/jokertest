@@ -13,7 +13,7 @@ import {
   TRIBUNAL_TIME_ID,
   TRIBUNAL_TIME_SETTING_KEY,
 } from "../../constants/roomSettingsForm.js"
-import { validateRoleComposition } from "../roleComposition.js"
+import { recommendedOrDefaultRoleCounts, validateRoleComposition } from "../roleComposition.js"
 import { isPlainObject } from "../../../shared/utils/valueChecks.js"
 
 // 숫자 고르기 칸이 그 값을 보여 줄 수 있는지 (정수·범위 안·간격에 맞음)
@@ -116,13 +116,17 @@ export function buildRoomSettingsFormState(source) {
     return { ok: false, code: ERR.INVALID_ROLE_MODE }
   }
 
+  // 옛 자동 값: 그 정원의 추천 구성으로 보여 줌 (자동/직접을 합침, 사용자 결정 2026-12-05)
   if (mode === ROLE_COMPOSITION_MODES.AUTO) {
     return {
       ok: true,
       accessType,
       checks,
       ranges,
-      roleComposition: { mode: ROLE_COMPOSITION_MODES.AUTO, roleCounts: null },
+      roleComposition: {
+        mode: ROLE_COMPOSITION_MODES.CUSTOM,
+        roleCounts: recommendedOrDefaultRoleCounts(settings.maxPlayers),
+      },
       specifiedRoleNightActionTimes,
     }
   }
@@ -140,7 +144,6 @@ export function buildRoomSettingsFormState(source) {
     roleCounts[key] = value
   }
   const compositionCheck = validateRoleComposition({
-    mode: ROLE_COMPOSITION_MODES.CUSTOM,
     roleCounts,
     maxPlayers: settings.maxPlayers,
   })
@@ -151,7 +154,8 @@ export function buildRoomSettingsFormState(source) {
       field: compositionCheck.code,
     }
   }
-  if (settings.jokerCount !== roleCounts.JOKER) {
+  // 광대 수 칸은 없앴지만 서버가 싣는 jokerCount가 있으면 직업 수의 광대와 같아야 함
+  if (settings.jokerCount !== undefined && settings.jokerCount !== roleCounts.JOKER) {
     return {
       ok: false,
       code: ERR.INVALID_ROLE_COUNTS,

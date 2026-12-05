@@ -20,20 +20,21 @@ export function useSetupForm({ mode, initialFormState, formResetKey, isCreating,
   })
   const roleComposition = useRoleCompositionState({
     maxPlayers: ranges["max-players"],
-    autoJokerCount: ranges["joker-count"],
     initialComposition: initialFormState?.roleComposition ?? null,
+    initialMaxPlayers: initialFormState?.ranges?.["max-players"],
     resetKey: formResetKey,
   })
+  // 정원을 바꾸면 직업 구성을 그 정원의 추천 구성으로 다시 채움 (데스크톱과 같음)
   const { editedRoleTimeIds, handleSetRange } = useNightTimeEdits({
     ranges, setRange, initialFormState, formResetKey,
+    onMaxPlayersChange: roleComposition.resetToRecommended,
   })
 
-  // 편집 모드면 방 만든 뒤 못 바꾸는 항목, 직접 지정이면 광대 수 줄 숨김 (데스크톱과 같음)
-  const hiddenIds = useMemo(() => {
-    const hidden = new Set(isEditMode ? NON_EDITABLE_SETUP_ITEM_IDS : [])
-    if (roleComposition.isCustom) hidden.add("joker-count")
-    return hidden
-  }, [isEditMode, roleComposition.isCustom])
+  // 편집 모드면 방 만든 뒤 못 바꾸는 항목 숨김 (데스크톱과 같음)
+  const hiddenIds = useMemo(
+    () => new Set(isEditMode ? NON_EDITABLE_SETUP_ITEM_IDS : []),
+    [isEditMode],
+  )
 
   const canSubmit = roleComposition.validation.ok && !isCreating && !submitDisabled
 

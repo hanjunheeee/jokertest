@@ -1,6 +1,5 @@
 // 게임 설정 항목 정의 (탭·일반·회의&투표·직업별 밤 시간)
 // 설정 탭 컴포넌트·constants/roomSettingsForm·폼 계산·저장값 정리가 씀, 시험도 씀
-import { MAX_SPECIAL_ROLE_COUNT } from "./roleComposition.js"
 
 // 탭 목록
 export const GAME_SETUP_TABS = [
@@ -9,6 +8,7 @@ export const GAME_SETUP_TABS = [
 ]
 
 // 일반 탭 항목 (id는 폼 키, 서버 키 짝은 constants/roomSettingsForm.js)
+// 광대 수 칸은 없앰: 역할 구성 칸의 광대 인원 줄이 대신함 (사용자 결정 2026-12-05)
 export const GENERAL_GAME_SETUP = [
   {
     id: "private-lobby",
@@ -24,14 +24,6 @@ export const GENERAL_GAME_SETUP = [
     min: 5,
     max: 10,
     defaultValue: 10,
-  },
-  {
-    id: "joker-count",
-    type: "stepper",
-    label: "광대(마피아) 플레이어 수",
-    min: 1,
-    max: MAX_SPECIAL_ROLE_COUNT,
-    defaultValue: 1,
   },
 ]
 

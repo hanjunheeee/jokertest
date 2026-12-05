@@ -159,7 +159,7 @@ function checkRoomAndHost(uuid, { roomId: expectedRoomId, expectedSettingsVersio
 }
 
 // 인원·역할 구성·전원 준비·입장 중인 사람 없음 (view computeCanStart와 같은 조건)
-// 운영은 정원과 상관없이 최소 5명 (한 판 5~10명 규칙), 개발만 정원이 최소보다 작으면 정원만 차면 됨
+// 방 정원이 다 차야 시작 (2026-12-05 사용자 결정), 모자라면 방장이 방 설정에서 정원을 줄여야 함
 // 조커보다는 사람이 많아야 함
 function checkStartConditions(roomId) {
     const room = gameRooms.get(roomId)
@@ -168,7 +168,7 @@ function checkStartConditions(roomId) {
     const jokerCount = room.settings?.jokerCount ?? 0
 
     if (players.length < requiredPlayers || players.length <= jokerCount) {
-        return { ok: false, code: 'MIN_PLAYERS_NOT_MET', message: '게임을 시작하기 위한 인원 조건을 아직 충족하지 못했습니다.' }
+        return { ok: false, code: 'MIN_PLAYERS_NOT_MET', message: '방 정원이 다 차야 게임을 시작할 수 있습니다. 인원이 모자라면 방 설정에서 인원을 줄여주세요.' }
     }
     if (!resolveRoleComposition(room.settings, players.length).ok) {
         return { ok: false, code: 'INVALID_ROLE_COMPOSITION', message: '설정한 역할 구성이 현재 인원과 맞지 않습니다. 인원을 더 모아주세요.' }

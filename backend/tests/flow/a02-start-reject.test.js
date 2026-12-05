@@ -104,7 +104,8 @@ function makeWorld(t, { env = null, depsOverrides = {} } = {}) {
     return { ...stack, MM, G, io, connect, sock, received, openRoom, start, nobodyStarted };
 }
 
-const MIN_PLAYERS_MESSAGE = '게임을 시작하기 위한 인원 조건을 아직 충족하지 못했습니다.';
+// 2026-12-05 규칙 바뀜: 정원이 다 차야 시작, 문구도 바뀜
+const MIN_PLAYERS_MESSAGE = '방 정원이 다 차야 게임을 시작할 수 있습니다. 인원이 모자라면 방 설정에서 인원을 줄여주세요.';
 
 // A02-B-233~234 개발 환경·옛 환경값이어도 4명 대기방은 시작 거절
 const FOUR_CASES = [
@@ -131,20 +132,24 @@ test('A02-B-235 NODE_ENV=development, 5명 → 시작 됨', async (t) => {
     for (const uuid of room.uuids) assert.equal(w.received(uuid, 'game_started').length, 1, uuid);
 });
 
-test('A02-B-236 정원 10 방에 5명 전원 준비 → 시작 됨', async (t) => {
+// 2026-12-05 규칙 바뀜: 정원이 다 차야 시작 (전에는 정원 10 방에 5명이어도 시작)
+test('A02-B-236 정원 10 방에 5명 전원 준비 → 거절 MIN_PLAYERS_NOT_MET, 판 없음', async (t) => {
     const w = makeWorld(t);
     const room = await w.openRoom({ prefix: 'b236', n: 5, maxPlayers: 10 });
     const reply = await w.start(room);
-    assert.equal(reply.ok, true, `시작 실패: ${reply.message}`);
-    for (const uuid of room.uuids) assert.equal(w.received(uuid, 'game_started').length, 1, uuid);
+    assert.equal(reply.ok, false);
+    assert.equal(reply.code, 'MIN_PLAYERS_NOT_MET');
+    assert.equal(reply.message, MIN_PLAYERS_MESSAGE);
+    assert.equal(w.nobodyStarted(room.uuids), true);
 });
 
+// 정원이 다 차야 시작이라 정원 10에 7명이면 구성 검사 전에 인원 조건에서 막힘 (전에는 구성 거절 문구)
 test('A02-B-237 정원 10·J2D2G2W2, 지금 7명 → 거절 문구, 판 없음', async (t) => {
     const w = makeWorld(t);
     const room = await w.openRoom({ prefix: 'b237', n: 7, maxPlayers: 10, jokerCount: 2, roleCounts: { DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 } });
     const reply = await w.start(room);
     assert.equal(reply.ok, false);
-    assert.equal(reply.message, '설정한 역할 구성이 현재 인원과 맞지 않습니다. 인원을 더 모아주세요.');
+    assert.equal(reply.message, MIN_PLAYERS_MESSAGE);
     assert.equal(w.nobodyStarted(room.uuids), true);
     for (const uuid of room.uuids) assert.equal(w.byId.getPlayerGameId(uuid) ?? null, null, `${uuid}가 판에 들어감`);
 });

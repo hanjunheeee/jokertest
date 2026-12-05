@@ -12,6 +12,7 @@ const { deps } = require('../core/deps')
 const { generateRoomCode } = require('../../../utils/roomCode')
 const { INIT_SETTINGS_VERSION } = require('../settings/receipts')
 const { buildRoomPayload } = require('../room/view')
+const { ROLE_COMPOSITION_MODES, getRecommendedRoleCounts } = require('../../../game-core/core/rules/roleComposition')
 const cluster = require('../../../cluster')
 
 // 빠른 매칭 줄은 Node마다 따로라 Node 여러 개(REDIS_URL 있음)면 끔, 켜 놨으면 처음 한 번 경고 (MN-028)
@@ -104,7 +105,8 @@ function openMatchedRoom(io, queuedPlayers, roomSize) {
         membershipId: kickReceiptStore.nextMembershipId(),
     }]))
 
-    // 설정이 없으면 시작 때 광대 수 검사에서 막힘, 정원은 방 크기·광대는 1명(운영 최소)·코드로만 들어옴
+    // 설정이 없으면 시작 때 광대 수 검사에서 막힘, 정원은 방 크기·역할은 그 정원의 추천 구성(방 만들기와 같은 표)·코드로만 들어옴
+    const roleCounts = getRecommendedRoleCounts(roomSize)
     const room = {
         id: roomId,
         instanceId: crypto.randomUUID(),
@@ -112,7 +114,7 @@ function openMatchedRoom(io, queuedPlayers, roomSize) {
         hostUuid,
         accessType: 'code',
         players: playersMap,
-        settings: { maxPlayers: roomSize, jokerCount: 1 },
+        settings: { maxPlayers: roomSize, jokerCount: roleCounts.JOKER, roleCompositionMode: ROLE_COMPOSITION_MODES.CUSTOM, roleCounts },
         settingsVersion: INIT_SETTINGS_VERSION,
     }
     gameRooms.set(roomId, room)

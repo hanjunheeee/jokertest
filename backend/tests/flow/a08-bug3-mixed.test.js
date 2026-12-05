@@ -82,6 +82,9 @@ test('A08-B-077 6명 판 5명 대기방으로·준비, F는 아무것도 안 누
     const back = g.uuids.filter((u) => u !== f);
     for (const uuid of back) assert.equal((await w.ret(uuid, g.gameId)).ok, true, `${uuid} 대기방으로 실패`);
     for (const uuid of back) assert.equal((await w.ready(uuid)).ok, true, `${uuid} 준비 실패`);
+    // 2026-12-05부터 정원이 다 차야 시작: 5/6명이라 방장이 정원을 5로 줄이고(준비가 풀림) 다시 준비
+    assert.equal((await w.updateSettings(g.host, { maxPlayers: 5 })).ok, true, '정원 줄이기 실패');
+    for (const uuid of back) assert.equal((await w.ready(uuid)).ok, true, `${uuid} 준비 실패`);
     const reply = await w.start(g.host);
     assert.equal(reply.ok, true, `시작 실패: ${reply.code} ${reply.message}`);
     const started = w.received(g.host, 'game_started').find((p) => p.gameId === reply.gameId);

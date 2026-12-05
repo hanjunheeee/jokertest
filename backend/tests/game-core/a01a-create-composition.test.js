@@ -85,11 +85,13 @@ test('A01-B-056 [지금 동작] 자동인데 roleCounts 보냄 → "자동 구�
     assert.equal(r.message, '자동 구성에서는 역할별 인원을 지정할 수 없습니다.');
 });
 
-test('A01-B-057 구성 방식 안 보냄 → 통과, \'auto\'로 저장', () => {
+// 2026-12-05 규칙 바뀜: 구성 방식 하나로 합침, 안 보내면 정원의 추천 구성을 직접(custom) 모양으로 저장
+test('A01-B-057 구성 방식 안 보냄 → 통과, 정원 10 추천 구성(J2D2G2W2)을 \'custom\'으로 저장', () => {
     const r = checkCreate({
         accessType: 'open', maxPlayers: 10, jokerCount: 2, dayDiscussionTime: 60, dayVoteTime: 60, nightActionTime: 60,
     });
     assert.equal(r.ok, true, r.message);
-    assert.equal(r.settings.roleCompositionMode, 'auto');
-    assert.equal(Object.hasOwn(r.settings, 'roleCounts'), false);
+    assert.equal(r.settings.roleCompositionMode, 'custom');
+    assert.deepEqual(r.settings.roleCounts, J2D2G2W2);
+    assert.equal(r.settings.jokerCount, 2);
 });

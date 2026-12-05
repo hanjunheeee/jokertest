@@ -1,9 +1,11 @@
 // 설정 패널에서 손댄 직업별 밤 시간 기억, 전체 밤 시간을 바꾸면 안 손댄 직업도 같이 맞춤 (재판 시간도 낮 투표 시간을 같은 식으로 따라감)
 // components/GameSetupPanel·모바일 useSetupForm이 씀
 // 서버가 따로 정한 직업·이미 손댄 직업은 전체 밤 시간을 따라가지 않음
+// 정원을 실제로 바꾸면 onMaxPlayersChange(새 정원)도 부름 (직업 구성을 그 정원의 추천 구성으로 다시 채우게)
 import { useState } from "react"
 import {
   DAY_VOTE_TIME_ID,
+  MAX_PLAYERS_ID,
   NIGHT_TIME_ID_TO_ROLE,
   OVERALL_NIGHT_ACTION_TIME_ID,
   TRIBUNAL_TIME_ID,
@@ -16,7 +18,7 @@ export function shouldTribunalFollowDayVote(ranges, tribunalEdited) {
 }
 
 // 손댄 직업별 밤 시간·숫자 바꾸기 처리
-export function useNightTimeEdits({ ranges, setRange, initialFormState, formResetKey }) {
+export function useNightTimeEdits({ ranges, setRange, initialFormState, formResetKey, onMaxPlayersChange }) {
   const [editedRoleTimeIds, setEditedRoleTimeIds] = useState(() => new Set())
   const [tribunalEdited, setTribunalEdited] = useState(false)
 
@@ -41,6 +43,7 @@ export function useNightTimeEdits({ ranges, setRange, initialFormState, formRese
       setRange(TRIBUNAL_TIME_ID, next)
     }
     setRange(id, next)
+    if (id === MAX_PLAYERS_ID && changed) onMaxPlayersChange?.(next)
 
     // 전체 밤 시간을 바꾸면 서버가 정하지 않고 손대지 않은 직업을 맞춤 (서버 목록 없는 새 방도, known 1-14)
     if (id !== OVERALL_NIGHT_ACTION_TIME_ID || !changed) return

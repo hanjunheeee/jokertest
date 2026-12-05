@@ -87,14 +87,16 @@ test('A13-B-364 5명 판: 대기방 때 보낸 PENDING → 판 시작 → CANCEL
         w.connect(uuid);
         w.sock(uuid).rooms.add(emitter.userChannelOf(uuid));
     }
-    const created = await w.createRoom(host, w.roomPayload({ maxPlayers: 6 }));
+    // 2026-12-05부터 정원이 다 차야 시작 → 정원 5, 꽉 찬 방엔 초대를 못 보내 4명일 때 초대하고 5번째가 들어온 뒤 시작 (전에는 정원 6에 5명)
+    const created = await w.createRoom(host, w.roomPayload({ maxPlayers: 5 }));
     assert.equal(created.ok, true);
-    for (const uuid of people.slice(1)) assert.equal((await w.joinCode(uuid, created.room.roomCode)).ok, true);
+    for (const uuid of people.slice(1, 4)) assert.equal((await w.joinCode(uuid, created.room.roomCode)).ok, true);
     const made = await callController(inviteController.createInvite, {
         user: { uuid: host }, body: { receiverId: friend, creationKey: `k-${crypto.randomUUID()}` },
     });
     assert.equal(made.status, 201, made.body?.message);
     const inviteId = made.body.data.inviteId;
+    assert.equal((await w.joinCode(people[4], created.room.roomCode)).ok, true);
     for (const uuid of people) assert.equal((await w.ready(uuid)).ok, true);
     const started = await w.start(host, Object.fromEntries([[people[4], 'JOKER']]));
     assert.equal(started.ok, true, `시작 실패: ${started.code}`);

@@ -7,6 +7,7 @@ const { buildRoomSettingsView, ROOM_SETTINGS_EVENTS, validateUpdateRoomSettingsP
 const { computeCanStart, buildRoomPayload, emitPublicRoomList } = require('../room/view')
 const { roomSettingsUpdateResults, playerRoom, gameRooms } = require('../core/state')
 const { rejectIfInGame } = require('../join/guards')
+const { getRequiredPlayers } = require('../core/config')
 
 // 바뀐 설정을 방 사람들한테 보냄 (채널 방송 대신 확정된 사람 소켓에 하나씩)
 function emitRoomSettingsUpdated(io, room) {
@@ -29,6 +30,8 @@ function emitRoomSettingsUpdated(io, room) {
         hostUuid: room.hostUuid,
         players: [...room.players.values()],
         canStart: computeCanStart(room),
+        // 시작에 필요한 인원(= 정원, 2026-12-05부터), 정원이 바뀌면 같이 바뀌어 방 정보와 같은 칸으로 다시 보냄
+        minPlayers: getRequiredPlayers(room.settings?.maxPlayers),
     }
 
     // 하나 실패해도 나머지는 보냄

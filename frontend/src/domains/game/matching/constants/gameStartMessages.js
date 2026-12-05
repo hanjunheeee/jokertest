@@ -2,16 +2,19 @@
 // GameStartBlockedModal·hooks/room(useRoomRequests·useSettingsSave)·useMatchingPage가 씀
 import { GENERAL_GAME_SETUP } from '../../setup/constants/gameSetupOptions.js'
 
+// 시작 인원 규칙: 정원이 다 차야 시작 (사용자 결정 2026-12-05), 서버가 방 값의 minPlayers에 정원을 실어 보냄
 // 시작 최소 인원 기본값: 방 만들기에서 고를 수 있는 가장 작은 정원과 같은 값 (숫자를 여기 또 적지 않으려고 거기서 읽음)
 // 서버가 방 값에 minPlayers를 안 실었을 때(옛 서버)만 씀, 그 항목도 못 찾으면 null → 단추를 미리 끄지 않음 (서버가 거절 글로 막음)
 export const MIN_START_PLAYERS = GENERAL_GAME_SETUP.find((item) => item.id === 'max-players')?.min ?? null
 
-// 쓸 시작 최소 인원: 서버가 준 값이 1 이상 정수면 그 값, 아니면 기본값 → 예: 6 → 6, 없음·"6"·0 → 5
+// 쓸 시작 인원: 서버가 준 값(= 정원)이 1 이상 정수면 그 값, 아니면 기본값 → 예: 8 → 8, 없음·"6"·0 → 5
 export const resolveMinStartPlayers = (fromServer) =>
   Number.isSafeInteger(fromServer) && fromServer >= 1 ? fromServer : MIN_START_PLAYERS
 
-// 인원이 모자라 시작 단추가 꺼졌을 때 까닭 글 → 예: "5명부터 시작할 수 있습니다. (지금 3명)"
-export const startShortageMessage = (count, minPlayers = MIN_START_PLAYERS) => `${minPlayers}명부터 시작할 수 있습니다. (지금 ${count}명)`
+// 인원이 모자라 시작 단추가 꺼졌을 때 까닭 글 → 예: "정원 8명이 모두 모여야 시작할 수 있습니다. (지금 3명)"
+// (정원 줄이기 안내는 안 붙임: 글이 두 줄로 늘어 단추 위 칸 높이가 바뀌지 않게)
+export const startShortageMessage = (count, minPlayers = MIN_START_PLAYERS) =>
+  `정원 ${minPlayers}명이 모두 모여야 시작할 수 있습니다. (지금 ${count}명)`
 
 // 준비 안 한 사람이 있어 시작 단추가 꺼졌을 때 까닭 글 → 예: "모두 준비해야 시작할 수 있습니다. (준비 3/5)"
 export const startNotReadyMessage = (readyCount, total) => `모두 준비해야 시작할 수 있습니다. (준비 ${readyCount}/${total})`

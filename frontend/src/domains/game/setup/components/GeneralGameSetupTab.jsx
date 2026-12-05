@@ -8,11 +8,10 @@ import SetupTabContent from "./SetupTabContent.jsx"
 export default function GeneralGameSetupTab({ checks, ranges, setCheck, setRange, roleComposition, hiddenItemIds }) {
   const items = useMemo(() => {
     const hidden = new Set(hiddenItemIds ?? [])
-    if (roleComposition.isCustom) hidden.add("joker-count")
     return hidden.size === 0
       ? GENERAL_GAME_SETUP
       : GENERAL_GAME_SETUP.filter((item) => !hidden.has(item.id))
-  }, [roleComposition.isCustom, hiddenItemIds])
+  }, [hiddenItemIds])
 
   return (
     <SetupTabContent
@@ -23,8 +22,6 @@ export default function GeneralGameSetupTab({ checks, ranges, setCheck, setRange
       setRange={setRange}
     >
       <RoleCompositionSection
-        mode={roleComposition.mode}
-        onSelectMode={roleComposition.selectMode}
         roleCounts={roleComposition.roleCounts}
         onChangeRoleCount={roleComposition.setRoleCount}
         maxPlayers={ranges["max-players"]}

@@ -105,9 +105,14 @@ test('A01-B-588 정원 8, 그 방에서 3번 쫓겨난 사람이 초대 수락 �
 
 test('A01-B-589 대기방 때 받은 초대를 판 5명 진행 중에 수락 → 거절 ROOM_NOT_FOUND "방을 찾을 수 없습니다.", 판 명단 그대로', async (t) => {
     const w = makeWorld(t);
-    const room = await w.openRoom({ host: 'b589-0', guests: w.names('b589', 5).slice(1), maxPlayers: 6 });
+    // 정원이 다 차야 시작 (2026-12-05) → 정원 5, 꽉 찬 방엔 초대를 못 보내 4명일 때 초대하고 5번째가 들어온 뒤 시작
+    const [host, ...rest] = w.names('b589', 5);
+    const room = await w.openRoom({ host, guests: rest.slice(0, 3), maxPlayers: 5 });
     w.connect('friend');
     const inviteId = await w.invite(room.host, 'friend');
+    w.connect(rest[3]);
+    await w.joinByCode(rest[3], room.roomCode);
+    room.uuids.push(rest[3]);
     await w.startRoom(room);
     const session = byId.getSessionById(byId.getPlayerGameId(room.host));
     const reply = await w.accept('friend', inviteId);

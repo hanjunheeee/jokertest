@@ -4,7 +4,7 @@ import "./helpers/mobileLoader.mjs"
 import { React, render, act } from "./helpers/dom.mjs"
 import { test, afterEach } from "node:test"
 import assert from "node:assert/strict"
-import { buttonNamed, click, pageText, textOf } from "./a00-kit.mjs"
+import { pageText, textOf } from "./a00-kit.mjs"
 import { NAMES, ROLE_TEAM, resetGame, seat, uuidOf, useInGameStore } from "./a00-game.mjs"
 
 const { default: RoleRevealOverlay } = await import("@m/domains/game/ingame/components/overlays/RoleRevealOverlay.jsx")
@@ -52,13 +52,12 @@ test("N-M-002 모바일 결과판: 8명 판 시민 직업 줄 3개 → 직업 �
 })
 
 // 요약 줄과 아래 안내 글 모두 결정 8번대로 "귀족"으로 통일됨
-test("N-M-003 모바일 방 만들기 직접 지정(정원 10·처음 값 광대 1) → 요약 \"귀족: 9명 (자동 계산)\", 안내 글도 \"귀족 수는 …\"", () => {
+test("N-M-003 모바일 방 만들기 역할 구성(정원 10·처음 값 추천 구성 광2 의2 경2 마2) → 요약 \"귀족: 2명 (자동 계산)\", 안내 글도 \"귀족 수는 …\"", () => {
     view = render(React.createElement(SetupPanel, { isCreating: false, onCreateGame: () => {} }))
-    click(buttonNamed("역할 구성 증가"))
+    // 자동/직접 지정 고르기는 없앰 (사용자 결정 2026-12-05): 처음부터 역할별 인원 줄·요약이 보임
     const text = pageText()
-    assert.ok(text.includes("직접 지정"), "직접 지정으로 안 바뀜")
-    assert.ok(text.includes("귀족: 9명 (자동 계산)"), `요약 글이 다름: ${text}`)
+    assert.ok(text.includes("귀족: 2명 (자동 계산)"), `요약 글이 다름: ${text}`)
     assert.ok(!text.includes("시민:"), "요약 줄이 \"시민\"으로 보임")
-    assert.ok(text.includes("귀족 수는 게임 시작 시점의 실제 참가 인원에서 지정한 역할을 뺀 나머지로 정해집니다."), "안내 글이 다름")
+    assert.ok(text.includes("귀족 수는 정원에서 지정한 역할을 뺀 나머지로 정해집니다."), "안내 글이 다름")
     assert.ok(!text.includes("시민 수는"), "\"시민 수는 …\" 안내 글이 보임")
 })

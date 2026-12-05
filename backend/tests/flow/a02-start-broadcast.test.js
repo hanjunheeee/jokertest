@@ -170,7 +170,8 @@ for (let n = 5; n <= 10; n += 1) {
 
 // A02-B-173~180 같은 직업 2명이 서로 보임 (자리 1·3번 사람을 그 직업으로 미리 정해 둠)
 const PAIR_CASES = [
-    ['A02-B-173', '광대 2', 'JOKER', { n: 5, jokerCount: 2 }],
+    // 2026-12-05부터 자동 요청은 추천 구성(5명 = 광대 1)이 됨 → 광대 2는 직접 구성으로 보냄
+    ['A02-B-173', '광대 2', 'JOKER', { n: 5, jokerCount: 2, roleCounts: {} }],
     ['A02-B-174', '광대 2', 'JOKER', { n: 10, jokerCount: 2 }],
     ['A02-B-175', '의사 2', 'DOCTOR', { n: 6, roleCounts: { DOCTOR: 2 } }],
     ['A02-B-176', '의사 2', 'DOCTOR', { n: 10, roleCounts: { DOCTOR: 2 } }],
@@ -191,29 +192,33 @@ for (const [no, label, role, opts] of PAIR_CASES) {
     });
 }
 
-test('A02-B-181 10명 자동(시민 6) → 시민 6명 모두 allies 칸 없음', async (t) => {
+// 2026-12-05 규칙 바뀜: 자동 요청은 정원의 추천 구성 (10명 = J2D2G2W2, 귀족 2)
+test('A02-B-181 10명 자동 요청 → 추천 구성(시민 2) → 시민 2명 모두 allies 칸 없음', async (t) => {
     const w = makeWorld(t);
     const { started } = await w.openAndStart({ prefix: 'b181', n: 10 });
     const citizens = rolesFromStarted(started).CITIZEN;
-    assert.equal(citizens.length, 6);
+    assert.equal(citizens.length, 2);
     for (const uuid of citizens) assert.equal(Object.hasOwn(started.get(uuid).state.self, 'allies'), false, uuid);
 });
 
-test('A02-B-182 10명 자동 → 의사·경비원·마녀사냥꾼 allies: []', async (t) => {
+test('A02-B-182 10명 자동 요청 → 추천 구성 의사·경비원·마녀사냥꾼 2명씩, allies = 같은 직업 상대 1명', async (t) => {
     const w = makeWorld(t);
     const { started } = await w.openAndStart({ prefix: 'b182', n: 10 });
     const byRole = rolesFromStarted(started);
     for (const role of ['DOCTOR', 'GUARD', 'WITCH_HUNTER']) {
-        assert.equal(byRole[role].length, 1, `${role} 수`);
-        assert.deepEqual(started.get(byRole[role][0]).state.self.allies, [], role);
+        assert.equal(byRole[role].length, 2, `${role} 수`);
+        const [a, b] = byRole[role];
+        assert.deepEqual(started.get(a).state.self.allies, [b], role);
+        assert.deepEqual(started.get(b).state.self.allies, [a], role);
     }
 });
 
-// A02-B-183~188 자동 구성(광대 1)이 실제 판에 맞음
-const AUTO_TABLE = ['J1C4', 'J1D1C4', 'J1D1C5', 'J1D1G1C5', 'J1D1G1C6', 'J1D1G1W1C6'];
+// A02-B-183~188 자동 요청(광대 1)이 실제 판에 맞음
+// 2026-12-05 규칙 바뀜: 자동 요청은 정원별 추천 구성 (전에는 J1C4·J1D1C4·J1D1C5·J1D1G1C5·J1D1G1C6·J1D1G1W1C6)
+const AUTO_TABLE = ['J1D1C3', 'J1D1G1C3', 'J1D1G1W1C3', 'J2D2G1W1C2', 'J2D2G2W1C2', 'J2D2G2W2C2'];
 for (let n = 5; n <= 10; n += 1) {
     const no = `A02-B-${String(183 + n - 5).padStart(3, '0')}`;
-    test(`${no} ${n}명 자동(광대 1) → 받은 직업을 세면 ${AUTO_TABLE[n - 5]}`, async (t) => {
+    test(`${no} ${n}명 자동 요청(광대 1) → 추천 구성, 받은 직업을 세면 ${AUTO_TABLE[n - 5]}`, async (t) => {
         const w = makeWorld(t);
         const { started } = await w.openAndStart({ prefix: `b${183 + n - 5}`, n });
         assert.deepEqual(countRoles(started), parseComposition(AUTO_TABLE[n - 5]));
@@ -251,10 +256,11 @@ test('A02-B-196 8명 J2D2G2W2(시민 0) → 8명 모두 상대 하나씩', async
     checkAllAllies(started);
 });
 
-test('A02-B-197 5명 자동·광대 2 → 시작 됨, 광대 2·시민 3', async (t) => {
+// 2026-12-05 규칙 바뀜: 자동 요청은 광대 수도 추천 구성 것으로 덮음 (전에는 광대 2·시민 3)
+test('A02-B-197 5명 자동 요청·광대 2 → 시작 됨, 추천 구성 광대 1·의사 1·시민 3', async (t) => {
     const w = makeWorld(t);
     const { started } = await w.openAndStart({ prefix: 'b197', n: 5, jokerCount: 2 });
-    assert.deepEqual(countRoles(started), parseComposition('J2C3'));
+    assert.deepEqual(countRoles(started), parseComposition('J1D1C3'));
 });
 
 test('A02-B-198 6명 → 방장 답 gameId = 모두가 받은 game_started.gameId', async (t) => {

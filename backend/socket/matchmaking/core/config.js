@@ -28,8 +28,10 @@ function getMinPlayers() {
     return OFFICIAL_MIN_PLAYERS
 }
 
-// 시작에 필요한 인원: 늘 5명 (시작 판정·시작 가능 표시가 같이 씀, 부르는 쪽이 넘기는 정원은 안 봄)
-function getRequiredPlayers() {
+// 시작에 필요한 인원: 방 정원이 다 차야 함 (2026-12-05 사용자 결정, 7명 방은 7명이어야 시작)
+// 모자라면 방장이 방 설정에서 정원을 줄여야 함, 정원을 모르면 최소 5명
+function getRequiredPlayers(maxPlayers) {
+    if (Number.isInteger(maxPlayers) && maxPlayers > OFFICIAL_MIN_PLAYERS) return maxPlayers
     return OFFICIAL_MIN_PLAYERS
 }
 

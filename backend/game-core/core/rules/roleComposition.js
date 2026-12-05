@@ -1,7 +1,9 @@
 // 역할 구성 정하는 파일 (판 쪼개기 전부터 따로 있던 파일)
 // 방 만들기·방 설정 검사·시작 확인·판 준비(setup)가 사용
 
-// 구성 방식: 자동(인원 따라 정함) / 직접(방장이 역할별 수 지정)
+// 구성 방식은 하나로 합침 (2026-12-05 사용자 결정): 정원별 추천 구성이 미리 들어가고 방장이 거기서 조정
+// 방에는 늘 직접(custom) + 역할별 수로 저장, 자동(auto)으로 온 요청은 추천 구성으로 바꿔 담음
+// 구성 방식 이름: 자동(옛 요청·판 직접 만들기용) / 직접(방장이 역할별 수 지정)
 const ROLE_COMPOSITION_MODES = Object.freeze({ AUTO: 'auto', CUSTOM: 'custom' })
 
 // 직접 지정할 수 있는 역할 (시민은 남는 자리로 채움)
@@ -13,6 +15,23 @@ const RESOLVED_ROLE_KEYS = Object.freeze([...CUSTOM_ROLE_KEYS, 'CITIZEN'])
 // 역할 하나당 최대 2명
 const MAX_SPECIAL_ROLE_COUNT = 2
 
+// 정원별 추천 구성 (2026-12-05 사용자 결정), 귀족(시민)은 남는 자리
+// 5명: 광대1 의사1 / 6명: +경비원1 / 7명: +마녀사냥꾼1 / 8명: 광대2 의사2 / 9명: 경비원2 / 10명: 마녀사냥꾼2
+const RECOMMENDED_ROLE_COUNTS = Object.freeze({
+    5: Object.freeze({ JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 }),
+    6: Object.freeze({ JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 0 }),
+    7: Object.freeze({ JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 }),
+    8: Object.freeze({ JOKER: 2, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 }),
+    9: Object.freeze({ JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 1 }),
+    10: Object.freeze({ JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 }),
+})
+
+// 정원에 맞는 추천 구성 사본 (표에 없는 인원이면 null)
+function getRecommendedRoleCounts(playerCount) {
+    const recommended = RECOMMENDED_ROLE_COUNTS[playerCount]
+    return recommended ? { ...recommended } : null
+}
+
 // 배열 아닌 진짜 객체인지
 function isPlainObject(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -23,7 +42,8 @@ function isNonNegativeInteger(value) {
     return Number.isInteger(value) && value >= 0
 }
 
-// 자동 구성 때 인원별 특수 역할 수
+// 옛 자동 구성(판을 광대 수만으로 직접 만들 때만 씀, 방 만들기·설정 바꾸기는 추천 구성 표를 씀)
+// 인원별 특수 역할 수
 // 6명부터 의사, 8명부터 경비원, 10명부터 마녀사냥꾼
 function getSpecialRoleBudget(playerCount) {
     if (playerCount >= 10) return { DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 }
@@ -131,15 +151,24 @@ function validateCreateRoomRoleComposition(payload, baseSettings) {
     }
     const rawRoleCounts = isPlainObject(payload) ? payload.roleCounts : undefined
 
-    // 자동: 역할별 수를 보내면 거절, 광대 수만 2명 이하인지
+    // 자동으로 온 요청: 역할별 수를 보내면 거절, 정원의 추천 구성을 직접(custom) 모양으로 바꿔 담음
+    // 광대 수도 추천 구성 것으로 맞춤 (부르는 쪽이 이 값으로 settings.jokerCount를 덮음)
     if (mode === ROLE_COMPOSITION_MODES.AUTO) {
         if (rawRoleCounts !== undefined) {
             return { ok: false, message: CREATE_ROOM_MESSAGES.ROLE_COUNTS_NOT_ALLOWED }
         }
-        if (baseSettings.jokerCount > MAX_SPECIAL_ROLE_COUNT) {
-            return { ok: false, message: CREATE_ROOM_MESSAGES.ROLE_COUNT_ABOVE_LIMIT }
+        const recommended = getRecommendedRoleCounts(baseSettings.maxPlayers)
+        if (recommended === null) {
+            return { ok: false, message: CREATE_ROOM_MESSAGES.INVALID_SLOT_COUNT }
         }
-        return { ok: true, value: { roleCompositionMode: ROLE_COMPOSITION_MODES.AUTO } }
+        return {
+            ok: true,
+            value: {
+                roleCompositionMode: ROLE_COMPOSITION_MODES.CUSTOM,
+                roleCounts: recommended,
+                jokerCount: recommended.JOKER,
+            },
+        }
     }
 
     // 직접: 역할별 수 검사 + 광대 수가 따로 받은 광대 설정이랑 같은지
@@ -222,6 +251,8 @@ module.exports = {
     CUSTOM_ROLE_KEYS,
     RESOLVED_ROLE_KEYS,
     MAX_SPECIAL_ROLE_COUNT,
+    RECOMMENDED_ROLE_COUNTS,
+    getRecommendedRoleCounts,
     getSpecialRoleBudget,
     computeRoleComposition,
     resolveRoleCompositionMode,

@@ -107,7 +107,7 @@ test("A01-M-602 준비한 참가자 '준비취소' 누름 → set_ready {isReady
 test("A01-M-603 3명 방 방장은 사전 잠금, 5명 전원 준비면 켜짐 → 누르면 start_game 보냄, 답 기다리는 동안 '시작 중'·꺼짐", async () => {
     await openRoom()
     assert.equal(buttonNamed("게임시작").disabled, true, "3명인데 시작 단추가 켜짐")
-    assert.equal(textOf(document.querySelector('[data-testid="start-locked-reason"]')), "5명부터 시작할 수 있습니다. (지금 3명)")
+    assert.equal(textOf(document.querySelector('[data-testid="start-locked-reason"]')), "정원 5명이 모두 모여야 시작할 수 있습니다. (지금 3명)")
     resetGame(view)
     view = null
     useMatchingStore.getState().clearRoom?.()

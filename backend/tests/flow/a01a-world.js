@@ -165,12 +165,13 @@ function makeWorld(t, { env = null, depsOverrides = {}, randomZero = true } = {}
         emit(by, 'update_room_settings', await updatePayload(by, overrides, options), options.socket);
 
     // 방 열기: 첫 사람이 만들고 나머지 코드 입장, readyAll이면 전원 준비 (준비할 사람 목록을 줘도 됨)
+    // 정원을 안 주면 n명(최소 5) (2026-12-05부터 정원이 다 차야 시작), 덜 찬 방은 maxPlayers를 따로 줌
     async function openRoom({ prefix, n, readyAll = true, readyUuids = null, existing = [], ...overrides }) {
         const fresh = Array.from({ length: n - existing.length }, (_, i) => `${prefix}-${i}`);
         for (const uuid of fresh) connect(uuid);
         const uuids = [...fresh, ...existing];
         const [host, ...guests] = uuids;
-        const created = await create(host, overrides);
+        const created = await create(host, { maxPlayers: Math.max(n, 5), ...overrides });
         assert.equal(created.ok, true, `방 만들기 실패: ${created.message}`);
         for (const uuid of guests) await join(uuid, created.room.roomCode);
         const roster = (await currentRoom(host)).players.map((p) => p.uuid);

@@ -14,7 +14,7 @@ const { gameRooms } = require('../core/state')
 // 시작 가능한지 (인원·전원 준비·입장 중인 사람 없음)
 function computeCanStart(room) {
     const players = [...room.players.values()]
-    // 서버 시작 판정과 같은 인원 기준 (운영 5명, 화면 표시와 실제 시작이 안 어긋나게)
+    // 서버 시작 판정과 같은 인원 기준 (정원이 다 차야 함, 화면 표시와 실제 시작이 안 어긋나게)
     const requiredPlayers = getRequiredPlayers(room.settings?.maxPlayers)
     const jokerCount = room.settings?.jokerCount ?? 0
 
@@ -45,8 +45,8 @@ function buildRoomPayload(room) {
         roomInstanceId: room.instanceId ?? null,
         bootEpoch: BOOT_EPOCH,
         canStart: computeCanStart(room),
-        // 시작 최소 인원, 화면이 시작 단추를 미리 끄는 데 씀 (숫자를 서버 한 곳에서만 고치려고)
-        minPlayers: getRequiredPlayers(),
+        // 시작에 필요한 인원(= 방 정원), 화면이 시작 단추를 미리 끄는 데 씀 (숫자를 서버 한 곳에서만 고치려고)
+        minPlayers: getRequiredPlayers(room.settings?.maxPlayers),
         accessType: room.accessType ?? null,
         settingsVersion: getSettingsVersion(room),
         settings: buildRoomSettingsView(room.settings),

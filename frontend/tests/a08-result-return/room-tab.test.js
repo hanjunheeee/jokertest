@@ -35,7 +35,7 @@ function stepperValue(label) {
   return Number.parseInt(down.nextElementSibling?.textContent ?? "", 10)
 }
 
-test("A08-F-059 판 뒤 로비 → 게임 설정 화면 → 지난 판 설정이 아니라 처음 값(정원 10·광대 2)", async () => {
+test("A08-F-059 판 뒤 로비 → 게임 설정 화면 → 지난 판 설정이 아니라 처음 값(정원 10·정원 10 추천 구성 광대 2)", async () => {
   const sock = K.installFakeSocket()
   const me = "a08a0000-0000-4000-8000-000000000591"
   K.signIn(me, "나")
@@ -52,7 +52,9 @@ test("A08-F-059 판 뒤 로비 → 게임 설정 화면 → 지난 판 설정이
   await K.renderAt("/game-setup", K.h(GameSetupPage), { shell: false })
   await K.flush()
   assert.equal(stepperValue("최대 플레이어 수"), 10)
-  assert.equal(stepperValue("광대(마피아) 플레이어 수"), 1)
+  // 광대 수 칸은 없앰 (사용자 결정 2026-12-05): 광대는 역할 구성의 광대 인원 줄, 처음 값은 정원 10 추천 구성
+  assert.equal(stepperValue("광대 인원"), 2)
+  assert.equal(stepperValue("의사 인원"), 2)
   // 로비 입장 정리를 서버에 알림 (지난 대기방 자리 지움)
   assert.equal(sock.sentOf("enter_lobby").length, 1)
 })

@@ -10,7 +10,8 @@ const { default: GameSetupPage } = await import("../../src/domains/game/setup/pa
 const H = await import("./a01a-helpers.mjs")
 
 const MAX = "최대 플레이어 수"
-const JOKER = "광대(마피아) 플레이어 수"
+// 광대 수 칸은 없앰: 역할 구성의 광대 인원 줄이 대신함 (사용자 결정 2026-12-05)
+const JOKER = "광대 인원"
 
 test.beforeEach(() => {
   H.resetAll()
@@ -38,6 +39,9 @@ test("A01-F-149 정원 7·코드·광대 1 고르고 '게임 만들기' → 받�
   assert.equal(sent.maxPlayers, 7)
   assert.equal(sent.accessType, "code")
   assert.equal(sent.jokerCount, 1)
+  // 늘 직접 지정 + 정원 7 추천 구성 (광대 1 그대로)
+  assert.equal(sent.roleCompositionMode, "custom")
+  assert.deepEqual(sent.roleCounts, { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 })
 })
 
 test("A01-F-150 답 오기 전 → '게임 만들기' 꺼짐", async () => {

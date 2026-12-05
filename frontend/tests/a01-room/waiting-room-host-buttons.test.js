@@ -47,11 +47,11 @@ const startReason = () => screen.queryByTestId("start-locked-reason")
 const startButton = () => screen.getByRole("button", { name: "게임시작" })
 const SAME_ROOM = { roomId: "room-1", roomInstanceId: "inst-1", bootEpoch: "boot-1" }
 
-test("A01-F-159 4명 방 방장 → '게임시작' 꺼짐 + 까닭 글 \"5명부터 시작할 수 있습니다. (지금 4명)\", 눌러도 start_game 안 보냄", async () => {
+test("A01-F-159 4명 방 방장 → '게임시작' 꺼짐 + 까닭 글 \"정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)\", 눌러도 start_game 안 보냄", async () => {
   const { socket } = H.renderMatchingPage({ room: H.roomOf({ n: 4 }) })
   await waitVerified()
   assert.equal(startButton().disabled, true)
-  assert.equal(startReason()?.textContent, "5명부터 시작할 수 있습니다. (지금 4명)")
+  assert.equal(startReason()?.textContent, "정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)")
   assert.equal(startButton().getAttribute("aria-describedby"), startReason().id)
   fireEvent.click(startButton())
   assert.equal(socket.sentOf("start_game").length, 0)
@@ -64,7 +64,7 @@ for (const [no, n] of START_BY_COUNT) {
     H.renderMatchingPage({ room: H.roomOf({ n }) })
     await waitVerified()
     assert.equal(startButton().disabled, true)
-    assert.equal(startReason()?.textContent, `5명부터 시작할 수 있습니다. (지금 ${n}명)`)
+    assert.equal(startReason()?.textContent, `정원 5명이 모두 모여야 시작할 수 있습니다. (지금 ${n}명)`)
   })
 }
 
@@ -106,7 +106,7 @@ test("A01-F-159-12 4명 방 + 준비도 안 됨(둘 다 걸림) → 인원 글�
   H.renderMatchingPage({ room: H.roomOf({ n: 4, ready: ["guest-1"] }) })
   await waitVerified()
   assert.equal(startButton().disabled, true)
-  assert.equal(startReason()?.textContent, "5명부터 시작할 수 있습니다. (지금 4명)")
+  assert.equal(startReason()?.textContent, "정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)")
 })
 
 test("A01-F-159-13 5명 전원 준비인데 canStart 거짓(역할 구성 안 맞음·입장 처리 중 등) → 미리 안 끔, 누르면 서버 거절 글", async () => {
@@ -135,7 +135,7 @@ test("A01-F-159-6 4명(전원 준비) → 준비한 한 명이 들어와 5명(ca
   assert.ok(startReason() === null)
   act(() => socket.serverSays("player_left_room", { ...SAME_ROOM, uuid: "new-1", canStart: false }))
   assert.equal(startButton().disabled, true)
-  assert.equal(startReason()?.textContent, "5명부터 시작할 수 있습니다. (지금 4명)")
+  assert.equal(startReason()?.textContent, "정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)")
 })
 
 test("A01-F-159-7 4명 방 손님 화면 → '게임시작' 단추도 까닭 글도 없음 (방장에게만)", async () => {
@@ -146,11 +146,11 @@ test("A01-F-159-7 4명 방 손님 화면 → '게임시작' 단추도 까닭 글
 })
 
 // 서버가 방 값에 실어 보낸 시작 최소 인원(minPlayers)을 씀, 없거나 이상한 값이면 지금처럼 5명
-test("A01-F-231 방 값 minPlayers 6 + 5명 전원 준비 방장 → '게임시작' 꺼짐 + 까닭 글 \"6명부터 시작할 수 있습니다. (지금 5명)\", 눌러도 start_game 안 보냄", async () => {
+test("A01-F-231 방 값 minPlayers 6 + 5명 전원 준비 방장 → '게임시작' 꺼짐 + 까닭 글 \"정원 6명이 모두 모여야 시작할 수 있습니다. (지금 5명)\", 눌러도 start_game 안 보냄", async () => {
   const { socket } = H.renderMatchingPage({ room: H.roomOf({ n: 5, ready: ALL5, canStart: false, extra: { minPlayers: 6 } }) })
   await waitVerified()
   assert.equal(startButton().disabled, true)
-  assert.equal(startReason()?.textContent, "6명부터 시작할 수 있습니다. (지금 5명)")
+  assert.equal(startReason()?.textContent, "정원 6명이 모두 모여야 시작할 수 있습니다. (지금 5명)")
   assert.equal(startButton().getAttribute("aria-describedby"), startReason().id)
   fireEvent.click(startButton())
   assert.equal(socket.sentOf("start_game").length, 0)
@@ -163,6 +163,21 @@ test("A01-F-232 방 값 minPlayers 4 + 4명 전원 준비(canStart 참) 방장 �
   assert.ok(startReason() === null)
 })
 
+// 정원이 다 차야 시작 (사용자 결정 2026-12-05): 서버가 minPlayers = 정원으로 보냄
+test("A01-F-232-2 정원 8 방(minPlayers 8)에 7명 전원 준비 방장 → 꺼짐 + \"정원 8명이 모두 모여야 시작할 수 있습니다. (지금 7명)\"", async () => {
+  const seven = ["host", "guest-1", "guest-2", "guest-3", "guest-4", "guest-5", "guest-6"]
+  H.renderMatchingPage({ room: H.roomOf({ n: 7, ready: seven, canStart: false, settings: { maxPlayers: 8 }, extra: { minPlayers: 8 } }) })
+  await waitVerified()
+  assert.equal(startButton().disabled, true)
+  assert.equal(startReason()?.textContent, "정원 8명이 모두 모여야 시작할 수 있습니다. (지금 7명)")
+})
+
+test("A01-F-232-3 시작 인원 글 만들기: startShortageMessage(3, 8) → 정원 8명 글, 인원 없이 부르면 5명 기준", async () => {
+  const { startShortageMessage } = await import("../../src/domains/game/matching/constants/gameStartMessages.js")
+  assert.equal(startShortageMessage(3, 8), "정원 8명이 모두 모여야 시작할 수 있습니다. (지금 3명)")
+  assert.equal(startShortageMessage(4), "정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)")
+})
+
 // 칸 없음(옛 서버)·숫자 아님·1 미만·소수 → 5명 기준
 const BAD_MIN_PLAYERS = [
   ["A01-F-233", "칸 없음", {}],
@@ -173,11 +188,11 @@ const BAD_MIN_PLAYERS = [
   ["A01-F-238", "5.5", { minPlayers: 5.5 }],
 ]
 for (const [no, label, extra] of BAD_MIN_PLAYERS) {
-  test(`${no} 방 값 minPlayers ${label} + 4명 전원 준비 방장 → 5명 기준: 꺼짐 + "5명부터 시작할 수 있습니다. (지금 4명)"`, async () => {
+  test(`${no} 방 값 minPlayers ${label} + 4명 전원 준비 방장 → 5명 기준: 꺼짐 + "정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)"`, async () => {
     H.renderMatchingPage({ room: H.roomOf({ n: 4, ready: ["host", "guest-1", "guest-2", "guest-3"], extra }) })
     await waitVerified()
     assert.equal(startButton().disabled, true)
-    assert.equal(startReason()?.textContent, "5명부터 시작할 수 있습니다. (지금 4명)")
+    assert.equal(startReason()?.textContent, "정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)")
   })
 }
 

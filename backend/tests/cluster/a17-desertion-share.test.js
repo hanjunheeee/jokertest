@@ -6,6 +6,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 
 const W = require('./a17-world')
+const { computeRoleComposition } = require('../../game-core/core/rules/roleComposition')
 
 // Node마다 따로 불러 둔 backend 묶음 (n2b = 다시 켠 n2 자리)
 const B = { n1: W.loadBundle(), n2: W.loadBundle() }
@@ -29,7 +30,10 @@ async function setup(t) {
 async function openWith(w, node, uuids) {
     for (const uuid of uuids) if (!node.sock(uuid)) node.connect(uuid)
     const [host] = uuids
-    const created = await node.createRoom(host, { maxPlayers: uuids.length })
+    // 2026-12-05부터 자동 요청은 추천 구성(8명부터 광대 2)이 됨 → 탈주할 셋째 자리가 광대가 안 되게 옛 자동 구성(광대 1)을 직접 구성으로 보냄
+    const { JOKER, DOCTOR, GUARD, WITCH_HUNTER } = computeRoleComposition(uuids.length, 1)
+    const roleCounts = { JOKER, DOCTOR, GUARD, WITCH_HUNTER }
+    const created = await node.createRoom(host, { maxPlayers: uuids.length, roleCompositionMode: 'custom', roleCounts })
     assert.equal(created.ok, true, `방 만들기 실패: ${created.code} ${created.message}`)
     await w.settle()
     for (const uuid of uuids.slice(1)) {

@@ -1,4 +1,4 @@
-// 설정 바꾸기 창 시험(대기방 화면 전체 + 가짜 소켓): 지금 설정으로 열림, 칸 다 있음, 경계 단추, 저장 요청 값, 저장 중 꺼짐, 거절 글, 취소, 직접/자동 저장, 합 넘음
+// 설정 바꾸기 창 시험(대기방 화면 전체 + 가짜 소켓): 지금 설정으로 열림, 칸 다 있음, 경계 단추, 저장 요청 값, 저장 중 꺼짐, 거절 글, 취소, 역할별 인원 저장·정원 바꾸면 추천 구성, 합 넘음
 // 목록 A01a "화면 PC" A01-F-175~196, 방장 화면, 5명 방(정원 줄이기 거절만 7명 방)
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -8,7 +8,8 @@ const { screen, fireEvent, cleanup, waitFor, act } = await import("@testing-libr
 const H = await import("./a01a-helpers.mjs")
 
 const MAX = "최대 플레이어 수"
-const JOKER = "광대(마피아) 플레이어 수"
+// 광대 수 칸은 없앰: 역할 구성의 광대 인원 줄이 대신함 (사용자 결정 2026-12-05)
+const JOKER = "광대 인원"
 const TALK = "낮 토론 시간 조절"
 const VOTE = "낮 투표 시간 조절"
 const TRIAL = "재판 시간 조절"
@@ -33,18 +34,31 @@ const meetingTab = () => fireEvent.click(screen.getByRole("button", { name: "회
 const generalTab = () => fireEvent.click(screen.getByRole("button", { name: "일반" }))
 const saveButton = () => H.buttonNamed("설정 저장")
 
-test("A01-F-175 방 설정 정원 7·광대 1·토론 90 → 창 칸이 그 값", async () => {
-  await openEditor({ room: H.roomOf({ n: 5, settings: { maxPlayers: 7, jokerCount: 1, dayDiscussionTime: 90 } }) })
+test("A01-F-175 방 설정 정원 7·직접 J1D2·토론 90 → 창 칸이 그 값 (추천 구성이 아니라 방에 저장된 수)", async () => {
+  const roleCounts = { JOKER: 1, DOCTOR: 2, GUARD: 0, WITCH_HUNTER: 0 }
+  await openEditor({
+    room: H.roomOf({
+      n: 5,
+      settings: { maxPlayers: 7, jokerCount: 1, roleCompositionMode: "custom", roleCounts, dayDiscussionTime: 90 },
+    }),
+  })
   assert.equal(H.stepperValue(MAX), 7)
   assert.equal(H.stepperValue(JOKER), 1)
+  assert.equal(H.stepperValue("의사 인원"), 2)
+  assert.equal(H.stepperValue("경비원 인원"), 0)
+  assert.equal(H.stepperValue("마녀사냥꾼 인원"), 0)
+  assert.ok(document.body.textContent.includes("귀족: 4명 (자동 계산)"))
   meetingTab()
   assert.equal(H.stepperValue(TALK), 90)
 })
 
-test("A01-F-176 창 → 코드로만 참가·정원·광대·구성·토론·투표·재판·밤 칸 모두 있음", async () => {
+test("A01-F-176 창 → 코드로만 참가·정원·역할별 인원·토론·투표·재판·밤 칸 모두 있음, 광대 수 칸·구성 고르기 칸 없음", async () => {
   await openEditor()
   assert.ok(screen.getByRole("checkbox", { name: "코드로만 참가" }))
-  for (const label of [MAX, JOKER, "역할 구성"]) assert.ok(H.buttonNamed(`${label} 증가`), `${label} 있음`)
+  for (const label of [MAX, JOKER, "의사 인원", "경비원 인원", "마녀사냥꾼 인원"]) {
+    assert.ok(H.buttonNamed(`${label} 증가`), `${label} 있음`)
+  }
+  for (const label of ["광대(마피아) 플레이어 수", "역할 구성"]) assert.equal(H.buttonNamed(`${label} 증가`), null, `${label} 없음`)
   meetingTab()
   for (const label of [TALK, VOTE, TRIAL, NIGHT]) assert.ok(H.buttonNamed(`${label} 증가`), `${label} 있음`)
 })
@@ -130,22 +144,24 @@ test("A01-F-193 정원 바꾸고 취소 → 요청 안 보냄, 다시 열면 옛
   assert.equal(socket.sentOf("update_room_settings").length, 0)
 })
 
-test("A01-F-194 구성 '직접 지정' J1D1 저장 → 요청에 roleCompositionMode 'custom'·roleCounts", async () => {
+test("A01-F-194 역할별 인원 J1D1 저장 → 요청에 roleCompositionMode 'custom'·roleCounts·jokerCount 1", async () => {
   const { socket } = await openEditor({
     room: H.roomOf({ n: 5, settingsVersion: 4, settings: { jokerCount: 1 } }),
     saveAnswer: { ok: true, changed: true, settingsVersion: 5 },
   })
-  H.press("역할 구성 증가")
   H.stepTo("광대 인원", 1)
   H.stepTo("의사 인원", 1)
+  H.stepTo("경비원 인원", 0)
+  H.stepTo("마녀사냥꾼 인원", 0)
   H.press("설정 저장")
   await waitFor(() => assert.equal(socket.sentOf("update_room_settings").length, 1))
   const sent = socket.sentOf("update_room_settings")[0]
   assert.equal(sent.roleCompositionMode, "custom")
   assert.deepEqual(sent.roleCounts, { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 })
+  assert.equal(sent.jokerCount, 1)
 })
 
-test("A01-F-195 직접 → 자동으로 되돌려 저장 → 요청에 roleCounts 없음", async () => {
+test("A01-F-195 저장된 직접 구성 J1D1 + 정원 8로 바꿈 → 정원 8 추천 구성(J2D2G1W1)으로 다시 채워 저장", async () => {
   const { socket } = await openEditor({
     room: H.roomOf({
       n: 5,
@@ -154,18 +170,30 @@ test("A01-F-195 직접 → 자동으로 되돌려 저장 → 요청에 roleCount
     }),
     saveAnswer: { ok: true, changed: true, settingsVersion: 5 },
   })
-  assert.equal(H.stepperText("역할 구성"), "직접 지정")
-  H.press("역할 구성 감소")
+  // 열 땐 방에 저장된 수
+  assert.equal(H.stepperValue(JOKER), 1)
+  assert.equal(H.stepperValue("경비원 인원"), 0)
+  H.stepTo(MAX, 8)
+  assert.equal(H.stepperValue(JOKER), 2)
+  assert.equal(H.stepperValue("의사 인원"), 2)
+  assert.equal(H.stepperValue("경비원 인원"), 1)
+  assert.equal(H.stepperValue("마녀사냥꾼 인원"), 1)
   H.press("설정 저장")
   await waitFor(() => assert.equal(socket.sentOf("update_room_settings").length, 1))
   const sent = socket.sentOf("update_room_settings")[0]
-  assert.equal(sent.roleCompositionMode, "auto")
-  assert.equal(Object.hasOwn(sent, "roleCounts"), false)
+  assert.equal(sent.roleCompositionMode, "custom")
+  assert.deepEqual(sent.roleCounts, { JOKER: 2, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 })
+  assert.equal(sent.jokerCount, 2)
+})
+
+test("A01-F-195-2 옛 'auto' 방(정원 10) 설정 창 → 정원 10 추천 구성 J2D2G2W2·귀족 2명", async () => {
+  await openEditor()
+  for (const label of [JOKER, "의사 인원", "경비원 인원", "마녀사냥꾼 인원"]) assert.equal(H.stepperValue(label), 2, label)
+  assert.ok(document.body.textContent.includes("귀족: 2명 (자동 계산)"))
 })
 
 test("A01-F-196 창에서 정원 7 + J2D2G2W2 → 오류 글, '설정 저장' 꺼짐", async () => {
   await openEditor({ room: H.roomOf({ n: 5, settingsVersion: 4, settings: { maxPlayers: 7 } }) })
-  H.press("역할 구성 증가")
   for (const label of ["광대 인원", "의사 인원", "경비원 인원", "마녀사냥꾼 인원"]) H.stepTo(label, 2)
   generalTab()
   assert.ok(document.body.textContent.includes("지정한 역할 인원의 합이 최대 플레이어 수를 넘습니다."))

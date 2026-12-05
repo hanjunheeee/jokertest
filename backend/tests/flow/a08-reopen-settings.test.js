@@ -39,22 +39,21 @@ ACCESS_CASES.forEach(([accessType, max], i) => {
 });
 
 // ── 광대 수·구성 방식 (8명 판) ──
+// 2026-12-05 규칙 바뀜: 자동 요청은 정원 8 추천 구성(J2D2G1W1)을 직접(custom)으로 저장 → 다시 연 방도 그 값 (전에는 'auto'·roleCounts 없음)
+const RECOMMENDED_8 = { JOKER: 2, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 };
 const COMPOSITION_CASES = [
-    { label: '광대 1·자동', jokerCount: 1, roleCounts: null },
-    { label: '광대 2·자동', jokerCount: 2, roleCounts: null },
+    { label: '광대 1·자동 요청(추천 구성)', jokerCount: 1, roleCounts: null, want: RECOMMENDED_8 },
+    { label: '광대 2·자동 요청(추천 구성)', jokerCount: 2, roleCounts: null, want: RECOMMENDED_8 },
     { label: '광대 1·직접(의사1·경비원1·마녀사냥꾼1)', jokerCount: 1, roleCounts: { DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 } },
     { label: '광대 2·직접(의사2·경비원1·마녀사냥꾼1)', jokerCount: 2, roleCounts: { DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 } },
 ];
 COMPOSITION_CASES.forEach((c, i) => {
     test(`A08-B-${String(27 + i).padStart(3, '0')} 8명 판 ${c.label} → 다시 연 방 jokerCount·roleCompositionMode·roleCounts 같음`, async (t) => {
         const { g, room } = await playAndReopen(t, { prefix: `b${27 + i}`, n: 8, jokerCount: c.jokerCount, roleCounts: c.roleCounts });
-        assert.equal(room.settings.jokerCount, c.jokerCount);
-        assert.equal(room.settings.roleCompositionMode, c.roleCounts ? 'custom' : 'auto');
-        if (c.roleCounts) {
-            assert.deepEqual(room.settings.roleCounts, { JOKER: c.jokerCount, ...c.roleCounts });
-        } else {
-            assert.equal(room.settings.roleCounts, undefined);
-        }
+        const want = c.want ?? { JOKER: c.jokerCount, ...c.roleCounts };
+        assert.equal(room.settings.jokerCount, want.JOKER);
+        assert.equal(room.settings.roleCompositionMode, 'custom');
+        assert.deepEqual(room.settings.roleCounts, want);
         assert.deepEqual(room.settings, g.roomBefore.settings);
     });
 });
