@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자동 스토리 관람</title>
+<!-- 순수 PC 자동 스토리 관람 겉 화면 — 위는 자막·경고 띠, 가운데는 1~10번 칸 무대, 아래는 참가자·제어 띠 -->
+<!-- server.js가 multi.localhost 주소로 보내고 /__director/* API로 실시간 감독 상태와 제어 명령을 주고받음 -->
+<style>
+  :root {
+    --bg: #0e0f12; --bar: #17191f; --line: #2a2d36; --text: #e6e6e9; --dim: #9aa0ad;
+    --accent: #f59e0b; --accent-ink: #1a1203; --ok: #4caf7a; --bad: #ef4444;
+    --top-h: 44px; --bar-h: 68px; --head-h: 24px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.35 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    overflow: hidden;
+  }
+
+  #topBar {
+    position: absolute; left: 0; top: 0; right: 0; height: var(--top-h);
+    display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    background: var(--bar); border-bottom: 1px solid var(--line); z-index: 10;
+    white-space: nowrap; overflow: hidden;
+  }
+  #topBar.error { background: #7f1d1d; border-bottom-color: #b91c1c; color: #fef2f2; }
+  .story-pill {
+    flex: 0 0 auto; padding: 3px 9px; border-radius: 6px;
+    background: #232733; border: 1px solid #353b4d; font-weight: 700; color: #fde68a;
+  }
+  .scene-pill {
+    flex: 0 0 auto; padding: 3px 8px; border-radius: 6px;
+    background: #1f2430; color: #cbd5e1; font-weight: 600;
+  }
+  .top-sep { color: #525866; flex: 0 0 auto; }
+  #subtitleText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  #expectText { flex: 0 1 auto; max-width: 320px; overflow: hidden; text-overflow: ellipsis; color: #93c5fd; font-size: 12px; }
+  #pauseBadge {
+    flex: 0 0 auto; padding: 2px 8px; border-radius: 999px;
+    background: rgba(245, 158, 11, .2); border: 1px solid var(--accent); color: #fde68a; font-size: 12px; font-weight: 700;
+  }
+  #resumeErrorBtn {
+    flex: 0 0 auto; height: 30px; padding: 0 12px; border: 1px solid #fecaca; border-radius: 6px;
+    background: #dc2626; color: #fff; font: 700 12px/1 inherit; cursor: pointer;
+  }
+  #resumeErrorBtn:hover { background: #b91c1c; }
+
+  #stage { position: absolute; left: 0; top: var(--top-h); right: 0; bottom: var(--bar-h); overflow: hidden; }
+  .bare #topBar, .bare #bar { display: none !important; }
+  .bare #stage { top: 0 !important; bottom: 0 !important; }
+  #castWrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #090a0f; }
+  #castImg { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .cell { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+  /* 안 보는 칸은 opacity:0으로 두어 visibility:hidden·display:none 없이 화면·DOM이 살아 있게 함 */
+  .cell.inactive { opacity: 0; pointer-events: none; z-index: 0; }
+  .cell.shown { opacity: 1; pointer-events: auto; z-index: 2; }
+  .grid .cell { opacity: 1; pointer-events: auto; z-index: 2; border: 1px solid var(--line); border-radius: 6px; }
+  .grid .cell.active { border-color: var(--accent); }
+  .grid .cell.acting { box-shadow: 0 0 0 2px rgba(245, 158, 11, .45); }
+
+  .head {
+    display: none; height: var(--head-h); align-items: center; gap: 6px; padding: 0 8px;
+    background: var(--bar); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden;
+  }
+  .grid .head { display: flex; }
+  .head b { color: var(--accent); }
+  .head .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .head .path { color: var(--dim); overflow: hidden; text-overflow: ellipsis; flex: 1; font-size: 11px; }
+  .head button {
+    all: unset; cursor: pointer; padding: 1px 6px; border-radius: 4px;
+    color: var(--text); background: #2a2d36; font-size: 11px;
+  }
+  .head button:hover { background: #3a3e4a; }
+
+  .view { position: absolute; left: 0; right: 0; bottom: 0; top: 0; }
+  .grid .view { top: var(--head-h); }
+  .box { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: 100%; height: 100%; }
+  .box iframe { display: block; border: 0; background: #000; width: 100%; height: 100%; }
+  .pick { display: none; position: absolute; inset: 0; cursor: pointer; }
+  .grid .pick { display: block; }
+  .pick:hover { background: rgba(245, 158, 11, .08); }
+
+  #bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar-h);
+    display: flex; align-items: center; gap: 10px; padding: 0 10px;
+    background: var(--bar); border-top: 1px solid var(--line); z-index: 10;
+  }
+  #slots { display: flex; gap: 6px; overflow-x: auto; min-width: 0; flex: 1; scrollbar-width: thin; }
+  .slot {
+    flex: 0 0 auto; display: grid; grid-template-columns: auto 1fr; column-gap: 7px; row-gap: 2px; align-items: center;
+    min-width: 124px; max-width: 196px; height: 54px; padding: 4px 9px 4px 8px;
+    border: 1px solid var(--line); border-radius: 8px; background: #1f2229; color: var(--text);
+    cursor: pointer; text-align: left; font: inherit;
+  }
+  .slot:hover { border-color: #4a4e5a; }
+  .slot b { grid-row: span 2; font-size: 18px; color: var(--dim); min-width: 16px; text-align: center; }
+  .slot .top-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .slot .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slot .meta { display: flex; align-items: center; gap: 4px; color: var(--dim); font-size: 11px; overflow: hidden; white-space: nowrap; }
+  .slot.active { border-color: var(--accent); background: #2a2414; }
+  .slot.active b { color: var(--accent); }
+  .slot.acting { box-shadow: 0 0 0 1px rgba(245, 158, 11, .75); }
+  .slot.dead, .slot.out { opacity: .65; }
+
+  .acting-badge {
+    flex: 0 0 auto; padding: 1px 5px; border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #ea580c); color: #fff;
+    font-size: 10px; font-weight: 800; letter-spacing: -.2px;
+  }
+  .role-badge {
+    display: inline-block; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 16px;
+  }
+  .role-jester { background: rgba(220, 38, 38, .22); color: #fca5a5; border: 1px solid rgba(220, 38, 38, .55); }
+  .role-doctor { background: rgba(22, 163, 74, .22); color: #86efac; border: 1px solid rgba(22, 163, 74, .55); }
+  .role-guard { background: rgba(37, 99, 235, .22); color: #93c5fd; border: 1px solid rgba(37, 99, 235, .55); }
+  .role-hunter { background: rgba(147, 51, 234, .22); color: #d8b4fe; border: 1px solid rgba(147, 51, 234, .55); }
+  .role-noble { background: rgba(212, 165, 55, .18); color: #fde68a; border: 1px solid rgba(212, 165, 55, .45); }
+  .role-etc { background: #2a2d36; color: #cbd5e1; border: 1px solid #3f4451; }
+  .status-tag { font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 4px; }
+  .status-tag.dead { background: rgba(239, 68, 68, .18); color: #fca5a5; }
+  .status-tag.out { background: rgba(148, 163, 184, .18); color: #cbd5e1; }
+
+  #tools { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  #tools button, #tools select {
+    height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px;
+    background: #1f2229; color: var(--text); font: inherit; cursor: pointer;
+  }
+  #tools button:hover, #tools select:hover { border-color: #4a4e5a; }
+  #tools button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  #tools label { color: var(--dim); display: flex; align-items: center; gap: 4px; font-size: 12px; }
+  #storySel { max-width: 170px; }
+
+  #status { display: flex; align-items: center; gap: 5px; color: var(--dim); font-size: 11px; flex: 0 0 auto; }
+  #status .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
+  #status .dot.ok { background: var(--ok); }
+</style>
+</head>
+<body>
+<div id="topBar" role="status" aria-live="polite">
+  <span id="storyPill" class="story-pill">[01편 · 준비 중]</span>
+  <span id="scenePill" class="scene-pill">장면 0/0</span>
+  <span class="top-sep">|</span>
+  <span id="subtitleText">관람 준비 중…</span>
+  <span id="expectText"></span>
+  <span id="pauseBadge" hidden>일시정지됨</span>
+  <button id="resumeErrorBtn" type="button" hidden>▶ 확인 후 계속 진행</button>
+</div>
+<div id="stage"></div>
+<div id="bar">
+  <div id="slots" role="tablist" aria-label="참가자 칸"></div>
+  <div id="tools">
+    <button id="followBtn" type="button" aria-pressed="true" title="행동 중인 참가자 자동 따라가기 켜기/끄기">🎥 자동 따라가기: 켜짐</button>
+    <button id="pauseBtn" type="button" aria-pressed="false" title="일시정지 / 재생 (Space)">⏸ 일시정지</button>
+    <label>배속 <select id="speedSel" aria-label="배속">
+      <option value="0.5">0.5x</option>
+      <option value="1" selected>1x</option>
+      <option value="2">2x</option>
+    </select></label>
+    <label>스토리 <select id="storySel" aria-label="스토리"></select></label>
+    <button id="gridBtn" type="button" aria-pressed="false" title="전부 작게 보기 (Alt+G)">모두 보기</button>
+    <label>소리 <select id="soundSel" aria-label="소리">
+      <option value="active">보는 칸만</option>
+      <option value="all">모두</option>
+      <option value="none">끔</option>
+    </select></label>
+  </div>
+  <div id="status" title="백엔드 연결 상태">
+    <span id="apiDot" class="dot"></span><span id="apiText">확인 중</span>
+  </div>
+</div>
+<script>
+/*__MULTI_CONFIG__*/
+(() => {
+  'use strict';
+  const CFG = window.__MULTI || { port: Number(location.port) || 80, api: '?', max: 10, cast: false };
+  const QS = new URLSearchParams(location.search);
+  const IS_BARE = QS.get('bare') === '1';
+  const IS_HOST = QS.get('host') === '1' || (!CFG.cast && QS.get('viewer') !== '1');
+  if (IS_BARE) document.body.classList.add('bare');
+  const topBar = document.getElementById('topBar');
+  const storyPill = document.getElementById('storyPill');
+  const scenePill = document.getElementById('scenePill');
+  const subtitleText = document.getElementById('subtitleText');
+  const expectTextEl = document.getElementById('expectText');
+  const pauseBadge = document.getElementById('pauseBadge');
+  const resumeErrorBtn = document.getElementById('resumeErrorBtn');
+  const stage = document.getElementById('stage');
+  const slotsEl = document.getElementById('slots');
+  const followBtn = document.getElementById('followBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const speedSel = document.getElementById('speedSel');
+  const storySel = document.getElementById('storySel');
+  const gridBtn = document.getElementById('gridBtn');
+  const soundSel = document.getElementById('soundSel');
+
+  const slotOrigin = (n) => `http://p${n}.multi.localhost:${CFG.port}`;
+  const ORIGIN_RE = new RegExp(`^http://p(\\d{1,2})\\.multi\\.localhost:${CFG.port}$`);
+
+  let director = {
+    storyId: '01', storyTitle: '준비 중', stories: [], count: 5,
+    sceneNo: 0, totalScenes: 0, subtitle: '관람 준비 중…', expectText: '',
+    actingSlot: 1, cameraSlot: 1, autoFollow: true,
+    paused: false, pauseReason: null, errorText: null, speed: 1,
+    requestedStoryId: null, players: [],
+  };
+  let active = 1;
+  let grid = false;
+  let soundMode = 'active';
+  let lastCamera = 1;
+  let lastActing = 1;
+  let followLockUntil = 0;
+
+  const info = {}; // 칸 번호 → { path, name, loggedIn }
+  const cells = new Map(); // 칸 번호 → { el, box, iframe, nameEl, pathEl }
+
+  const playerOf = (n) => director.players.find((p) => p.slot === n) || null;
+  const nicknameOf = (n) => playerOf(n)?.nickname || info[n]?.name || `참가자 ${n}`;
+
+  const roleLabel = (role) => {
+    const map = { JOKER: '광대', DOCTOR: '의사', GUARD: '경비원', WITCH_HUNTER: '마녀사냥꾼', CITIZEN: '귀족' };
+    return map[role] || role || '';
+  };
+
+  const roleClass = (role) => {
+    const r = roleLabel(role);
+    if (r === '광대') return 'role-jester';
+    if (r === '의사') return 'role-doctor';
+    if (r === '경비원') return 'role-guard';
+    if (r === '마녀사냥꾼') return 'role-hunter';
+    if (r === '귀족' || r === '시민') return 'role-noble';
+    return 'role-etc';
+  };
+
+  const formatStoryHead = (id, title) => {
+    if (!title) return `${id}편`;
+    if (/^\d+편\b/.test(title)) return title;
+    return `${id}편 · ${title}`;
+  };
+
+  const post = (n, msg) => {
+    const c = cells.get(n);
+    try { c?.iframe.contentWindow?.postMessage({ __multi: true, ...msg }, slotOrigin(n)); } catch { /* 아직 안 뜸 */ }
+  };
+
+  async function sendControl(action, value) {
+    if (action === 'setAutoFollow' || action === 'selectSlot' || action === 'setGrid') followLockUntil = Date.now() + 800;
+    try {
+      const res = await fetch('/__director/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, value }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.state) applyDirectorState(data.state, { fromControl: true });
+      }
+    } catch { /* 다음 주기에서 맞출 것 */ }
+  }
+
+  // 칸 하나 만들기 (한 번 만든 칸은 칸 수를 줄이기 전까지 유지해 소켓 끊김 막기)
+  function makeCell(n) {
+    const el = document.createElement('div');
+    el.className = 'cell inactive';
+    el.dataset.slot = String(n);
+
+    const head = document.createElement('div');
+    head.className = 'head';
+    head.innerHTML = `<b>${n}</b><span class="name"></span><span class="path"></span>`;
+    const reload = document.createElement('button');
+    reload.type = 'button';
+    reload.textContent = '새로고침';
+    reload.addEventListener('click', (e) => { e.stopPropagation(); reloadSlot(n); });
+    head.appendChild(reload);
+
+    const view = document.createElement('div');
+    view.className = 'view';
+    const box = document.createElement('div');
+    box.className = 'box';
+    const iframe = document.createElement('iframe');
+    iframe.title = `${n}번 참가자 PC 화면`;
+    iframe.allow = 'autoplay; clipboard-read; clipboard-write; fullscreen';
+    iframe.src = `${slotOrigin(n)}/`;
+    box.appendChild(iframe);
+
+    const pick = document.createElement('div');
+    pick.className = 'pick';
+    pick.title = `${n}번 화면 크게 보기`;
+    pick.addEventListener('click', () => manualSelect(n));
+
+    view.append(box, pick);
+    el.append(head, view);
+    stage.appendChild(el);
+
+    const cell = { el, box, iframe, nameEl: head.querySelector('.name'), pathEl: head.querySelector('.path') };
+    cells.set(n, cell);
+    return cell;
+  }
+
+  // 활성 칸 수 맞추기 — 보는 칸을 먼저 만들고 나머지는 100ms 간격으로 띄워 CPU 몰림 막기
+  function syncCells() {
+    if (!IS_HOST) return;
+    for (const [n, c] of cells) {
+      if (n > director.count) { c.el.remove(); cells.delete(n); }
+    }
+    const want = [];
+    for (let n = 1; n <= director.count; n += 1) if (!cells.has(n)) want.push(n);
+    want.sort((a, b) => (a === active ? -1 : b === active ? 1 : a - b));
+    want.forEach((n, i) => {
+      if (i === 0) makeCell(n);
+      else setTimeout(() => {
+        if (n <= director.count && !cells.has(n)) { makeCell(n); layout(); drawBar(); syncSound(); }
+      }, i * 100);
+    });
+  }
+
+  // 자리 잡기: 단일 보기는 모든 칸을 무대 전체 크기 그대로 두고 opacity로만 전환(모두 보기는 격자 축소)
+  function layout() {
+    if (!IS_HOST) {
+      document.documentElement.dataset.shownSlot = String(active);
+      document.documentElement.dataset.gridMode = String(grid);
+      window.__THEATER = { shownSlot: active, gridMode: grid, actingSlot: director.actingSlot, autoFollow: director.autoFollow };
+      return;
+    }
+    const W = stage.clientWidth;
+    const H = stage.clientHeight;
+    const ns = [...cells.keys()].sort((a, b) => a - b);
+    document.body.classList.toggle('grid', grid);
+
+    if (!grid) {
+      for (const n of ns) {
+        const c = cells.get(n);
+        Object.assign(c.el.style, { left: '0', top: '0', width: '100%', height: '100%' });
+        Object.assign(c.box.style, { left: '0', top: '0', width: '100%', height: '100%', transform: 'none' });
+      }
+    } else {
+      const head = 24;
+      let best = { cols: 1, s: 0 };
+      for (let cols = 1; cols <= ns.length; cols += 1) {
+        const rows = Math.ceil(ns.length / cols);
+        const cw = (W - (cols + 1) * 6) / cols;
+        const ch = (H - (rows + 1) * 6) / rows;
+        const s = Math.min(cw / Math.max(W, 1), (ch - head) / Math.max(H, 1));
+        if (s > best.s) best = { cols, s };
+      }
+      const rows = Math.ceil(ns.length / best.cols);
+      const cw = (W - (best.cols + 1) * 6) / best.cols;
+      const ch = (H - (rows + 1) * 6) / rows;
+      ns.forEach((n, i) => {
+        const c = cells.get(n);
+        const x = 6 + (i % best.cols) * (cw + 6);
+        const y = 6 + Math.floor(i / best.cols) * (ch + 6);
+        Object.assign(c.el.style, { left: `${x}px`, top: `${y}px`, width: `${cw}px`, height: `${ch}px` });
+        const vw = cw;
+        const vh = Math.max(1, ch - head);
+        const s = Math.min(1, vw / Math.max(W, 1), vh / Math.max(H, 1));
+        Object.assign(c.box.style, {
+          width: `${W}px`, height: `${H}px`,
+          left: `${Math.max(0, (vw - W * s) / 2)}px`,
+          top: `${Math.max(0, (vh - H * s) / 2)}px`,
+          transform: s === 1 ? 'none' : `scale(${s})`,
+        });
+      });
+    }
+
+    for (const n of ns) {
+      const c = cells.get(n);
+      const shown = grid || n === active;
+      c.el.classList.toggle('shown', shown);
+      c.el.classList.toggle('inactive', !shown);
+      c.el.classList.toggle('active', n === active);
+      c.el.classList.toggle('acting', n === director.actingSlot);
+    }
+
+    // director.js·actions.js가 지금 뜬 칸과 격자 여부를 보고 직접 클릭/백그라운드 클릭을 고르게 노출
+    document.documentElement.dataset.shownSlot = String(active);
+    document.documentElement.dataset.gridMode = String(grid);
+    window.__THEATER = {
+      shownSlot: active,
+      gridMode: grid,
+      actingSlot: director.actingSlot,
+      autoFollow: director.autoFollow,
+    };
+  }
+
+  function drawTopBar() {
+    const hasErr = Boolean(director.errorText);
+    topBar.classList.toggle('error', hasErr);
+    storyPill.textContent = `[${formatStoryHead(director.storyId, director.storyTitle)}]`;
+    scenePill.textContent = director.totalScenes > 0 ? `장면 ${director.sceneNo}/${director.totalScenes}` : '준비 중';
+
+    if (hasErr) {
+      subtitleText.textContent = `⚠ 문제 감지 (자동 일시정지됨): ${director.errorText}`;
+      expectTextEl.textContent = '';
+      pauseBadge.hidden = true;
+      resumeErrorBtn.hidden = false;
+    } else {
+      const prefix = director.sceneNo > 0 ? `🎬 지금 행동: ${director.actingSlot}번 — ` : '';
+      subtitleText.textContent = `${prefix}${director.subtitle || ''}`;
+      expectTextEl.textContent = director.expectText ? `(기준: ${director.expectText})` : '';
+      pauseBadge.hidden = !director.paused;
+      resumeErrorBtn.hidden = true;
+    }
+  }
+
+  function drawStorySelect() {
+    const list = director.stories.length > 0
+      ? director.stories
+      : [{ id: director.storyId, title: director.storyTitle, playerCount: director.count }];
+    const sig = list.map((s) => `${s.id}:${s.title}:${s.playerCount}`).join('|');
+    if (storySel.dataset.sig !== sig) {
+      storySel.dataset.sig = sig;
+      storySel.textContent = '';
+      for (const s of list) {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = `${formatStoryHead(s.id, s.title)} (${s.playerCount}인)`;
+        storySel.appendChild(opt);
+      }
+    }
+    const cur = director.requestedStoryId || director.storyId;
+    if ([...storySel.options].some((o) => o.value === cur)) storySel.value = cur;
+  }
+
+  function drawBar() {
+    if (slotsEl.children.length !== director.count) {
+      slotsEl.textContent = '';
+      for (let n = 1; n <= director.count; n += 1) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'slot';
+        b.dataset.slot = String(n);
+        b.setAttribute('role', 'tab');
+        b.title = `${n}번 참가자 화면으로 고정 보기 (Alt+${n === 10 ? '0' : n})`;
+
+        const num = document.createElement('b');
+        num.textContent = String(n);
+
+        const topRow = document.createElement('span');
+        topRow.className = 'top-row';
+        const nm = document.createElement('span');
+        nm.className = 'name';
+        const act = document.createElement('span');
+        act.className = 'acting-badge';
+        act.textContent = '🔥행동중';
+        act.hidden = true;
+        topRow.append(nm, act);
+
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+
+        b.append(num, topRow, meta);
+        b.addEventListener('click', () => manualSelect(n));
+        slotsEl.appendChild(b);
+      }
+    }
+
+    [...slotsEl.children].forEach((b, i) => {
+      const n = i + 1;
+      const p = playerOf(n);
+      const isActing = n === director.actingSlot;
+      b.setAttribute('aria-selected', String(n === active && !grid));
+      b.classList.toggle('active', n === active);
+      b.classList.toggle('acting', isActing);
+      b.classList.toggle('dead', p?.status === 'dead');
+      b.classList.toggle('out', p?.status === 'out');
+
+      b.querySelector('.name').textContent = nicknameOf(n);
+      b.querySelector('.acting-badge').hidden = !isActing;
+
+      const meta = b.querySelector('.meta');
+      meta.textContent = '';
+      if (p?.role) {
+        const rb = document.createElement('span');
+        rb.className = `role-badge ${roleClass(p.role)}`;
+        rb.textContent = roleLabel(p.role);
+        meta.appendChild(rb);
+      }
+      if (p?.status === 'dead' || p?.status === 'out') {
+        const st = document.createElement('span');
+        st.className = `status-tag ${p.status}`;
+        st.textContent = p.status === 'dead' ? '사망' : '이탈';
+        meta.appendChild(st);
+      } else if (!p?.role) {
+        const pathSpan = document.createElement('span');
+        pathSpan.textContent = info[n]?.path || '대기 중';
+        meta.appendChild(pathSpan);
+      }
+    });
+
+    for (const [n, c] of cells) {
+      const p = playerOf(n);
+      c.nameEl.textContent = `${nicknameOf(n)}${p?.role ? ` (${roleLabel(p.role)})` : ''}`;
+      c.pathEl.textContent = n === director.actingSlot ? '🔥행동중' : (info[n]?.path || '');
+    }
+
+    followBtn.setAttribute('aria-pressed', String(director.autoFollow));
+    followBtn.textContent = director.autoFollow ? '🎥 자동 따라가기: 켜짐' : '🎥 자동 따라가기: 꺼짐';
+
+    pauseBtn.setAttribute('aria-pressed', String(director.paused));
+    pauseBtn.textContent = director.paused ? '▶ 재생' : '⏸ 일시정지';
+
+    speedSel.value = String(director.speed);
+    gridBtn.setAttribute('aria-pressed', String(grid));
+    soundSel.value = soundMode;
+    drawStorySelect();
+  }
+
+  function syncSound() {
+    for (const n of cells.keys()) {
+      post(n, { type: 'mute', muted: soundMode === 'none' || (soundMode === 'active' && n !== active) });
+    }
+  }
+
+  function select(n, { focusFrame = true } = {}) {
+    if (n < 1 || n > director.count) return;
+    active = n;
+    layout();
+    drawBar();
+    syncSound();
+    if (focusFrame && !grid) {
+      const c = cells.get(n);
+      if (c) { c.iframe.focus(); post(n, { type: 'focus' }); }
+    }
+  }
+
+  // 사용자가 칸을 직접 누르면 즉시 그 칸을 띄우고 자동 따라가기를 꺼서 수동 고정 상태로 바꿈
+  function manualSelect(n) {
+    if (n < 1 || n > director.count) return;
+    grid = false;
+    director.gridMode = false;
+    director.autoFollow = false;
+    director.cameraSlot = n;
+    select(n);
+    sendControl('selectSlot', n);
+  }
+
+  function setGrid(on) {
+    grid = Boolean(on);
+    director.gridMode = grid;
+    layout();
+    drawBar();
+    sendControl('setGrid', grid);
+  }
+
+  function reloadSlot(n) {
+    const c = cells.get(n);
+    if (!c) return;
+    c.iframe.src = slotOrigin(n) + (info[n]?.path || '/');
+  }
+
+  // 서버 감독 상태 반영 — 제어 요청 직후 짧은 시간 동안은 낡은 SSE/폴링의 로컬 선택값 덮어쓰기 막기
+  function applyDirectorState(next, { fromControl = false } = {}) {
+    if (!next || typeof next !== 'object') return;
+    const prevCount = director.count;
+    const keepLocal = !fromControl && Date.now() < followLockUntil;
+    const savedFollow = director.autoFollow;
+    const savedCamera = director.cameraSlot;
+    const savedGrid = grid;
+
+    director = next;
+    if (keepLocal) {
+      director.autoFollow = savedFollow;
+      director.cameraSlot = savedCamera;
+      director.gridMode = savedGrid;
+    }
+    if (active > director.count) active = 1;
+    if (typeof director.gridMode === 'boolean') grid = director.gridMode;
+
+    if (prevCount !== director.count || cells.size < director.count) syncCells();
+
+    if (director.autoFollow) {
+      let target = active;
+      if (director.cameraSlot !== lastCamera) target = director.cameraSlot;
+      else if (director.actingSlot !== lastActing) target = director.actingSlot;
+      else target = director.cameraSlot || director.actingSlot || active;
+      if (target >= 1 && target <= director.count && target !== active) {
+        active = target;
+      }
+    } else if (director.cameraSlot >= 1 && director.cameraSlot <= director.count && director.cameraSlot !== active) {
+      active = director.cameraSlot;
+    }
+    lastCamera = director.cameraSlot;
+    lastActing = director.actingSlot;
+
+    layout();
+    drawTopBar();
+    drawBar();
+    syncSound();
+  }
+
+  function onKey(key) {
+    if (key === 'grid') { setGrid(!grid); return; }
+    if (key === 'space') { sendControl('togglePause'); return; }
+    const n = key === '0' ? 10 : Number(key);
+    if (n >= 1 && n <= director.count) manualSelect(n);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey) return;
+    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
+    if (e.code === 'Space' && !e.altKey) { e.preventDefault(); sendControl('togglePause'); return; }
+    const d = /^Digit([0-9])$/.exec(e.code);
+    if (d) { e.preventDefault(); onKey(d[1]); return; }
+    if (e.code === 'KeyG') { e.preventDefault(); onKey('grid'); return; }
+    if (e.code === 'Escape' && grid) setGrid(false);
+  });
+
+  window.addEventListener('message', (e) => {
+    const m = ORIGIN_RE.exec(e.origin);
+    if (!m || !e.data || e.data.__multi !== true) return;
+    const n = Number(m[1]);
+    if (e.data.type === 'key') onKey(String(e.data.key));
+    else if (e.data.type === 'hello') syncSound();
+    else if (e.data.type === 'info') {
+      const before = JSON.stringify(info[n] || null);
+      info[n] = { path: e.data.path, name: e.data.name, loggedIn: e.data.loggedIn };
+      if (before !== JSON.stringify(info[n])) drawBar();
+    }
+  });
+
+  followBtn.addEventListener('click', () => {
+    const nextFollow = !director.autoFollow;
+    director.autoFollow = nextFollow;
+    if (nextFollow) {
+      grid = false;
+      const target = director.actingSlot >= 1 && director.actingSlot <= director.count ? director.actingSlot : 1;
+      select(target, { focusFrame: false });
+    } else {
+      drawBar();
+    }
+    sendControl('setAutoFollow', nextFollow);
+  });
+
+  pauseBtn.addEventListener('click', () => sendControl('togglePause'));
+  resumeErrorBtn.addEventListener('click', () => sendControl('resumeFromError'));
+  speedSel.addEventListener('change', () => sendControl('setSpeed', Number(speedSel.value)));
+  storySel.addEventListener('change', () => sendControl('selectStory', storySel.value));
+  gridBtn.addEventListener('click', () => setGrid(!grid));
+  soundSel.addEventListener('change', () => { soundMode = soundSel.value; syncSound(); });
+  new ResizeObserver(() => layout()).observe(stage);
+
+  async function pollHealth() {
+    const dot = document.getElementById('apiDot');
+    const text = document.getElementById('apiText');
+    try {
+      const h = await (await fetch('/__api/health', { cache: 'no-store' })).json();
+      dot.classList.toggle('ok', h.apiAlive);
+      text.textContent = h.apiAlive ? '연결됨' : '백엔드 대기';
+    } catch {
+      dot.classList.remove('ok');
+      text.textContent = '서버 끊김';
+    }
+  }
+
+  async function syncDirectorFallback() {
+    try {
+      const res = await fetch('/__director/state', { cache: 'no-store' });
+      if (res.ok) applyDirectorState(await res.json());
+    } catch { /* 재시도 대기 */ }
+  }
+
+  function connectEvents() {
+    const es = new EventSource('/__director/events');
+    es.onmessage = (ev) => {
+      try { applyDirectorState(JSON.parse(ev.data)); } catch { /* 무시 */ }
+    };
+    es.onerror = () => { /* 브라우저는 자동 재연결, 폴백 주기도 함께 돎 */ };
+  }
+
+  function connectFrames() {
+    if (IS_HOST) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'castWrap';
+    const img = document.createElement('img');
+    img.id = 'castImg';
+    img.alt = '실시간 게임 관람 화면';
+    wrap.appendChild(img);
+    stage.appendChild(wrap);
+    const fs = new EventSource('/__director/frames');
+    fs.onmessage = (ev) => {
+      if (ev.data) img.src = `data:image/jpeg;base64,${ev.data}`;
+    };
+  }
+
+  (async () => {
+    await syncDirectorFallback();
+    if (director.autoFollow) {
+      const initial = director.cameraSlot || director.actingSlot || 1;
+      if (initial >= 1 && initial <= director.count) active = initial;
+    }
+    syncCells();
+    connectFrames();
+    layout();
+    drawTopBar();
+    drawBar();
+    connectEvents();
+    setInterval(syncDirectorFallback, 1000);
+    pollHealth();
+    setInterval(pollHealth, 5000);
+  })();
+})();
+</script>
+</body>
+</html>
