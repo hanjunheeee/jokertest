@@ -54,3 +54,50 @@ node tools/시험도구/관람/start.js --selfcheck
 | `actions.js` | `ctx.act.*` 실제 PC 화면 클릭·입력·방/게임/투표/재판/밤/결과 동작 모음 |
 | `episodes/ep01.js` ~ `ep06.js` | 1~6편 대본 구현 |
 | `check-shell.js` | 가짜 백엔드·더미 HTML로 겉 화면·파서·백그라운드 클릭을 검증하는 자체 점검 스크립트 |
+
+## 4. 시나리오 24개 관람 벽 (`scenario.js`)
+
+6편 스토리와 따로, 시나리오 시험 24개(`e2e/tests/scenario/s05~s10.spec.js`, 목록·의도는 `docs/시나리오_시험_2026-12-05.md`)를 **그대로 돌리면서** 사람마다의 화면을 한 창에 모아 보여 줌.
+
+- 시험 코드를 베끼지 않음 — Playwright 시험이 도는 동안 사람마다의 브라우저 화면을 실시간으로 받아 "관람 벽" 한 창에 그림.
+- PC(1280×800)와 모바일(375×812 세로) 둘 다 볼 수 있음.
+- 시험이 사진을 찍는 곳(= 꼭 봐야 하는 순간)마다 자막이 뜨고, 그 사람 칸이 크게 보이며 잠깐 멈춤.
+- 보기만 함: 시험 동작·기대값은 그대로임. 통과·실패는 시나리오 시험 그대로 나옴(의도와 다르면 실패로 남음).
+
+```bash
+# 시나리오 번호와 제목 보기
+node tools/시험도구/관람/scenario.js --list
+
+# 시나리오 하나 보기 (PC)
+node tools/시험도구/관람/scenario.js --id S05-1
+
+# 같은 시나리오를 모바일로 보기
+node tools/시험도구/관람/scenario.js --id S05-1 --plat mobile
+
+# 7명 판 4개를 PC·모바일 둘 다 보기
+node tools/시험도구/관람/scenario.js --players 7 --plat both
+
+# 24개 전부 보기 (PC, 오래 걸림)
+node tools/시험도구/관람/scenario.js
+```
+
+| 옵션 | 뜻 | 기본값 |
+|---|---|---|
+| `--id <S05-1[,S06-2]>` | 볼 시나리오 번호 (쉼표로 여러 개) | 전부 |
+| `--players <5~10>` | 그 인원 판 4개만 | — |
+| `--plat <pc\|mobile\|both>` | 볼 화면 | `pc` |
+| `--pause <밀리초>` | 중요한 순간마다 멈춰 보여 주는 시간 (0이면 안 멈춤) | `1200` |
+| `--port <번호>` | 관람 벽 포트 | `5396` |
+| `--no-window` | 창을 안 띄우고 주소(`http://localhost:5396/`)만 알려 줌 — 다른 브라우저로 볼 때, 끝나면 같이 끝남 | 꺼짐 |
+| `--list` | 번호와 제목만 보여 줌 | — |
+
+- **화면 조작**: 오른쪽(모바일은 아래) 작은 칸을 누르면 그 사람 화면이 크게 보임. `자막 따라 큰 화면 바꾸기`를 끄면 고른 칸에 머무름.
+- **준비물**: Docker Desktop, 그리고 `e2e`·`backend`·`frontend`·`frontend-mobile` 네 폴더의 `npm ci`. 서버 넷(4100·5273·5274·5275)은 Playwright가 알아서 켜고 끔(처음에는 화면 빌드로 몇 분).
+- **한 번에 하나씩** 돎(작업자 1, 다시 시도 없음). 증거 사진 폴더(`e2e/reports/scenario-shots`)와 시험 보고서는 안 건드림 — 관람 중 사진은 `tools/시험도구/.run/scenario-watch/shots`에 따로 남음.
+- **연결 방식**: `scenario.js`가 `SCENARIO_WATCH_HOOK` 환경값으로 `scenario-hook.js`를 알려 주면 `e2e/tests/scenario/_kit.js`가 사람 등장·직업 확정·사진 찍는 순간에만 그것을 부름. 환경값이 없으면(평소 시험) 아무 일도 안 함.
+
+| 파일 | 역할 |
+|---|---|
+| `scenario.js` | 인자 읽기 · 시험 DB 확인 · 관람 벽 서버 · Playwright 실행 · 창 띄우기와 정리 |
+| `scenario-wall.html` | 관람 벽 화면 (머리글·자막·큰 화면·사람 칸·시험 기록) |
+| `scenario-hook.js` | 시험 쪽에서 사람 화면(스크린캐스트)·자막·직업을 관람 벽으로 보냄 |

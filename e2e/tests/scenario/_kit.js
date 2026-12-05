@@ -17,6 +17,12 @@ const A = require('../mobile/_a05a-kit');
 const M = require('../ingame/_a04-multi');
 const T = require('../mobile/_talk');
 
+// 관람 벽(tools/시험도구/관람/scenario.js)으로 볼 때만 켜지는 갈고리: SCENARIO_WATCH_HOOK=<모듈 경로>가 없으면 아무 일도 안 함
+// 사람 화면을 벽으로 보내고 사진 찍는 순간 자막을 띄울 뿐, 시험 동작·기대값은 안 바꿈
+const watch = process.env.SCENARIO_WATCH_HOOK ? require(process.env.SCENARIO_WATCH_HOOK) : null;
+/** 지금 도는 시험 제목 (관람 벽 머리글용, 시험 밖이면 빈 글) */
+const testTitle = () => { try { return require('@playwright/test').test.info().title; } catch { return ''; } };
+
 // 사진 자리: 먼저 e2e/reports/scenario-shots/<pc|mobile>/<시나리오>/ (git 안 올라감), 실행 끝에 /mnt/project-files로 베낌
 const SHOT_ROOT = process.env.SCENARIO_SHOT_DIR || path.join(__dirname, '..', '..', 'reports', 'scenario-shots');
 
@@ -49,6 +55,7 @@ function camera(plat, id) {
     const dir = path.join(SHOT_ROOT, plat, id);
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
+    if (watch) watch.begin({ plat, id, title: testTitle() });
     let n = 0;
     const shot = async (page, label) => {
         n += 1;
@@ -56,6 +63,7 @@ function camera(plat, id) {
         await page.screenshot({ path: path.join(dir, name), fullPage: false, animations: 'disabled', scale: 'css', timeout: 15_000 }).catch((e) => {
             console.warn(`[scenario] 사진 실패 ${id}/${name}: ${e.message.split('\n')[0]}`);
         });
+        if (watch) await watch.caption(page, label);
         return name;
     };
     shot.dir = dir;
@@ -71,6 +79,7 @@ async function openPlayers(browser, n, plat, opened) {
         const p = await openPerson(browser, { mobile: isMobilePlat(plat), onContext: (c) => opened.push(c) });
         p.plat = plat;
         if (!isMobilePlat(plat)) await M.pinTimebar(p.page);
+        if (watch) await watch.join(p, i, plat);
         out.push(p);
     }
     return out;
@@ -174,6 +183,7 @@ async function startGame({ host, players, roles }) {
     const game = await e2e.gameOf(U(host));
     const t = new Table({ room, bots: [], humans: players });
     t.gameId = game.gameId;
+    if (watch && roles) watch.roles(players, roles);
     if (roles) {
         const s = await t.state();
         for (const [uuid, role] of Object.entries(roles)) {

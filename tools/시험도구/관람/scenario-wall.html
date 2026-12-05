@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시나리오 관람 벽</title>
+<!-- 시나리오 관람 벽 화면 파일 — scenario.js가 내보냄, 시험 중인 사람마다의 화면을 한 창에 모아 보여 줌 -->
+<style>
+  :root { color-scheme: dark; --bg: #101216; --panel: #191c22; --line: #2b303a; --text: #e8eaee; --dim: #9aa3b2; --mark: #f5b83d; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.45 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; display: grid; grid-template-rows: auto auto 1fr auto; }
+  header { display: flex; gap: 12px; align-items: baseline; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  #runId { font-weight: 700; color: var(--mark); white-space: nowrap; }
+  #runTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  #status { color: var(--dim); white-space: nowrap; }
+  #captionBar { display: flex; gap: 12px; align-items: center; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 40px; }
+  #caption { flex: 1; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #caption b { color: var(--mark); }
+  label { color: var(--dim); display: flex; gap: 6px; align-items: center; white-space: nowrap; cursor: pointer; }
+  main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; padding: 10px 16px; }
+  main.mobile { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); }
+  #big { min-height: 0; background: #000; border: 1px solid var(--line); border-radius: 8px; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+  #bigName { padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  #bigImgWrap { min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #bigImg { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  #tiles { min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
+  main.mobile #tiles { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .tile { padding: 0; border: 2px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; text-align: left; overflow: hidden; cursor: pointer; }
+  .tile:focus-visible { outline: 2px solid #7fb4ff; outline-offset: 1px; }
+  .tile.on { border-color: var(--mark); }
+  .tile img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: #000; }
+  main.mobile .tile img { aspect-ratio: 375 / 812; }
+  .name { display: flex; gap: 6px; align-items: center; padding: 4px 6px; font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .no { font-weight: 700; }
+  .nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
+  .role { margin-left: auto; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; }
+  .role[data-role="JOKER"] { border-color: #c2413b; color: #ff8d86; }
+  .role[data-role="DOCTOR"] { border-color: #2f8f5b; color: #7fdcaa; }
+  .role[data-role="GUARD"] { border-color: #3a6fc4; color: #8fb8ff; }
+  .role[data-role="WITCH_HUNTER"] { border-color: #8a5cc7; color: #c9a7ff; }
+  footer { border-top: 1px solid var(--line); padding: 6px 16px; max-height: 20vh; overflow: auto; color: var(--dim); font: 12px/1.5 Consolas, "Malgun Gothic", monospace; white-space: pre-wrap; }
+  .empty { color: var(--dim); padding: 24px; text-align: center; }
+  header, #captionBar, main, footer { min-width: 0; }
+  body { grid-template-columns: minmax(0, 1fr); }
+  /* 좁은 창: 큰 화면 아래에 사람 칸을 옆으로 미는 한 줄로 */
+  @media (max-width: 760px) {
+    main, main.mobile { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+    #tiles, main.mobile #tiles { display: flex; overflow-x: auto; overflow-y: hidden; }
+    .tile { flex: 0 0 120px; }
+    main.mobile .tile { flex-basis: 64px; }
+    main.mobile .tile .nick, main.mobile .tile .role { display: none; }
+    #captionBar label { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span id="runId">시나리오 관람 벽</span>
+  <span id="runTitle">시험이 시작되기를 기다리는 중</span>
+  <span id="status" role="status">연결 중</span>
+</header>
+<div id="captionBar">
+  <div id="caption" aria-live="polite">서버와 화면을 켜는 동안에는 칸이 비어 있음 (처음에는 빌드 때문에 몇 분 걸림)</div>
+  <label><input type="checkbox" id="follow" checked> 자막 따라 큰 화면 바꾸기</label>
+</div>
+<main id="main">
+  <section id="big" aria-label="크게 보는 화면">
+    <div id="bigName" class="name"><span class="nick">칸을 누르면 크게 보임</span></div>
+    <div id="bigImgWrap"><img id="bigImg" alt=""></div>
+  </section>
+  <section id="tiles" aria-label="사람마다의 화면"><p class="empty">아직 등장한 사람이 없음</p></section>
+</main>
+<footer id="log" aria-label="시험 기록"></footer>
+<script>
+  const ROLE = { JOKER: '광대', DOCTOR: '의사', GUARD: '경비원', WITCH_HUNTER: '마녀사냥꾼', CITIZEN: '귀족' };
+  const $ = (id) => document.getElementById(id);
+  const tiles = new Map();
+  let focus = null;
+
+  function reset(run) {
+    tiles.clear();
+    focus = null;
+    $('tiles').innerHTML = '<p class="empty">아직 등장한 사람이 없음</p>';
+    $('bigImg').removeAttribute('src');
+    $('bigName').innerHTML = '<span class="nick">칸을 누르면 크게 보임</span>';
+    $('runId').textContent = run?.id ? `${run.id} · ${run.plat === 'mobile' ? '모바일' : 'PC'}` : '시나리오 관람 벽';
+    $('runTitle').textContent = run?.title || '시험이 시작되기를 기다리는 중';
+    $('main').classList.toggle('mobile', run?.plat === 'mobile');
+    if (run?.id) $('caption').textContent = '사람들이 들어오는 중';
+  }
+
+  function nameHtml(t) {
+    const role = t.role ? `<span class="role" data-role="${t.role}">${ROLE[t.role] ?? t.role}</span>` : '';
+    return `<span class="no">${t.slot}번</span><span class="nick"></span>${role}`;
+  }
+
+  function paintName(t) {
+    const el = t.el.querySelector('.name');
+    el.innerHTML = nameHtml(t);
+    el.querySelector('.nick').textContent = t.nickname ?? '';
+    if (focus === t.slot) { $('bigName').innerHTML = el.innerHTML; }
+  }
+
+  function tileOf(slot) {
+    let t = tiles.get(slot);
+    if (t) return t;
+    if (tiles.size === 0) $('tiles').innerHTML = '';
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'tile';
+    el.innerHTML = '<img alt=""><div class="name"></div>';
+    el.addEventListener('click', () => { $('follow').checked = false; show(slot); });
+    t = { slot, el, nickname: '', role: null, frame: null };
+    tiles.set(slot, t);
+    const next = [...tiles.keys()].sort((a, b) => a - b).find((k) => k > slot);
+    $('tiles').insertBefore(el, next ? tiles.get(next).el : null);
+    paintName(t);
+    if (focus === null) show(slot);
+    return t;
+  }
+
+  function show(slot) {
+    focus = slot;
+    for (const t of tiles.values()) t.el.classList.toggle('on', t.slot === slot);
+    const t = tiles.get(slot);
+    if (!t) return;
+    $('bigName').innerHTML = t.el.querySelector('.name').innerHTML;
+    if (t.frame) $('bigImg').src = t.frame;
+    $('bigImg').alt = `${slot}번 화면`;
+  }
+
+  function onEvent(e) {
+    if (e.type === 'begin') reset(e);
+    else if (e.type === 'join') { const t = tileOf(e.slot); t.nickname = e.nickname; paintName(t); }
+    else if (e.type === 'roles') { for (const [slot, role] of Object.entries(e.bySlot ?? {})) { const t = tileOf(Number(slot)); t.role = role; paintName(t); } }
+    else if (e.type === 'frame') {
+      const t = tileOf(e.slot);
+      t.frame = `data:image/jpeg;base64,${e.data}`;
+      t.el.querySelector('img').src = t.frame;
+      t.el.querySelector('img').alt = `${e.slot}번 화면`;
+      if (focus === e.slot) $('bigImg').src = t.frame;
+    } else if (e.type === 'caption') {
+      const c = $('caption');
+      c.textContent = '';
+      if (e.slot) { const b = document.createElement('b'); b.textContent = `${e.slot}번 화면`; c.append(b, ' — '); }
+      c.append(String(e.label ?? '').replace(/_/g, ' '));
+      if (e.slot && $('follow').checked) show(e.slot);
+    } else if (e.type === 'log') {
+      const log = $('log');
+      log.textContent += `${e.line}\n`;
+      log.scrollTop = log.scrollHeight;
+    } else if (e.type === 'done') {
+      $('status').textContent = e.code === 0 ? '끝남 — 모두 통과' : `끝남 — 실패 있음 (코드 ${e.code})`;
+    }
+  }
+
+  const source = new EventSource('/events');
+  source.onopen = () => { $('status').textContent = '연결됨'; };
+  source.onerror = () => { $('status').textContent = '연결 끊김'; };
+  source.onmessage = (m) => { try { onEvent(JSON.parse(m.data)); } catch { /* 깨진 줄은 건너뜀 */ } };
+</script>
+</body>
+</html>
