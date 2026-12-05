@@ -41,7 +41,8 @@ async function hostGame({ host, guests = [], botList = [], roles = null, setting
     // 5명 밑 판은 서버가 시작 거절 → 방 만들기 전에 바로 알림
     const total = 1 + guests.length + botList.length;
     if (total < 5) throw new Error(`판은 5명 이상이어야 함 (방장 1 + 손님 ${guests.length} + 봇 ${botList.length} = ${total}명) — botList를 늘리기`);
-    const room = await createRoomUi(host, { jokers: 1, ...settings });
+    // 정원이 다 차야 시작 (2026-12-05) → 정원을 안 주면 판 인원으로 맞춤
+    const room = await createRoomUi(host, { maxPlayers: total, jokers: 1, ...settings });
     for (const g of guests) await ui.joinRoomByCodeUi(g.page, room.roomCode);
     for (const g of guests) await ui.readyUi(g.page);
     for (const g of guests) await expect(g.page.getByRole('button', { name: '준비취소' })).toBeVisible();
@@ -65,7 +66,8 @@ async function botUpdateSettings(bot, changes = {}) {
     const payload = {
         roomId: live.roomId, requestId: crypto.randomUUID(), expectedSettingsVersion: live.settingsVersion,
         accessType: changes.accessType ?? 'open', maxPlayers: s.maxPlayers, jokerCount: s.jokerCount,
-        roleCompositionMode: s.roleCompositionMode ?? 'auto', dayDiscussionTime: s.dayDiscussionTime, dayVoteTime: s.dayVoteTime,
+        // 2026-12-05: 구성 방식은 하나(추천 구성에서 조정) → 늘 custom + roleCounts (서버는 auto를 받아도 추천 구성으로 바꿔 저장)
+        roleCompositionMode: s.roleCompositionMode ?? 'custom', dayDiscussionTime: s.dayDiscussionTime, dayVoteTime: s.dayVoteTime,
         nightActionTime: s.nightActionTime, ...(s.tribunalTime ? { tribunalTime: s.tribunalTime } : {}),
         ...(s.roleCounts ? { roleCounts: s.roleCounts } : {}), ...changes,
     };

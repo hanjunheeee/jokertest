@@ -25,7 +25,8 @@ const TEXT = Object.freeze({
     noResult: '게임 결과를 확인할 수 없습니다',
     minPlayers: '게임을 시작하기 위한 인원 조건을 아직 충족하지 못했습니다.',
     // 4명 이하 방장 화면의 시작 잠김 까닭 글 (화면 gameStartMessages.js startShortageMessage)
-    startLocked: /^5명부터 시작할 수 있습니다\. \(지금 [0-4]명\)$/,
+    // 정원이 다 차야 시작 (2026-12-05) → "정원 N명이 모두 모여야 시작할 수 있습니다. (지금 M명)"
+    startLocked: /^정원 \d+명이 모두 모여야 시작할 수 있습니다\. \(지금 \d+명\)$/,
     returnOffline: "연결이 끊겨 대기방으로 가지 못했습니다. 연결을 확인한 뒤 '대기방으로'를 다시 눌러 주세요.",
     exitOffline: "연결이 끊겨 로비로 가지 못했습니다. 연결을 확인한 뒤 '로비로'를 다시 눌러 주세요.",
     resultClosed: '결과 화면 시간이 지나 대기방으로 돌아갈 수 없습니다.',
@@ -347,7 +348,7 @@ async function openPhoneRoom(person, { oneJoker = false } = {}) {
     await page.goto('/game-setup');
     if (oneJoker) {
         await selectTab(page, '일반');
-        await setStepper(page, '광대(마피아) 플레이어 수', 1);
+        await setStepper(page, '광대 인원', 1);
     }
     const make = page.getByRole('button', { name: '게임 만들기' });
     await expect(make).toBeEnabled();
@@ -457,7 +458,7 @@ async function expectStartBlocked(page, { count = null } = {}) {
     }
     await expect(startButton(page)).toBeDisabled();
     const reason = startLockedReason(page);
-    await expect(reason).toHaveText(count === null ? TEXT.startLocked : `5명부터 시작할 수 있습니다. (지금 ${count}명)`);
+    await expect(reason).toHaveText(count === null ? TEXT.startLocked : new RegExp(`^정원 \\d+명이 모두 모여야 시작할 수 있습니다\\. \\(지금 ${count}명\\)$`));
     await expectReadable(reason);
     await expect(blockedDialog(page)).toHaveCount(0);
 }
@@ -472,8 +473,8 @@ async function readRoomSettings(page) {
     await selectTab(page, '일반');
     const codeOnly = (await page.getByRole('checkbox', { name: '코드로만 참가', exact: true }).getAttribute('aria-checked')) === 'true';
     const maxPlayers = await num('최대 플레이어 수');
-    // 광대 수 줄은 역할 구성이 "직접 지정"이면 안 보임 → 그땐 null
-    const jokerLabel = '광대(마피아) 플레이어 수';
+    // 광대 수는 역할별 줄 "광대 인원" (2026-12-05 옛 "광대(마피아) 플레이어 수" 칸 없어짐), 줄이 없으면 null
+    const jokerLabel = '광대 인원';
     const jokers = (await stepperRow(page, jokerLabel).count()) > 0 ? await num(jokerLabel) : null;
     await selectTab(page, '회의&투표');
     const out = {

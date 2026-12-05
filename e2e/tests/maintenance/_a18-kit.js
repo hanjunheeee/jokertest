@@ -14,8 +14,8 @@ const nick = (x) => x.nickname ?? x.account.nickname;
 
 // 화면·서버 글 (목록 A18 줄 그대로)
 const TEXT = Object.freeze({
-    // 방장 화면 "게임시작"이 꺼진 까닭 글 (화면 gameStartMessages.js startShortageMessage) → 예: startShort(4) = "5명부터 시작할 수 있습니다. (지금 4명)"
-    startShort: (count) => `5명부터 시작할 수 있습니다. (지금 ${count}명)`,
+    // 방장 화면 "게임시작"이 꺼진 까닭 글 (화면 gameStartMessages.js startShortageMessage) → 예: startShort(4) = "정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)" (2026-12-05 정원이 다 차야 시작)
+    startShort: (count, capacity = 5) => `정원 ${capacity}명이 모두 모여야 시작할 수 있습니다. (지금 ${count}명)`,
     SHUTDOWN: '서버 점검·업데이트로 잠시 연결이 끊깁니다. 잠시 뒤 자동으로 다시 연결돼요.',
     SCHEDULED_TITLE: '점검 예정이에요',
     ACTIVE_TITLE: '지금 점검 중이에요',

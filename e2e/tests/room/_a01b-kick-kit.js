@@ -176,7 +176,7 @@ async function codeEntryAlert(page, code) {
 
 /**
  * 확인 창 글을 받고 accept면 확인·아니면 취소 → 글
- * PC는 브라우저 확인 창(window.confirm), 모바일은 합친 뒤 appConfirm이 양피지 확인 창(alertdialog "확인")으로 뜸 (frontend-mobile shared/ui/modal/parchment/ParchmentConfirmHost.jsx) → 먼저 뜬 쪽을 받음 (30초까지)
+ * PC는 브라우저 확인 창(window.confirm) 또는 양피지 확인 창(data-testid=parchment-confirm), 모바일은 합친 뒤 appConfirm이 양피지 확인 창(alertdialog "확인")으로 뜸 (frontend-mobile shared/ui/modal/parchment/ParchmentConfirmHost.jsx) → 먼저 뜬 쪽을 받음 (30초까지)
  */
 function answerNextConfirm(page, accept) {
     return new Promise((resolve, reject) => {
@@ -189,7 +189,8 @@ function answerNextConfirm(page, accept) {
             answer.catch(() => {}).finally(() => resolve(message));
         };
         page.once('dialog', onDialog);
-        const box = page.getByRole('alertdialog', { name: '확인', exact: true });
+        // PC 양피지 확인 창(frontend shared/ui/parchment/ParchmentConfirmHost.jsx)은 alertdialog 이름이 없어 data-testid로도 찾음
+        const box = page.getByRole('alertdialog', { name: '확인', exact: true }).or(page.locator('[data-testid="parchment-confirm"]')).first();
         const deadline = Date.now() + 30_000;
         (async () => {
             while (!done && Date.now() < deadline) {

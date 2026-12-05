@@ -61,16 +61,22 @@ const ROLE_LABEL = ROLE_LABELS;
 
 /**
  * 열린 설정 패널 칸 채우기 (만들기·편집 둘 다)
- * @param {object} o code·maxPlayers·jokers·custom({JOKER..})·discussion·vote·tribunal·night·roleNights({JOKER:60})
+ * 2026-12-05: 자동/직접 지정 칸과 "광대(마피아) 플레이어 수" 칸이 없어지고 역할별 줄("광대 인원" 등)만 남음,
+ * 정원을 바꾸면 그 정원 추천 구성으로 다시 채워짐 → 정원 먼저, 역할 줄은 그 뒤
+ * @param {object} o code·maxPlayers·jokers(광대 인원)·custom({JOKER..} 역할별 인원)·discussion·vote·tribunal·night·roleNights({JOKER:60})
  */
 async function fillSettings(page, o = {}) {
     await selectTab(page, '일반');
     if (o.code !== undefined) await setCheck(page, '코드로만 참가', o.code);
     if (o.maxPlayers !== undefined) await setStepper(page, '최대 플레이어 수', o.maxPlayers);
-    if (o.jokers !== undefined && !o.custom) await setStepper(page, '광대(마피아) 플레이어 수', o.jokers);
+    if (o.jokers !== undefined && !(o.custom && o.custom.JOKER !== undefined)) await setStepper(page, `${ROLE_LABEL.JOKER} 인원`, o.jokers);
     if (o.custom) {
-        await setChoice(page, '역할 구성', '직접 지정');
-        for (const [role, n] of Object.entries(o.custom)) await setStepper(page, `${ROLE_LABEL[role]} 인원`, n);
+        // 줄이는 것 먼저 (합이 정원을 넘는 중간 상태를 피함)
+        const entries = Object.entries(o.custom);
+        const now = {};
+        for (const [role] of entries) now[role] = parseInt(await stepperValue(page, `${ROLE_LABEL[role]} 인원`), 10);
+        entries.sort(([a, x], [b, y]) => (x - now[a]) - (y - now[b]));
+        for (const [role, n] of entries) await setStepper(page, `${ROLE_LABEL[role]} 인원`, n);
     }
     const meeting = ['discussion', 'vote', 'tribunal', 'night', 'roleNights'].some((k) => o[k] !== undefined);
     if (!meeting) return;

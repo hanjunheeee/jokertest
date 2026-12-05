@@ -18,7 +18,8 @@ const titleOf = (x) => `${nick(x)}의 방`;
 // 서버 거절 글 (목록 A01a 줄 그대로)
 // MIN_PLAYERS·NOT_READY는 서버 답에만 남음: 화면은 5명보다 적거나 준비 안 한 사람이 있으면 "게임시작"을 미리 꺼 둬서 이 글이 막힘 창에 안 뜸 (결정 2026-11-16 낮 셋째 5번·넷째 1번)
 const MSG = Object.freeze({
-    MIN_PLAYERS: '게임을 시작하기 위한 인원 조건을 아직 충족하지 못했습니다.',
+    // 정원이 다 차야 시작 (2026-12-05 결정, backend mm/room/start.js)
+    MIN_PLAYERS: '방 정원이 다 차야 게임을 시작할 수 있습니다. 인원이 모자라면 방 설정에서 인원을 줄여주세요.',
     NOT_READY: '아직 준비하지 않은 참가자가 있습니다.',
     ROLE_MISMATCH: '설정한 역할 구성이 현재 인원과 맞지 않습니다. 인원을 더 모아주세요.',
     UNAVAILABLE: '일부 참가자와의 연결을 확인할 수 없습니다. 잠시 후 다시 시도해주세요.',
@@ -26,18 +27,23 @@ const MSG = Object.freeze({
     BELOW_OCCUPANCY: (n) => `현재 인원(${n}명)보다 적은 정원으로는 변경할 수 없습니다.`,
     MAINTENANCE_DEFAULT: '서버 점검 중입니다. 점검이 끝난 뒤 다시 시도해주세요.',
 });
-// 시작 최소 인원과 인원이 모자랄 때 방장 화면 까닭 글 → startLockedText(4) = '5명부터 시작할 수 있습니다. (지금 4명)'
+// 시작 인원 = 방 정원 (2026-12-05 결정: 정원이 다 차야 시작), 인원이 모자랄 때 방장 화면 까닭 글
+// → startLockedText(4) = '정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)' · startLockedText(5, 7) = '정원 7명이 … (지금 5명)'
+// (frontend matching/constants/gameStartMessages.js startShortageMessage와 같은 글)
 const MIN_START_PLAYERS = 5;
-const startLockedText = (n) => `${MIN_START_PLAYERS}명부터 시작할 수 있습니다. (지금 ${n}명)`;
+const startLockedText = (n, capacity = MIN_START_PLAYERS) => `정원 ${capacity}명이 모두 모여야 시작할 수 있습니다. (지금 ${n}명)`;
 // 준비 안 한 사람이 있을 때 방장 화면 까닭 글 → startNotReadyText(3, 5) = '모두 준비해야 시작할 수 있습니다. (준비 3/5)'
 const startNotReadyText = (ready, total) => `모두 준비해야 시작할 수 있습니다. (준비 ${ready}/${total})`;
 // 지운 설정 3칸 이름 (결정 "3칸 삭제")
 const REMOVED_LABELS = Object.freeze(['불이 꺼진 무도회', '영혼의 베팅', '투표 공개']);
 // 칸 이름 (PC·모바일 같은 글)
+// 2026-12-05: "역할 구성"(자동/직접 지정) 칸과 따로 있던 "광대(마피아) 플레이어 수" 칸은 없어짐 → 광대 수는 역할별 줄 "광대 인원"
 const L = Object.freeze({
     MAX: '최대 플레이어 수',
-    JOKER: '광대(마피아) 플레이어 수',
-    MODE: '역할 구성',
+    JOKER: '광대 인원',
+    DOCTOR: '의사 인원',
+    GUARD: '경비원 인원',
+    WITCH_HUNTER: '마녀사냥꾼 인원',
     TALK: '낮 토론 시간 조절',
     VOTE: '낮 투표 시간 조절',
     TRIAL: '재판 시간 조절',
@@ -100,17 +106,21 @@ async function selectTab(page, name) {
 
 /**
  * 열린 설정 패널 칸 채우기 (만들기·바꾸기 창 둘 다, PC·모바일 둘 다)
- * @param {object} o code·maxPlayers·jokers·custom({JOKER..})·auto(true면 자동으로)·discussion·vote·tribunal·night·roleNights({DOCTOR:60})
+ * 정원을 바꾸면 화면이 그 정원 추천 구성으로 역할 줄을 다시 채움 → 정원 먼저, 역할 줄은 그 뒤에 맞춤
+ * @param {object} o code·maxPlayers·jokers(광대 인원)·custom({JOKER..} 역할별 인원)·auto(옛 값, 지금은 추천 구성이 늘 미리 들어가 할 것 없음)·discussion·vote·tribunal·night·roleNights({DOCTOR:60})
  */
 async function fill(page, o = {}) {
     await selectTab(page, '일반');
     if (o.code !== undefined) await setCheck(page, L.CODE_ONLY, o.code);
     if (o.maxPlayers !== undefined) await setStep(page, L.MAX, o.maxPlayers);
-    if (o.jokers !== undefined && !o.custom) await setStep(page, L.JOKER, o.jokers);
-    if (o.auto) await setChoice(page, L.MODE, '자동');
+    if (o.jokers !== undefined && !(o.custom && o.custom.JOKER !== undefined)) await setStep(page, L.JOKER, o.jokers);
     if (o.custom) {
-        await setChoice(page, L.MODE, '직접 지정');
-        for (const [role, n] of Object.entries(o.custom)) await setStep(page, `${ui.ROLE_LABELS[role]} 인원`, n);
+        // 줄이는 것 먼저 (합이 정원을 넘는 중간 상태를 피함)
+        const entries = Object.entries(o.custom);
+        const now = {};
+        for (const [role] of entries) now[role] = await numberOf(page, `${ui.ROLE_LABELS[role]} 인원`);
+        entries.sort(([a, x], [b, y]) => (x - now[a]) - (y - now[b]));
+        for (const [role, n] of entries) await setStep(page, `${ui.ROLE_LABELS[role]} 인원`, n);
     }
     const meeting = ['discussion', 'vote', 'tribunal', 'night', 'roleNights'].some((k) => o[k] !== undefined);
     if (!meeting) return;
@@ -274,16 +284,19 @@ async function expectEntryNotice(page, text) {
 
 /**
  * 인원이 모자라거나 준비 안 한 사람이 있는 방장 화면: "게임시작" 꺼짐 + 까닭 글이 읽힘 + 막힘 창 없음 (누르지 않고 봄)
- * 까닭 글은 지금 서버 방 값으로 만듦: 5명보다 적으면 인원 글이 먼저, 아니면 준비 글 (화면 pickStartLockedReason 순서)
+ * 까닭 글은 지금 서버 방 값으로 만듦: 정원보다 적으면 인원 글이 먼저, 아니면 준비 글 (화면 pickStartLockedReason 순서)
  */
 async function expectStartLocked(who) {
     await expect(who.page.getByRole('button', { name: '게임시작' })).toBeDisabled();
     const reason = startLockedReason(who.page);
     // 화면 명단이 서버 값을 따라잡을 때까지 (준비 알림이 늦게 올 수 있음)
     await expect(async () => {
-        const players = (await e2e.roomOf(U(who)))?.players ?? [];
+        const room = await e2e.roomOf(U(who));
+        const players = room?.players ?? [];
         const ready = players.filter((p) => p.isReady).length;
-        const want = players.length < MIN_START_PLAYERS ? startLockedText(players.length) : startNotReadyText(ready, players.length);
+        // 시작 인원 = 정원 (2026-12-05), 정원을 모르면 5
+        const need = Math.max(MIN_START_PLAYERS, room?.settings?.maxPlayers ?? MIN_START_PLAYERS);
+        const want = players.length < need ? startLockedText(players.length, need) : startNotReadyText(ready, players.length);
         await expect(reason).toHaveText(want, { timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     await expectReadable(reason);
