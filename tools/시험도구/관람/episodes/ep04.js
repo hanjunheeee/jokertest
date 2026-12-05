@@ -150,7 +150,7 @@ module.exports = async function runEpisode(ctx) {
     const allSlots = ctx.slots(1, 8);
     await ctx.act.loginAll(allSlots);
 
-    // 장면 1 · 8인 자동 시작과 동료 광대 배지 확인
+    // 장면 1 · 8인 시작과 동료 광대 배지 확인
     await ctx.scene(1);
     const room = await ctx.act.createRoom(1, ctx.story.roomSettings);
     for (const s of ctx.slots(2, 8)) await ctx.act.joinByCode(s, room.roomCode);

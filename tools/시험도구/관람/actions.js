@@ -304,21 +304,39 @@ module.exports = function createActions(ctx) {
         throw new Error(`설정 '${label}'을 ${target}로 못 맞춤`);
     }
 
-    // 설정 고르기 칸(자동/직접 지정) 맞추기
-    async function setSetupChoice(slotNo, frame, label, text) {
-        for (let i = 0; i < 4; i += 1) {
-            if ((await setupStepperText(frame, label)) === text) return;
-            const inc = frame.getByRole('button', { name: `${label} 증가`, exact: true });
-            const dec = frame.getByRole('button', { name: `${label} 감소`, exact: true });
-            const incEnabled = await inc.isEnabled().catch(() => false);
-            await clickFast(slotNo, incEnabled ? inc : dec, `${label} 변경`);
+    // 확인 창 기다렸다 수락하기 → { type, message } (누르기 전에 불러 둠)
+    // PC 확인 창은 2026-12-03부터 양피지 확인 창(data-testid=parchment-confirm)으로 뜸, 옛 브라우저 확인 창도 받음 → 먼저 뜬 쪽을 받음
+    function armConfirm(frame, { timeoutMs = 15_000 } = {}) {
+        const native = ctx.waitNextDialog({ accept: true, timeoutMs });
+        const box = frame.locator('[data-testid="parchment-confirm"]');
+        const parchment = (async () => {
+            await box.waitFor({ state: 'visible', timeout: timeoutMs });
+            native.cancel?.();
+            const message = (await box.locator('p').allInnerTexts()).map((t) => t.trim()).filter(Boolean).join('\n');
+            await box.getByRole('button', { name: '확인', exact: true }).click({ timeout: 5000 });
+            return { type: 'confirm', message, at: Date.now() };
+        })();
+        native.then(() => {}, () => {});
+        parchment.then(() => {}, () => {});
+        return Promise.any([native, parchment]).catch(() => {
+            throw new Error(`확인 창이 안 뜸 (${timeoutMs}ms)`);
+        });
+    }
+
+    // 방 설정 값에서 역할별 인원 목표 뽑기 → 예: { jokers: 2, doctors: 1 } → { JOKER: 2, DOCTOR: 1 }
+    // custom({JOKER..})이 먼저, 없는 역할만 jokers·doctors·guards·witchHunters로 채움 (안 준 역할은 화면의 추천 값 그대로 둠)
+    function roleTargetsOf(settings) {
+        const targets = { ...(settings.custom ?? {}) };
+        const aliases = { jokers: 'JOKER', doctors: 'DOCTOR', guards: 'GUARD', witchHunters: 'WITCH_HUNTER' };
+        for (const [key, role] of Object.entries(aliases)) {
+            if (settings[key] !== undefined && targets[role] === undefined) targets[role] = settings[key];
         }
-        if ((await setupStepperText(frame, label)) !== text) {
-            throw new Error(`설정 '${label}'을 '${text}'로 못 맞춤`);
-        }
+        return Object.entries(targets).filter(([, count]) => count !== undefined);
     }
 
     // 방 만들기/방 설정 변경 패널 채우기 (createRoom·updateRoomSettings 공용)
+    // 2026-12-05 규칙: 자동/직접 지정 고르기 칸과 "광대(마피아) 플레이어 수" 칸은 없어지고 역할별 줄("광대 인원" 등)만 남음
+    // 정원을 바꾸면 화면이 그 정원 추천 구성으로 역할 줄을 다시 채움 → 정원 먼저, 역할 줄은 그 뒤 (옛 값 auto는 할 것 없어 안 봄)
     async function fillRoomSettings(hostSlot, settings = {}) {
         const frame = await ctx.ensureFrame(hostSlot);
         const tabBtn = (name) => frame.getByRole('navigation', { name: '인게임 설정 탭' }).getByRole('button', { name, exact: true });
@@ -338,24 +356,14 @@ module.exports = function createActions(ctx) {
             await setSetupNumber(hostSlot, frame, '최대 플레이어 수', settings.maxPlayers);
         }
 
-        const customMap = settings.custom ?? (settings.auto === false
-            ? {
-                ...(settings.jokers !== undefined ? { JOKER: settings.jokers } : {}),
-                ...(settings.doctors !== undefined ? { DOCTOR: settings.doctors } : {}),
-                ...(settings.guards !== undefined ? { GUARD: settings.guards } : {}),
-                ...(settings.witchHunters !== undefined ? { WITCH_HUNTER: settings.witchHunters } : {}),
-            }
-            : null);
-
-        if (customMap) {
-            await setSetupChoice(hostSlot, frame, '역할 구성', '직접 지정');
-            for (const [role, count] of Object.entries(customMap)) {
-                if (count === undefined) continue;
-                await setSetupNumber(hostSlot, frame, `${ROLE_LABELS[role] || role} 인원`, count);
-            }
-        } else {
-            if (settings.auto === true) await setSetupChoice(hostSlot, frame, '역할 구성', '자동');
-            if (settings.jokers !== undefined) await setSetupNumber(hostSlot, frame, '광대(마피아) 플레이어 수', settings.jokers);
+        // 줄이는 역할 먼저 (합이 정원을 넘는 중간 상태를 피함)
+        const roleLabel = (role) => `${ROLE_LABELS[role] || role} 인원`;
+        const roleTargets = roleTargetsOf(settings);
+        const nowCounts = {};
+        for (const [role] of roleTargets) nowCounts[role] = parseInt(await setupStepperText(frame, roleLabel(role)), 10);
+        roleTargets.sort(([a, x], [b, y]) => (x - nowCounts[a]) - (y - nowCounts[b]));
+        for (const [role, count] of roleTargets) {
+            await setSetupNumber(hostSlot, frame, roleLabel(role), count);
         }
 
         const hasMeeting = ['discussion', 'vote', 'tribunal', 'night', 'roleNights'].some((k) => settings[k] !== undefined);
@@ -580,6 +588,14 @@ module.exports = function createActions(ctx) {
             await click(hostSlot, row.getByRole('button'), `${target.account.nickname} 추방`);
             await dialog.waitFor({ state: 'hidden', timeout: 15_000 });
             await ctx.check(async () => !(await ctx.e2e.roomOf(target.account.uuid)), '추방 대상이 대기방에서 안 빠짐', { slot: hostSlot });
+            // 12월 3일 개편으로 쫓겨난 쪽 방 목록에 '추방 안내' 양피지 창이 뜸 — 글을 확인하고 '확인'으로 닫아야 다음 입장을 누를 수 있음
+            const targetFrame = await ctx.ensureFrame(targetSlot);
+            const notice = targetFrame.getByRole('dialog').filter({ hasText: '추방 안내' });
+            await notice.waitFor({ state: 'visible', timeout: 15_000 });
+            const noticeText = await notice.innerText().catch(() => '');
+            if (!noticeText.includes('방장에 의해 대기방에서 추방되었습니다.')) throw new Error(`추방 안내 글이 다름: ${noticeText}`);
+            await click(targetSlot, notice.getByRole('button', { name: '확인', exact: true }), '추방 안내 확인');
+            await notice.waitFor({ state: 'hidden', timeout: 15_000 });
         } catch (err) {
             await failAction(hostSlot, '참가자 추방', err);
         }
@@ -597,7 +613,7 @@ module.exports = function createActions(ctx) {
                 let dlgPromise = null;
                 await click(slotNo, deleteBtn, '방 삭제하기', {
                     beforeClick: () => {
-                        dlgPromise = ctx.waitNextDialog({ accept: true }).catch(() => null);
+                        dlgPromise = armConfirm(frame).catch(() => null);
                     },
                 });
                 await dlgPromise;
@@ -991,7 +1007,7 @@ module.exports = function createActions(ctx) {
             await click(slotNo, btn, '게임 나가기', {
                 domClick: tribunalCovered,
                 beforeClick: () => {
-                    dlgPromise = ctx.waitNextDialog({ accept: true }).catch((err) => ({ err }));
+                    dlgPromise = armConfirm(frame).catch((err) => ({ err }));
                 },
             });
             if (!dlgPromise) return;
@@ -1197,7 +1213,7 @@ module.exports = function createActions(ctx) {
             let dlgPromise = null;
             await click(slotNo, btn, '로비로', {
                 beforeClick: () => {
-                    dlgPromise = ctx.waitNextDialog({ accept: true }).catch((err) => ({ err }));
+                    dlgPromise = armConfirm(frame).catch((err) => ({ err }));
                 },
             });
             if (!dlgPromise) return;

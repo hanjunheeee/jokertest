@@ -91,7 +91,7 @@ async function main() {
         title: '1편 · 5인 정석 시민 승',
         playerCount: 5,
         roles: { 1: 'CITIZEN', 2: 'JOKER', 3: 'CITIZEN', 4: 'CITIZEN', 5: 'CITIZEN' },
-        scenes: [{ no: 1, actor: 1, subtitle: '방 생성', expect: '5명부터 시작' }],
+        scenes: [{ no: 1, actor: 1, subtitle: '방 생성', expect: '정원 5명이 모두 모여야 시작' }],
     }, null, 2)}\n\`\`\`\n`;
     const parsed = parseStoryMarkdown(sampleMd, 'sample.md');
     check(

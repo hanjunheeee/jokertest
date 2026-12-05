@@ -104,19 +104,27 @@ function attachDialogManager(shellPage) {
     shellPage.on('dialog', onDialog);
 
     return {
+        // 돌려주는 약속에 cancel()이 붙음: 기다림을 거둠 (양피지 확인 창이 먼저 떠서 브라우저 창을 더 안 기다릴 때, 뒤에 뜨는 알림을 가로채지 않게)
         waitNext({ accept = true, timeoutMs = 15000 } = {}) {
-            return new Promise((resolve, reject) => {
+            let cancel = () => {};
+            const promise = new Promise((resolve, reject) => {
                 const waiter = {
                     accept,
                     resolve: (entry) => { clearTimeout(timer); resolve(entry); },
                 };
-                const timer = setTimeout(() => {
+                const drop = () => {
                     const idx = waiters.indexOf(waiter);
                     if (idx !== -1) waiters.splice(idx, 1);
+                };
+                const timer = setTimeout(() => {
+                    drop();
                     reject(new Error(`확인·알림 창이 안 뜸 (${timeoutMs}ms)`));
                 }, timeoutMs);
+                cancel = () => { clearTimeout(timer); drop(); };
                 waiters.push(waiter);
             });
+            promise.cancel = cancel;
+            return promise;
         },
         consumeRecentAlert(sinceAt = 0) {
             return [...recentAlerts].reverse().find((a) => a.at >= sinceAt) ?? null;

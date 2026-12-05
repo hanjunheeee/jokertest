@@ -47,11 +47,9 @@ module.exports = async function runEp01(ctx) {
     const f1 = ctx.slot(1).frame;
     const nick1 = ctx.slot(1).account.nickname;
 
-    await ctx.check(async () => {
-        const title = await f1.getByTestId('matching-room-title').innerText().catch(() => '');
-        const cap = await f1.getByTestId('matching-party-capacity').innerText().catch(() => '');
-        return title.includes(`${nick1}의 방`) && cap.includes('1/5');
-    }, '대기방 방 이름·정원(1/5) 표시 확인 실패', { slot: 1 });
+    // 12월 3일 개편으로 PC 대기방에서 방 이름·앉은 수/정원 줄이 빠짐 — 지금 보이는 인원 머리말(파티 인원 1명)을 확인함
+    await ctx.check(async () => f1.getByLabel('파티 인원 1명', { exact: true }).isVisible().catch(() => false),
+        '대기방 파티 인원(1명) 표시 확인 실패', { slot: 1 });
 
     // 초대코드 공유 창으로 6자리 코드가 화면에 뜨는지 확인 뒤 닫음
     await ctx.act.click(1, f1.getByRole('button', { name: '초대코드 공유' }), '초대코드 공유');
@@ -66,7 +64,7 @@ module.exports = async function runEp01(ctx) {
     await ctx.check(async () => {
         const disabled = await f1.getByRole('button', { name: '게임시작' }).isDisabled().catch(() => false);
         const reason = await f1.getByTestId('start-locked-reason').innerText().catch(() => '');
-        return disabled && reason.includes('5명부터 시작할 수 있습니다. (지금 1명)');
+        return disabled && reason.includes('정원 5명이 모두 모여야 시작할 수 있습니다. (지금 1명)');
     }, '1명일 때 시작 잠김 문구 확인 실패', { slot: 1 });
 
     // 장면 2 · 방 코드·공개 목록 입장과 준비 부족 확인
@@ -77,7 +75,7 @@ module.exports = async function runEp01(ctx) {
     await ctx.check(async () => {
         const disabled = await f1.getByRole('button', { name: '게임시작' }).isDisabled().catch(() => false);
         const reason = await f1.getByTestId('start-locked-reason').innerText().catch(() => '');
-        return disabled && reason.includes('5명부터 시작할 수 있습니다. (지금 4명)');
+        return disabled && reason.includes('정원 5명이 모두 모여야 시작할 수 있습니다. (지금 4명)');
     }, '4명일 때 시작 잠김 문구 확인 실패', { slot: 1 });
 
     await ctx.act.joinPublicRoom(5, room.title);
@@ -101,9 +99,10 @@ module.exports = async function runEp01(ctx) {
         const fn = ctx.slot(n).frame;
         await ctx.check(async () => {
             const readyVisible = await fn.getByRole('button', { name: '준비완료' }).isVisible().catch(() => false);
-            const waitingCount = await fn.getByText('대기중', { exact: true }).count().catch(() => 0);
-            return readyVisible && waitingCount > 0;
-        }, `${n}번 준비 상태 일괄 해제(대기중) 확인 실패`, { slot: n });
+            // 12월 3일 개편으로 PC 자리의 '대기중' 글이 빠짐 — 준비한 자리 표시(data-ready)가 하나도 없는지로 확인함
+            const readySeats = await fn.locator('[data-ready]').count().catch(() => -1);
+            return readyVisible && readySeats === 0;
+        }, `${n}번 준비 상태 일괄 해제 확인 실패`, { slot: n });
     }
 
     for (const n of [2, 3, 4, 5, 1]) {
@@ -229,7 +228,12 @@ module.exports = async function runEp01(ctx) {
     await ctx.act.say(1, '밤에는 말을 못 하나요', { expectBlocked: true });
 
     await ctx.focus(4);
-    await ctx.check(async () => f4.locator('[data-dead-chat-badge]').isVisible().catch(() => false), '사망자 채팅 배지 미노출', { slot: 4 });
+    // 12월 3일 채팅 개편으로 '죽은 사람끼리' 표시가 없어짐(e2e A06-E-043과 같음) — 표시가 없고 입력칸을 쓸 수 있는지 확인함
+    await ctx.check(async () => {
+        const badges = await f4.locator('[data-dead-chat-badge]').count().catch(() => -1);
+        const canType = await f4.getByRole('textbox', { name: '채팅 입력' }).isEnabled().catch(() => false);
+        return badges === 0 && canType;
+    }, '사망자 채팅(표시 없음·입력칸 있음) 확인 실패', { slot: 4 });
     await ctx.act.say(4, '억울하게 처형됐네요. 지켜보겠습니다.');
 
     await ctx.focus(2);

@@ -1,6 +1,6 @@
 'use strict';
 
-// 2편 에피소드 파일 — 6인 직접 지정 의사 구출·동료 배지·무죄(장면 1~7)를 실제 클릭으로 실행함
+// 2편 에피소드 파일 — 6인 조정 구성 의사 구출·동료 배지·무죄(장면 1~7)를 실제 클릭으로 실행함
 // director.js가 부름 — 대본은 docs/관람_스토리/02-6인-의사구출-동료-무죄.md
 
 // 판 상태가 조건을 만족할 때까지 250ms 간격으로 기다림
@@ -28,12 +28,12 @@ module.exports = async function runEp02(ctx) {
     const allSlots = ctx.slots(1, 6);
     await ctx.act.loginAll(allSlots);
 
-    // 장면 1 · 직접 지정(광대1·의사2·귀족3) 6인 방 생성과 시작
+    // 장면 1 · 추천 구성에서 조정(광대1·의사2·귀족3)한 6인 방 생성과 시작
     await ctx.scene(1);
     const room = await ctx.act.createRoom(1, ctx.story.roomSettings);
     await ctx.check(
         () => room.room?.settings?.roleCompositionMode === 'custom' && room.room?.settings?.roleCounts?.DOCTOR === 2,
-        '직접 지정 방 설정(의사 2명) 반영 확인 실패',
+        '조정한 방 설정(의사 2명) 반영 확인 실패',
         { slot: 1 },
     );
 
