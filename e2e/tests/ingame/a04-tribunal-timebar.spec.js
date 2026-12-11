@@ -56,7 +56,7 @@ test('A04-E-099 PC 6명 판 재판(무죄) → 밤이면 시간 바 단계 글�
     await expect(bar).toContainText(TEXT.TRIBUNAL_BAR);
     expect((await K.closeTribunal(t)).phase).toBe('NIGHT');
     await K.day.closeNotice(page, TEXT.NIGHT);
-    const nightLabel = bar.getByText(/^\[밤-.+\]$/);
+    const nightLabel = bar.getByText(/^\[밤 - .+\]$/);
     await K.readable(nightLabel, { uncovered: false, timeout: 20000 });
     await expect(bar).not.toContainText(TEXT.TRIBUNAL_BAR);
 });

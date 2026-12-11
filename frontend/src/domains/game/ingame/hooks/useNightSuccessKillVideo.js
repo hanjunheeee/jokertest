@@ -7,7 +7,10 @@ import {
   cancelFrameLoop,
   cancelPlaybackWatchdog,
   drawStackedFrame,
+  initStackedAlphaDisplay,
   isAutoplayBlockedRejection,
+  layoutKillRevealCanvasInSlot,
+  sizeKillRevealVideoSlot,
 } from "../utils/ingameStackedAlphaPlayback.js"
 import { INGAME_KILL_REVEAL_FALLBACK_TIMEOUT_MS } from "../constants/ingameKillReveal.js"
 
@@ -57,9 +60,24 @@ export function useNightSuccessKillVideo({ eventId, src, finish }) {
     const schedule = () => {
       if (!lifetime.alive || lifetime.settled) return
       const video = lifetime.video
-      const step = () => {
+      const step = (_now, metadata) => {
         lifetime.frameHandle = null
         if (attemptRef.current !== lifetime || !lifetime.alive || lifetime.settled) return
+        const video = lifetime.video
+        if (lifetime.frameKind === "raf" && video) {
+          const mediaTime = metadata?.mediaTime ?? video.currentTime
+          if (
+            lifetime.lastComposedMediaTime === mediaTime
+            && Number.isFinite(video.readyState)
+            && video.readyState >= 2
+          ) {
+            schedule()
+            return
+          }
+          lifetime.lastComposedMediaTime = mediaTime
+        } else if (metadata && Number.isFinite(metadata.mediaTime)) {
+          lifetime.lastComposedMediaTime = metadata.mediaTime
+        }
         composeFrame(lifetime)
         if (!lifetime.alive || lifetime.settled) return
         schedule()
@@ -144,7 +162,8 @@ export function useNightSuccessKillVideo({ eventId, src, finish }) {
   useEffect(() => {
     const lifetime = {
       alive: true, generation: 0, watchdogId: null, silentLatch: false, settled: false,
-      frameHandle: null, frameKind: null, workCanvas: null, workCtx: null,
+      frameHandle: null, frameKind: null, lastComposedMediaTime: null,
+      glRenderer: null, workCanvas: null, workCtx: null,
       displayCanvas: null, displayCtx: null, video: null,
     }
     attemptRef.current = lifetime
@@ -161,23 +180,58 @@ export function useNightSuccessKillVideo({ eventId, src, finish }) {
       }
     }
 
+    const applyLayoutFromVideo = () => {
+      const v = videoRef.current
+      const canvas = canvasRef.current
+      if (!v || !canvas || !lifetime.alive) return
+      const fullH = v.videoHeight
+      const w = v.videoWidth
+      if (!(w > 0 && fullH > 0 && fullH % 2 === 0)) return
+      const halfH = fullH / 2
+      lifetime.bitmapWidth = w
+      lifetime.bitmapHeight = halfH
+      layoutKillRevealCanvasInSlot(canvas, w, halfH)
+    }
+
+    const onViewportResize = () => {
+      if (!lifetime.alive || !lifetime.bitmapWidth || !lifetime.bitmapHeight || !lifetime.displayCanvas) return
+      const slot = lifetime.displayCanvas.parentElement
+      if (slot) sizeKillRevealVideoSlot(slot)
+      lifetime.displayCanvas.dataset.killRevealLayout = ""
+      layoutKillRevealCanvasInSlot(
+        lifetime.displayCanvas,
+        lifetime.bitmapWidth,
+        lifetime.bitmapHeight,
+      )
+    }
+
+    let resizeObserver = null
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", onViewportResize)
+    }
+    if (video) video.addEventListener("loadedmetadata", applyLayoutFromVideo)
+
     // 보이는 캔버스·작업 캔버스 준비 뒤 재생과 프레임 반복 시작 (캔버스 못 얻으면 오류로 끝)
     let scheduled = true
     queueMicrotask(() => {
       if (!scheduled) return
       try {
         const displayCanvas = canvasRef.current
-        const displayCtx = displayCanvas ? displayCanvas.getContext("2d") : null
-        const workCanvas = document.createElement("canvas")
-        const workCtx = workCanvas.getContext("2d")
-        if (!displayCtx || !workCtx) {
+        if (!displayCanvas || !initStackedAlphaDisplay(lifetime, displayCanvas)) {
           settleOnce(lifetime, "ERROR", "error")
           return
         }
-        lifetime.displayCanvas = displayCanvas
-        lifetime.displayCtx = displayCtx
-        lifetime.workCanvas = workCanvas
-        lifetime.workCtx = workCtx
+        const slot = displayCanvas.parentElement
+        if (slot) sizeKillRevealVideoSlot(slot)
+        if (typeof ResizeObserver === "function" && slot) {
+          resizeObserver = new ResizeObserver(() => {
+            if (!lifetime.alive || !lifetime.bitmapWidth || !lifetime.bitmapHeight) return
+            displayCanvas.dataset.killRevealLayout = ""
+            layoutKillRevealCanvasInSlot(displayCanvas, lifetime.bitmapWidth, lifetime.bitmapHeight)
+          })
+          resizeObserver.observe(slot)
+        }
+        applyLayoutFromVideo()
       } catch {
         settleOnce(lifetime, "ERROR", "error")
         return
@@ -190,6 +244,9 @@ export function useNightSuccessKillVideo({ eventId, src, finish }) {
     return () => {
       scheduled = false
       lifetime.alive = false
+      if (video) video.removeEventListener("loadedmetadata", applyLayoutFromVideo)
+      if (typeof window !== "undefined") window.removeEventListener("resize", onViewportResize)
+      resizeObserver?.disconnect?.()
       cancelPlaybackWatchdog(lifetime)
       cancelFrameLoop(lifetime, lifetime.video)
       try {

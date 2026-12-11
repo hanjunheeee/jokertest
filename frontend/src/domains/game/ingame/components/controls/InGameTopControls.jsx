@@ -4,11 +4,13 @@ import {
   INGAME_CONTROLS_ASSETS,
   INGAME_ROLE_REVEAL_BUTTON_LABEL,
   INGAME_ROLE_REVEAL_BUTTON_SRC,
+  INGAME_ROSTER_CONTROL_BUTTON_SRC,
 } from "../../constants/controls/ingameControlsAssets.js"
 import {
   BTN_CLASS,
   BTN_IMG_CLASS,
   ROLE_REVEAL_BTN_IMG_CLASS,
+  ROSTER_CONTROL_BTN_IMG_CLASS,
   TOP_CONTROLS_POSITION_CLASS,
 } from "../../constants/controls/ingameControlsLayout.js"
 import PublicAsset from "@/shared/ui/PublicAsset"
@@ -38,14 +40,22 @@ function ControlButton({
 
 
 // 버튼 줄: 누르면 받은 함수만 부름, 창 여닫기는 InGamePage 쪽이 맡음
+function resolveRosterControlLabel(phase) {
+  return phase === "NIGHT" ? "직업 행동" : "플레이어 목록"
+}
+
 export default function InGameTopControls({
   onExitClick,
   onMenuClick,
   onSettingsClick,
   onOpenRoleReveal,
+  onPlayerRosterClick = null,
+  gamePhase = null,
   roleRevealAvailable = false,
+  rosterControlAvailable = false,
   className = TOP_CONTROLS_POSITION_CLASS,
 }) {
+  const rosterControlLabel = resolveRosterControlLabel(gamePhase)
   // 나가기는 확인 창에서 고른 쪽 소리를 따로 내서 공용 클릭음 뺌
   // 내 역할 보기는 역할 정보를 받은 뒤에만 보임
   return (
@@ -73,6 +83,18 @@ export default function InGameTopControls({
           imgClassName={ROLE_REVEAL_BTN_IMG_CLASS}
           onClick={onOpenRoleReveal}
         />
+      ) : null}
+      {rosterControlAvailable && typeof onPlayerRosterClick === "function" ? (
+        <button
+          type="button"
+          data-testid="player-roster-open"
+          data-roster-mode={gamePhase === "NIGHT" ? "night" : "day"}
+          aria-label={rosterControlLabel}
+          onClick={onPlayerRosterClick}
+          className={`${BTN_CLASS} ${INGAME_FOCUS_RING_CLASS}`}
+        >
+          <PublicAsset src={INGAME_ROSTER_CONTROL_BUTTON_SRC} alt="" className={ROSTER_CONTROL_BTN_IMG_CLASS} />
+        </button>
       ) : null}
     </div>
   )

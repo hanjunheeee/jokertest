@@ -262,7 +262,7 @@ module.exports = [
             await expect(k.palette(page)).toBeHidden({ timeout: 5000 }).catch(() => {});
             await page.getByRole('button', { name: '인게임 설정', exact: true }).click();
             await expect(page.getByRole('dialog', { name: '인게임 설정', exact: true })).toBeVisible();
-            s.note('판 중 톱니(인게임 설정) 창을 열어 둠 — 방장이면 탭이 "채팅"·"사운드"·"방관리"');
+            s.note('판 중 톱니(인게임 설정) 창을 열어 둠 — 탭은 "채팅"·"사운드"');
         },
         still: k.at(k.isDay(4, 'DAY_DISCUSSION')),
     },

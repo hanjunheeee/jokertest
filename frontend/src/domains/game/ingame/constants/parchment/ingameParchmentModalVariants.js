@@ -10,17 +10,26 @@ import {
   DEAD_CHOICE_PARCHMENT_FALLBACK_FRAME_CLASS,
   DEAD_CHOICE_PARCHMENT_FRAME_CLASS,
 } from "./ingameDeadParticipantChoiceLayout.js"
+import { CUSTOM_SCROLLBAR_HIDE_NATIVE_CLASS } from "../../../../../shared/constants/customScrollbarStyles.js"
 import {
+  FALLBACK_CONTENT_CLASS,
   FALLBACK_FRAME_CLASS,
   FRAME_CLASS,
 } from "./ingameParchmentLayout.js"
 
-// 역할 보기 창 틀 (보통보다 큼)
+// 역할 보기 창 틀 (일반 양피지보다 큼 — 스탠딩이 테두리 밖으로 나오지 않게)
 const ROLE_REVEAL_PARCHMENT_FRAME_CLASS =
-  "pointer-events-auto relative aspect-[3/2] w-[min(48rem,96vw,158svh)] select-none"
+  "pointer-events-auto relative aspect-[3/2] w-[min(54rem,96vw,172svh)] select-none"
 
 const ROLE_REVEAL_PARCHMENT_FALLBACK_FRAME_CLASS =
-  "pointer-events-auto relative w-[min(48rem,96vw)] rounded-lg border border-[#6b4321] bg-gradient-to-b from-[#f3e5bd] via-[#e7d19f] to-[#c9a05f] shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+  "pointer-events-auto relative w-[min(54rem,96vw)] rounded-lg border border-[#6b4321] bg-gradient-to-b from-[#f3e5bd] via-[#e7d19f] to-[#c9a05f] shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+
+// 위쪽 여백을 줄여 글·스탠딩·확인 버튼 전체를 양피지 안에서 위로 (아래 여백은 넉넉히)
+const ROLE_REVEAL_PARCHMENT_CONTENT_CLASS =
+  `absolute inset-x-[16%] top-[14%] bottom-[19%] flex flex-col items-center justify-start gap-2 overflow-y-auto overscroll-contain text-center text-[#3a1a0c] ${CUSTOM_SCROLLBAR_HIDE_NATIVE_CLASS}`
+
+const ROLE_REVEAL_PARCHMENT_FALLBACK_CONTENT_CLASS =
+  `${FALLBACK_CONTENT_CLASS} !justify-start !pt-6 !pb-7`
 
 // 알림 창 틀·내용·확인 버튼 (보통보다 크고 넘치면 자름)
 const NOTIFS_PARCHMENT_FRAME_CLASS =
@@ -51,16 +60,19 @@ const MODAL_VARIANTS = Object.freeze({
     backdropLabel: "내 역할 보기 닫기",
     parchmentFrameClass: ROLE_REVEAL_PARCHMENT_FRAME_CLASS,
     parchmentFallbackFrameClass: ROLE_REVEAL_PARCHMENT_FALLBACK_FRAME_CLASS,
-    parchmentContentClass: "gap-[clamp(0.625rem,1.6vw,0.875rem)]",
+    parchmentContentBaseClass: ROLE_REVEAL_PARCHMENT_CONTENT_CLASS,
+    parchmentFallbackContentBaseClass: ROLE_REVEAL_PARCHMENT_FALLBACK_CONTENT_CLASS,
+    parchmentContentClass: "gap-[clamp(0.35rem,1vw,0.55rem)]",
     confirmButtonClass: CONFIRM_BTN_CLASS_TIGHT,
     focusConfirmOnMount: false,
   }),
   phaseEntrance: Object.freeze({
     animation: "none",
-    backdropClass: "fixed inset-0 z-[60] w-full cursor-default bg-black/70",
+    backdropClass:
+      "fixed inset-0 z-[60] cursor-default border-0 bg-black/70 p-0",
     wrapClass:
       "pointer-events-none fixed inset-0 z-[61] flex items-center justify-center overflow-hidden px-[clamp(0.5rem,3vw,2rem)] py-[clamp(0.5rem,3vh,2rem)]",
-    panelClass: "pointer-events-auto max-w-full",
+    panelClass: "pointer-events-auto relative max-w-full",
     dialogLabel: "단계 전환 안내",
     backdropLabel: "단계 전환 안내 닫기",
     parchmentFrameClass: FRAME_CLASS,

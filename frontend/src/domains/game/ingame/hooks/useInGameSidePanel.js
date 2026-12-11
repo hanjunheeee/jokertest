@@ -7,20 +7,25 @@ export const INGAME_SIDE_PANEL_RECORDS = "records"
 
 export const INGAME_SIDE_PANEL_SETTINGS = "settings"
 
+export const INGAME_SIDE_PANEL_ROSTER = "roster"
+
 // 열린 창과 열기·닫기 (하나를 열면 다른 건 닫힘)
 export function useInGameSidePanel() {
   const [openPanel, setOpenPanel] = useState(null)
 
   const openRecords = useCallback(() => setOpenPanel(INGAME_SIDE_PANEL_RECORDS), [])
   const openSettings = useCallback(() => setOpenPanel(INGAME_SIDE_PANEL_SETTINGS), [])
+  const openRoster = useCallback(() => setOpenPanel(INGAME_SIDE_PANEL_ROSTER), [])
   const close = useCallback(() => setOpenPanel(null), [])
 
   return {
     openPanel,
     recordsOpen: openPanel === INGAME_SIDE_PANEL_RECORDS,
     settingsOpen: openPanel === INGAME_SIDE_PANEL_SETTINGS,
+    rosterOpen: openPanel === INGAME_SIDE_PANEL_ROSTER,
     openRecords,
     openSettings,
+    openRoster,
     close,
   }
 }

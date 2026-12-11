@@ -6,9 +6,9 @@ import { openTable, resetTable } from "./a06Kit.mjs"
 
 test.afterEach(resetTable)
 
-// 줄의 이름 띠 글자색 (죽은 사람 줄은 회색 #a9a9a9 이름 띠, 말은 모든 줄이 기본색 — 결정 2026-11-16 밤 "말은 기본 글자색")
+// 줄의 테마 닉네임 글자색 (죽은 사람 줄은 회색 #a9a9a9, 말은 모든 줄이 기본색)
 const GRAY = "rgb(169, 169, 169)"
-const rowColor = (li) => li.querySelector("[data-chat-name-band]")?.style.color ?? ""
+const rowColor = (li) => li.querySelector("[data-chat-nickname]")?.style.color ?? ""
 // 줄 글 → 회색인지
 const grayByText = (rows) => Object.fromEntries(rows.map((li) => [li.textContent.replace(/^.*?"|"$/g, ""), rowColor(li) === GRAY]))
 
@@ -28,7 +28,7 @@ test("A06-F-114 죽은 사람 낮 → 크게 보기 모양에도 \"죽은 사람
   assert.equal(t.deadBadge("closeup"), null)
 })
 
-test("A06-F-115 낮 줄·죽은 사람 줄 → 죽은 사람 줄만 회색 이름 띠", async () => {
+test("A06-F-115 낮 줄·죽은 사람 줄 → 죽은 사람 줄만 회색 이름", async () => {
   const t = await deadTable({ phase: "DAY" })
   await t.dayChat(1, "산사람말")
   await t.deadChat(4, "죽은사람말")

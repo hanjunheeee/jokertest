@@ -30,7 +30,7 @@ export const NAME_ROW_CLASS =
   "flex min-w-0 flex-col gap-[clamp(0.12rem,0.35vh,0.2rem)]"
 
 export const NAME_CLASS =
-  "min-w-0 truncate font-display text-[clamp(0.92rem,1.18vw,1.08rem)] font-medium leading-tight tracking-normal text-white antialiased [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
+  "min-w-0 truncate font-display text-[clamp(0.92rem,1.18vw,1.08rem)] font-semibold leading-tight antialiased"
 
 export const STATS_CLASS =
   "min-w-0 truncate font-subheading text-[clamp(0.78rem,1.02vw,0.92rem)] font-bold leading-none text-black tabular-nums"

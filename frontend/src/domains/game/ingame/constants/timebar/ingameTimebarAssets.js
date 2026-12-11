@@ -34,7 +34,7 @@ export const DAY_TIMEBAR_ACTIVE_PHASE = "discussion"
 
 export const PREVIEW_DAY = 1
 
-// 낮·밤(차례 사이)·재판 상태 글, [구분-세부] 모양 (밤 차례 직업 이름은 밤 차례 안내 상수가 출처)
+// 낮·밤(차례 사이)·재판 상태 글, [구분 - 세부] 모양 (밤 차례 행동 이름은 행동 패널 상수가 출처)
 export const INGAME_TIMEBAR_DAY_STATUS_MESSAGE = formatInGameTimebarPhaseTag("낮", "토론과 투표")
 
 export const INGAME_TIMEBAR_NIGHT_STATUS_MESSAGE = formatInGameTimebarPhaseTag("밤", "활동 시간")

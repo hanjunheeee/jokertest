@@ -129,4 +129,4 @@ export const CLOSEUP_SEND_BTN_LABEL_CLASS =
   "pointer-events-none absolute inset-0 flex items-center justify-center font-subheading text-[clamp(0.82rem,4.2cqi,1.1rem)] font-bold text-[#f5f0e6] [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]"
 
 export const CLOSEUP_SEND_BTN_SHIFT_CLASS =
-  "-translate-x-[clamp(1.65rem,8.5cqi,2.55rem)]"
+  "-translate-x-[clamp(1.2rem,7.1cqi,2rem)]"

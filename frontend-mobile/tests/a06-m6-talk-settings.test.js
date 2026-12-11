@@ -108,7 +108,7 @@ test("A06-M-604 새 메시지 단추 (6명 판 낮): 위로 올려 읽는 중 �
     assert.equal(buttonNamed("새 메시지 ↓"), null, "누른 뒤에도 단추가 남음")
 })
 
-test("A06-M-605 설정 시트 탭 (6명 판, 나는 방장): 위 줄 '인게임 설정' → 제목 '설정', 탭 '채팅'·'사운드'·'방관리', '사운드' 누르면 그 탭이 눌린 상태", async () => {
+test("A06-M-605 설정 시트 탭 (6명 판, 나는 방장): 위 줄 '인게임 설정' → 제목 '설정', 탭 '채팅'·'사운드', '사운드' 누르면 그 탭이 눌린 상태", async () => {
     await dayPage()
     click(buttonNamed("인게임 설정"))
     await flush()
@@ -116,7 +116,7 @@ test("A06-M-605 설정 시트 탭 (6명 판, 나는 방장): 위 줄 '인게임 
     assert.ok(sheet, "설정 시트가 안 열림")
     assert.equal(textOf(sheet.querySelector("h2")), "설정")
     const tabs = [...sheet.querySelectorAll('[aria-label="인게임 설정 탭"] [data-testid^="setting-tab-"]')]
-    assert.deepEqual(tabs.map((tab) => textOf(tab)), ["채팅", "사운드", "방관리"])
+    assert.deepEqual(tabs.map((tab) => textOf(tab)), ["채팅", "사운드"])
     click(sheet.querySelector('[data-testid="setting-tab-sound"]'))
     await flush()
     assert.equal(document.querySelector('[data-testid="setting-tab-sound"]').getAttribute("aria-pressed"), "true")

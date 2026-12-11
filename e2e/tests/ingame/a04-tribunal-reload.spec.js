@@ -79,7 +79,7 @@ test('A04-E-116 PC 7명 판 재판 15초, 끊긴 채 마감을 넘김 → 내 �
     await expect(async () => {
         await K.calm(page);
         await K.expandBar(page);
-        await expect(K.timebar(page)).toContainText('[밤-', { timeout: 2000 });
+        await expect(K.timebar(page)).toContainText('[밤 - ', { timeout: 2000 });
     }).toPass({ timeout: 30000 });
     await K.night.expectCard(page, defendant.nickname, 'alive');
 });

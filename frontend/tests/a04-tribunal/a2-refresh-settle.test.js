@@ -11,7 +11,7 @@ test.afterEach(() => useInGameStore.getState().clearGame())
 
 const GAME = "g-a04-a2"
 const SETTLE_TEXT = "[5초 뒤 마감]"
-const TRIBUNAL_TEXT = "[재판-진행 중]"
+const TRIBUNAL_TEXT = "[재판 - 진행 중]"
 const NAMES = ["가람", "나래", "다솜", "라온", "마루", "바다", "사랑"]
 const uuidOf = (i) => `t${i}`
 const state = () => useInGameStore.getState().state

@@ -4,6 +4,8 @@ import { useRef } from "react"
 import { MODAL_COPY } from "../../constants/friendInviteModalCopy.js"
 import {
   EMPTY_CLASS,
+  EMPTY_ERROR_CLASS,
+  EMPTY_WRAP_CLASS,
   SCROLL_CLASS,
   SCROLL_WRAP_CLASS,
 } from "../../constants/friendInviteModalLayout.js"
@@ -20,18 +22,25 @@ export default function FriendInviteModalContent({
   // 직접 그린 스크롤바가 목록 스크롤 위치를 읽게 ref 같이 넘김
   const scrollRef = useRef(null)
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {/* 친구 없으면 안내 문구 띄움 */}
-      {friends.length === 0 ? (
+  if (friends.length === 0) {
+    return (
+      <div className={EMPTY_WRAP_CLASS}>
         <p role="status" className={EMPTY_CLASS}>
           {MODAL_COPY.emptyFriends}
         </p>
-      ) : null}
+        {errorMessage ? (
+          <p role="alert" className={`${EMPTY_CLASS} mt-3 text-white/65`}>
+            {errorMessage}
+          </p>
+        ) : null}
+      </div>
+    )
+  }
 
-      {/* 목록 받기·초대 보내기 실패 문구 */}
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
       {errorMessage ? (
-        <p role="alert" className={EMPTY_CLASS}>
+        <p role="alert" className={EMPTY_ERROR_CLASS}>
           {errorMessage}
         </p>
       ) : null}

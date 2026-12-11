@@ -53,7 +53,7 @@ const PHASES = [
     {
         no: 'A09-E-041', n: 8, label: '밤', phase: 'NIGHT',
         go: async (t) => { await K.toNight(t, 1); },
-        shown: async (page) => { await expect(phaseLabel(page)).toHaveText(/^\[밤-.+\]$/, { timeout: 15_000 }); },
+        shown: async (page) => { await expect(phaseLabel(page)).toHaveText(/^\[밤 - .+\]$/, { timeout: 15_000 }); },
     },
 ];
 

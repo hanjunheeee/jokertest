@@ -94,7 +94,7 @@ test("A04-F-063 8명 판: 1일 당김 → 2일 재판 진입 → 시간 바 글�
   await t.openTribunal(4)
   assert.equal(t.state().dayIndex, 2)
   assert.notEqual(barLabel(t), SETTLE_TEXT)
-  assert.equal(barLabel(t), "[재판-진행 중]")
+  assert.equal(barLabel(t), "[재판 - 진행 중]")
 })
 
 test("A04-F-064 6명 판: 모바일 위 단계 줄 — 2일 재판 당김 → \"제 2일 · 5초 뒤 마감 0:04\" 꼴", () => {

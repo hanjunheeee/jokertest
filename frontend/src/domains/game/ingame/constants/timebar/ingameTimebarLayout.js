@@ -32,9 +32,9 @@ export const NODE_GAP_CLASS =
 
 export const TRACK_NODES_LAYER_CLASS = "z-[5]"
 
-// 지금 단계 노드 아래 화살표 (위를 가리킴 — 명패+타이머에 가리지 않게)
+// 지금 단계 노드 위 화살표 (위→아래 방향, 활성 노드를 가리킴)
 export const ARROW_SIZE_CLASS =
-  "pointer-events-none absolute top-[calc(100%+0.12rem)] left-1/2 z-[7] block h-auto w-[clamp(0.92rem,5.2cqi,1.42rem)] -translate-x-1/2 rotate-180 select-none"
+  "pointer-events-none absolute bottom-[calc(100%+0.12rem)] left-1/2 z-[7] block h-auto w-[clamp(0.92rem,5.2cqi,1.42rem)] -translate-x-1/2 select-none"
 
 // @deprecated 확대 틀 제거됨
 export const EXPANDED_ARROW_SIZE_CLASS = ARROW_SIZE_CLASS

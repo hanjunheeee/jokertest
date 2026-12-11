@@ -14,6 +14,9 @@ import {
   getStatusLineInset,
   getTextFieldInset,
   MSG_LIST_CONTAINER_CLASS,
+  getInGameChatTextScaleStyle,
+  getNightChatClosedMsgClass,
+  NIGHT_CHAT_CLOSED_ROW_CLASS,
   STATUS_LINE_WRAP_CLASS,
   TEXT_FIELD_ROW_CLASS,
 } from "../../constants/chat/ingameChatLayout.js"
@@ -26,12 +29,18 @@ import { INGAME_TIMER_PLACEMENT } from "../../constants/timebar/ingameTimerPlace
 import InGamePhaseTurnTimerPanel from "../timebar/InGamePhaseTurnTimerPanel.jsx"
 import PublicAsset from "@/shared/ui/PublicAsset"
 import { useInGameStore } from "../../store/ingameStore.js"
+import { useSettingsStore } from "../../../../settings/store/settingsStore.js"
+import { INGAME_SETTING_CHAT_SLIDER } from "../../constants/controls/ingameSetting/ingameSettingData.js"
 import {
   isNightChatInputClosed,
   isRoleRevealChatLocked,
   NIGHT_CITIZEN_CHAT_CLOSED_TEXT,
   ROLE_REVEAL_CHAT_LOCKED_TEXT,
 } from "../../utils/inGameChatChannel.js"
+
+function selectChatTextSize(state) {
+  return state.chatTextSize ?? INGAME_SETTING_CHAT_SLIDER.defaultValue
+}
 
 // 틀 바탕·틀 그림 모양 (보드 모양만 눌러서 크게 보기라 손가락 커서)
 const CHAT_ROOT_CLASS =
@@ -81,6 +90,7 @@ function ChatTextFieldRow({
   onDraftChange,
   truncateDraftOnInput,
   onSend,
+  sendBtnShiftClass = null,
 }) {
   return (
     <div
@@ -106,7 +116,7 @@ function ChatTextFieldRow({
       />
       <InGameChatSendButton
         onSend={onSend}
-        className={getSendBtnShiftClass(variant)}
+        className={sendBtnShiftClass ?? getSendBtnShiftClass(variant)}
         disabled={inputLocked}
       />
     </div>
@@ -120,12 +130,15 @@ export default function InGameChatContent({
   showEmbeddedPhaseTimer = false, embeddedPhaseTimerStatusLabel = null,
   embeddedPhaseTimerRemainingRatio = 0, embeddedPhaseTimerRemainingSec = null,
   embeddedPhaseTimerShowResourcesWithoutLabel = false,
+  sendBtnShiftClass = null,
 }) {
   const [layoutReady, setLayoutReady] = useState(false)
   const inputWrapRef = useRef(null)
   const isBoard = variant === "board"
   const roleRevealLocked = useInGameStore((s) => isRoleRevealChatLocked(s.state))
   const nightInputClosed = useInGameStore((s) => isNightChatInputClosed(s.state))
+  const chatTextSize = useSettingsStore(selectChatTextSize)
+  const nightChatClosedTextStyle = getInGameChatTextScaleStyle(chatTextSize)
   const inputLocked = roleRevealLocked
   const hideInputRow = nightInputClosed
   const textFieldWidth = useTextFieldWidth(inputWrapRef, layoutReady, hideInputRow)
@@ -179,10 +192,15 @@ export default function InGameChatContent({
         </div>
         {hideInputRow ? (
           <div
-            className={TEXT_FIELD_ROW_CLASS}
+            className={NIGHT_CHAT_CLOSED_ROW_CLASS}
             style={getTextFieldInset(variant, { withEmbeddedPhaseTimer: useUnifiedFrame })}
           >
-            <p role="status" data-night-chat-closed="" className="text-center text-sm text-black">
+            <p
+              role="status"
+              data-night-chat-closed=""
+              className={getNightChatClosedMsgClass(variant)}
+              style={nightChatClosedTextStyle}
+            >
               {NIGHT_CITIZEN_CHAT_CLOSED_TEXT}
             </p>
           </div>
@@ -191,6 +209,7 @@ export default function InGameChatContent({
             variant={variant} useUnifiedFrame={useUnifiedFrame}
             inputLocked={inputLocked} inputWrapRef={inputWrapRef}
             draft={draft} onDraftChange={onDraftChange} truncateDraftOnInput={truncateDraftOnInput} onSend={handleSend}
+            sendBtnShiftClass={sendBtnShiftClass}
           />
         )}
         <div className={STATUS_LINE_WRAP_CLASS} style={getStatusLineInset(variant)}>

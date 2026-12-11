@@ -249,7 +249,7 @@ async function expectSaved(page, hiddenNames = [], from = 0) {
 async function expectQuietNight(page, role) {
     // 단계 줄: 그 직업 차례 글, 다 골라 마감이 당겨졌으면 "5초 뒤 마감"
     // 명패 글 "[밤-의사]" 꼴 (합친 뒤 명패+시간패널)
-    await expect(talk.phaseLine(page)).toContainText(new RegExp(`밤-${ui.ROLE_LABELS[role]}|5초 뒤 마감`), { timeout: 15_000 });
+    await expect(talk.phaseLine(page)).toContainText(new RegExp(`\\[밤 - ${night.TIMEBAR_ACTION_LABELS[role]}\\]|5초 뒤 마감`), { timeout: 15_000 });
     const shows = (await logOf(page)).filter((e) => ['kill', 'msg', 'report', 'wait'].includes(e.kind));
     expect(shows, '밤 동안 연출 기록').toEqual([]);
     await expect(showMarks(page)).toHaveCount(0);

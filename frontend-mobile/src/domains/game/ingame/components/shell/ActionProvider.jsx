@@ -3,6 +3,7 @@
 import { InGameActionContext } from "@/domains/game/ingame/context/InGameActionContext.jsx"
 import { useInGameStore } from "@/domains/game/ingame/store/ingameStore.js"
 import { useInGameActionPanel } from "@/domains/game/ingame/hooks/useInGameActionPanel.js"
+import { InGamePlayerCardMenuProvider } from "@/domains/game/ingame/hooks/useInGamePlayerCardMenu.js"
 
 export default function ActionProvider({ interactionBlocked = false, children }) {
   const actionPanelValue = useInGameActionPanel({ interactionBlocked })
@@ -10,7 +11,9 @@ export default function ActionProvider({ interactionBlocked = false, children })
 
   return (
     <InGameActionContext.Provider value={{ ...actionPanelValue, hostUuid }}>
-      {children}
+      <InGamePlayerCardMenuProvider>
+        {children}
+      </InGamePlayerCardMenuProvider>
     </InGameActionContext.Provider>
   )
 }

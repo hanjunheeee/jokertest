@@ -9,7 +9,7 @@ const K = require('./_a09-simple-kit');
 const H = require('./_a09-hard-kit');
 
 // 펼친 시간 바의 낮 단계 글
-const dayLabel = (page) => K.timebar(page).getByText('[낮-토론과 투표]', { exact: true });
+const dayLabel = (page) => K.timebar(page).getByText('[낮 - 토론과 투표]', { exact: true });
 
 test('A09-E-001 PC 5명 판, 산 채로 "게임 나가기" → 확인 창에 패배·골드·탈주 제한 글 @game @smoke', async ({ user, table }) => {
     const t = await K.seat(table, user, { n: 5 });

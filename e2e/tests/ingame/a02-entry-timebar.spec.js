@@ -14,7 +14,7 @@ const entryCover = (page) => page.locator('[data-ingame-entry-preparing]');
 const revealDialog = (page) => page.getByRole('dialog', { name: '내 역할 보기' });
 
 // 명패+타이머 판: 자리가 시간 바면 바 위(timebar-embedded), 채팅 틀이면 틀 위(chat-embedded) — 단계 글 "[낮-토론과 투표]"와 "00:00" 꼴 남은 시간
-const DAY_LABEL = '[낮-토론과 투표]';
+const DAY_LABEL = '[낮 - 토론과 투표]';
 const plate = (page, where) => page.locator(`[data-ingame-phase-timer="${where}-embedded"]`);
 const timebar = (page) => page.getByLabel(/^제 \d+일 시간 흐름$/);
 

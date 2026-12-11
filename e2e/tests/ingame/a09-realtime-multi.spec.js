@@ -232,7 +232,7 @@ test('A09-H-009 5명 판(사람 2 + 봇 3) 역할 확인 중 ㄴ 오프라인 �
     expect(row.isParticipating).toBe(true);
     await expect(b.page).toHaveURL(/\/ingame/);
     const theirs = await H.readClock(b.page);
-    expect(theirs.label).toMatch(/^\[낮-/);
+    expect(theirs.label).toMatch(/^\[낮 - /);
     expect(theirs.label).toBe((await H.readClock(a.page)).label);
     await K.sleepUntil(dropAt + GRACE_MS + TOL);
     expect((await t.player(U(b))).alive).toBe(true);

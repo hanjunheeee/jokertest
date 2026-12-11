@@ -18,12 +18,21 @@ import SettingKickPlayerModalShell from "@/domains/game/ingame/components/contro
 import MatchingHostActionButtons from "../components/MatchingHostActionButtons.jsx"
 import SettingsPendingNotice from "../components/settingsEdit/SettingsPendingNotice.jsx"
 import SettingsEditOverlay from "../components/settingsEdit/SettingsEditOverlay.jsx"
-
+import MatchingChatToggleButton from "../components/MatchingChatToggleButton.jsx"
+import InGameChatCloseupOverlay from "@/domains/game/ingame/components/chat/InGameChatCloseupOverlay.jsx"
+import { MatchingRoomPlayerSessionProvider } from "../components/chat/MatchingRoomPlayerSessionProvider.jsx"
+import { useMatchingRoomChatPanel } from "../hooks/useMatchingRoomChatPanel.js"
+import {
+  MATCHING_RIGHT_ACTIONS_ROW_CLASS,
+  MATCHING_RIGHT_ACTION_BTN_CLASS,
+  MATCHING_RIGHT_ACTION_BTN_IMG_CLASS,
+} from "../constants/matchingPageControlsLayout.js"
 export default function GameMatchingPage() {
   const activeInGame = useInGameStore((s) => shouldLeaveMatchingForInGame(s.gameId, s.state))
   // 끝난 판(ENDED)이라도 지금 판이 있으면 목록으로 안 보냄: 시작 직후 끝난 판은 인게임 이동 뒤 결과 화면으로 감
   const hasGame = useInGameStore((s) => hasCurrentInGame(s.gameId, s.state))
   const pageState = useMatchingPage()
+  const matchingChat = useMatchingRoomChatPanel()
   if (activeInGame) return <Navigate to="/ingame" replace />
   if (!pageState.canStayOnMatchingPage) return hasGame ? null : <Navigate to="/multiplay" replace />
 
@@ -127,17 +136,35 @@ export default function GameMatchingPage() {
       <MatchingPageControls
         visible={uiVisible}
         onBack={handleBack}
-        rightControls={canOpenFriendInvite ? (
-          <FriendListToggleButton
-            open={friendInviteModalOpen}
-            ariaLabel="친구 초대"
-            onOpen={() => {
-              if (friendInviteModalOpen) closeFriendInviteModal()
-              else openFriendInviteModal()
-            }}
-          />
-        ) : null}
+        rightControls={
+          matchingChat.chatAvailable || canOpenFriendInvite ? (
+            <div className={MATCHING_RIGHT_ACTIONS_ROW_CLASS}>
+              {matchingChat.chatAvailable ? (
+                <MatchingChatToggleButton
+                  open={matchingChat.closeupOpen}
+                  onToggle={matchingChat.toggleCloseup}
+                />
+              ) : null}
+              {canOpenFriendInvite ? (
+                <FriendListToggleButton
+                  open={friendInviteModalOpen}
+                  ariaLabel="친구 초대"
+                  className={MATCHING_RIGHT_ACTION_BTN_CLASS}
+                  imgClassName={MATCHING_RIGHT_ACTION_BTN_IMG_CLASS}
+                  onOpen={() => {
+                    if (friendInviteModalOpen) closeFriendInviteModal()
+                    else openFriendInviteModal()
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : null
+        }
       />
+
+      <MatchingRoomPlayerSessionProvider>
+        <InGameChatCloseupOverlay {...matchingChat.closeupProps} />
+      </MatchingRoomPlayerSessionProvider>
 
       <FriendInviteModalShell
         open={friendInviteModalOpen}
@@ -152,7 +179,7 @@ export default function GameMatchingPage() {
       </FriendInviteModalShell>
 
       {/* 다른 창이 떠 있을 땐 방장 버튼 숨김 */}
-      {!settingsOpen && !kickModalOpen && !friendInviteModalOpen ? (
+      {!settingsOpen && !kickModalOpen && !friendInviteModalOpen && !matchingChat.closeupOpen ? (
         <MatchingHostActionButtons
           visible={uiVisible}
           canEditSettings={canEditSettings}

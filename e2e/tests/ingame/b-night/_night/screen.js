@@ -6,6 +6,7 @@ const { expect } = require('@playwright/test');
 const { ROLE_LABELS } = require('../../../../helpers/ui');
 
 const ACTION_LABELS = Object.freeze({ JOKER: '암살', DOCTOR: '보호', GUARD: '조사', WITCH_HUNTER: '확인' });
+const TIMEBAR_ACTION_LABELS = Object.freeze({ JOKER: '암살', DOCTOR: '치료', GUARD: '조사', WITCH_HUNTER: '확인' });
 const TURN_MESSAGES = Object.freeze({
     JOKER: '광대의 시간입니다',
     DOCTOR: '의사의 시간입니다',
@@ -13,7 +14,9 @@ const TURN_MESSAGES = Object.freeze({
     WITCH_HUNTER: '마녀사냥꾼의 시간입니다',
 });
 // 시간 바 상태 글 (PC 빌드본은 시간 바를 펼쳤을 때만 보임, 표가 다 차 마감이 당겨진 5초 동안은 '[5초 뒤 마감]'으로 바뀜)
-const TURN_TAGS = Object.freeze({ JOKER: '[밤-광대]', DOCTOR: '[밤-의사]', GUARD: '[밤-경비원]', WITCH_HUNTER: '[밤-마녀사냥꾼]' });
+const TURN_TAGS = Object.freeze(
+    Object.fromEntries(Object.entries(TIMEBAR_ACTION_LABELS).map(([role, action]) => [role, `[밤 - ${action}]`])),
+);
 // 역할 이름 화면 글자는 helpers/ui.js 것 그대로 (옛 이름 ROLE_NAMES)
 const ROLE_NAMES = ROLE_LABELS;
 
@@ -98,4 +101,4 @@ async function reachResult(page, { timeout = 60000 } = {}) {
     }).toPass({ timeout: 45000 });
 }
 
-module.exports = { ACTION_LABELS, TURN_MESSAGES, TURN_TAGS, ROLE_NAMES, josa, recordUi, readUi, reachResult };
+module.exports = { ACTION_LABELS, TIMEBAR_ACTION_LABELS, TURN_MESSAGES, TURN_TAGS, ROLE_NAMES, josa, recordUi, readUi, reachResult };

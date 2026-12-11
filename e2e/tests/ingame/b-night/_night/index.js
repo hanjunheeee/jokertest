@@ -11,10 +11,10 @@ const {
     cardButton, cardStatus, expectCard, closeNotices, closeDawnReport, closeRoleReveal, keepWatching,
     openCardMenu, expectNoCardMenu, nightMenuItem, nightActUi, skipButton, nightSkipUi,
 } = require('./cards');
-const { ACTION_LABELS, TURN_MESSAGES, TURN_TAGS, ROLE_NAMES, josa, recordUi, readUi, reachResult } = require('./screen');
+const { ACTION_LABELS, TIMEBAR_ACTION_LABELS, TURN_MESSAGES, TURN_TAGS, ROLE_NAMES, josa, recordUi, readUi, reachResult } = require('./screen');
 
 module.exports = {
-    ACTION_LABELS, TURN_MESSAGES, TURN_TAGS, ROLE_NAMES, josa, sleep, custom, roles, setup, advanceUntilSettled, toTurn, toNight, toDay, toEnd, turnOrder, eventsOf,
+    ACTION_LABELS, TIMEBAR_ACTION_LABELS, TURN_MESSAGES, TURN_TAGS, ROLE_NAMES, josa, sleep, custom, roles, setup, advanceUntilSettled, toTurn, toNight, toDay, toEnd, turnOrder, eventsOf,
     cardButton, cardStatus, expectCard, closeNotices, closeDawnReport, closeRoleReveal, keepWatching, openCardMenu, expectNoCardMenu,
     nightMenuItem, nightActUi, skipButton, nightSkipUi, recordUi, readUi, waitDead, rowOf, aliveCount, reachResult, botNight,
     advanceToEnd, publicWinResult,

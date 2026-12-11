@@ -10,3 +10,6 @@ export const INGAME_CONTROLS_ASSETS = {
 export const INGAME_ROLE_REVEAL_BUTTON_SRC = "/button/직업모달 표시버튼2.webp".normalize("NFD")
 
 export const INGAME_ROLE_REVEAL_BUTTON_LABEL = "내 역할 보기"
+
+// PC 왼쪽 위 플레이어 목록·밤 직업 행동 (낮/밤 같은 그림, aria-label만 단계별)
+export const INGAME_ROSTER_CONTROL_BUTTON_SRC = "/button/플레이어목록버튼.png".normalize("NFD")

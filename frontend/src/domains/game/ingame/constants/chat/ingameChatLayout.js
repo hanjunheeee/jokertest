@@ -66,6 +66,10 @@ const TEXT_TYPOGRAPHY_SCALED_CLASS =
 const CLOSEUP_TEXT_TYPOGRAPHY_SCALED_CLASS =
   "font-subheading text-[clamp(calc(0.95rem*var(--ingame-chat-text-scale,1)),calc(4.15cqi*var(--ingame-chat-text-scale,1)),calc(1.28rem*var(--ingame-chat-text-scale,1)))] font-bold leading-[1.35] tracking-[0.04em] text-[#140c08]"
 
+// 클로즈업 목록(시각·닉·본문)만 입력칸보다 한 단계 크게
+const CLOSEUP_MESSAGE_TEXT_TYPOGRAPHY_SCALED_CLASS =
+  "font-subheading text-[clamp(calc(0.98rem*var(--ingame-chat-text-scale,1)),calc(4.35cqi*var(--ingame-chat-text-scale,1)),calc(1.34rem*var(--ingame-chat-text-scale,1)))] font-bold leading-[1.35] tracking-[0.04em] text-[#140c08]"
+
 export const INGAME_CHAT_TEXT_SCALED_FONT_SIZE =
   "clamp(calc(0.72rem*var(--ingame-chat-text-scale,1)),calc(3.2cqi*var(--ingame-chat-text-scale,1)),calc(0.92rem*var(--ingame-chat-text-scale,1)))"
 
@@ -86,6 +90,11 @@ export function getInGameChatScaledTypographyClass(variant = "board") {
   return variant === "closeup"
     ? CLOSEUP_TEXT_TYPOGRAPHY_SCALED_CLASS
     : TEXT_TYPOGRAPHY_SCALED_CLASS
+}
+
+function getInGameChatMessageScaledTypographyClass(variant = "board") {
+  if (variant === "closeup") return CLOSEUP_MESSAGE_TEXT_TYPOGRAPHY_SCALED_CLASS
+  return getInGameChatScaledTypographyClass(variant)
 }
 
 // 설정 글자 크기를 CSS 변수 값으로
@@ -109,7 +118,7 @@ export function getInGameChatTextScale(chatTextSize) {
 
 // 시간·입력칸·자리 글 모양 (종류별 글자 모양 붙임, 시간은 흐리게 하면 종이 위에서 안 보여 그대로)
 export function getInGameChatMessageTimeClass(variant = "board") {
-  return `shrink-0 ${MSG_READ_ONLY_CLASS} ${getInGameChatScaledTypographyClass(variant)}`
+  return `shrink-0 ${MSG_READ_ONLY_CLASS} ${getInGameChatMessageScaledTypographyClass(variant)}`
 }
 
 export function getInGameChatInputClass(variant = "board") {
@@ -130,11 +139,11 @@ function getTextWrapTrimClass(variant = "board") {
 
 // 본문·보낸 사람 글 모양 (종류별 글자 모양 붙임)
 export function getInGameChatMessageBodyClass(variant = "board") {
-  return `min-w-0 box-border ${MSG_READ_ONLY_CLASS} ${getInGameChatScaledTypographyClass(variant)} ${TEXT_WRAP_CLASS} ${getTextWrapTrimClass(variant)}`
+  return `min-w-0 box-border ${MSG_READ_ONLY_CLASS} ${getInGameChatMessageScaledTypographyClass(variant)} ${TEXT_WRAP_CLASS} ${getTextWrapTrimClass(variant)}`
 }
 
 export function getInGameChatMessageSenderClass(variant = "board") {
-  return `shrink-0 ${MSG_READ_ONLY_CLASS} ${getInGameChatScaledTypographyClass(variant)}`
+  return `shrink-0 ${MSG_READ_ONLY_CLASS} ${getInGameChatMessageScaledTypographyClass(variant)}`
 }
 
 // 종류별 한 줄 입력 높이·입력칸 고정 높이
@@ -236,6 +245,15 @@ export function getSendBtnShiftClass(variant = "board") {
 // 입력 줄·메시지 목록·메시지 줄 모양 (목록 위쪽은 흐리게)
 export const TEXT_FIELD_ROW_CLASS =
   "absolute flex min-h-0 items-center gap-[clamp(0.15rem,1cqi,0.35rem)]"
+
+// 밤 시민 채팅 닫힘 까닭 글·입력 줄 (가로·세로 가운데)
+export const NIGHT_CHAT_CLOSED_ROW_CLASS =
+  `${TEXT_FIELD_ROW_CLASS} justify-center`
+
+// 밤 귀족 채팅 닫힘 안내 (입력칸 자리, 목록과 글자 크기 분리)
+export function getNightChatClosedMsgClass(variant = "board") {
+  return `text-center text-black ${getInGameChatScaledTypographyClass(variant)}`
+}
 
 export const MSG_LIST_CONTAINER_CLASS =
   "absolute min-h-0 [mask-image:linear-gradient(to_bottom,transparent_0%,#000_14%,#000_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,#000_14%,#000_100%)]"

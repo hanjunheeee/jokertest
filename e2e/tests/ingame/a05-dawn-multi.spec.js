@@ -178,7 +178,8 @@ async function tidy(page) {
 
 /** 화면이 그 밤 차례까지 따라옴 (다 골라 마감이 당겨졌으면 "[5초 뒤 마감]") */
 async function turnShown(page, role) {
-    const label = new RegExp(`\\[밤-${ui.ROLE_LABELS[role]}\\]|\\[5초 뒤 마감\\]`);
+    const action = night.TIMEBAR_ACTION_LABELS[role];
+    const label = new RegExp(`\\[밤 - ${action}\\]|\\[5초 뒤 마감\\]`);
     await expect(page.getByText(label).first()).toBeVisible({ timeout: 15_000 });
 }
 

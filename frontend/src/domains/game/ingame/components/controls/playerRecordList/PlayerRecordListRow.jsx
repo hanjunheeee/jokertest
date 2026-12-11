@@ -27,9 +27,9 @@ export default function PlayerRecordListRow({
 }) {
   const { getThemeStylesByPlayerId } = useInGamePlayerSessionContext()
   const themeStyles = playerId ? getThemeStylesByPlayerId(playerId) : null
-  const nameStyle = resolvePlayerListNicknameStyle(themeStyles) ?? undefined
+  const nicknameStyle = resolvePlayerListNicknameStyle(themeStyles)
   const nameClass =
-    `${NAME_CLASS} ${nameStyle ? PLAYER_LIST_NICKNAME_CLASS : ""}`.trim()
+    `${NAME_CLASS} ${nicknameStyle ? PLAYER_LIST_NICKNAME_CLASS : "text-[#2c1d11]"}`.trim()
 
   // 전적 글은 formatPlayerRecordStats가 만듦 (숫자 없으면 조회 실패)
   return (
@@ -44,7 +44,7 @@ export default function PlayerRecordListRow({
 
         <div className={INFO_CLASS}>
           <div className={NAME_ROW_CLASS}>
-            <p className={nameClass} style={nameStyle}>
+            <p className={nameClass} style={nicknameStyle ?? undefined} data-record-nickname="">
               {name}
             </p>
             <p

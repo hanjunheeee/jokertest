@@ -126,7 +126,7 @@ async function startSecondGame({ t, host, user, humanJoins = true }) {
     return t2;
 }
 
-test('A08-E-037 5명 판(사람이 방장): 판 중 설정 창에 "방관리" 탭 있음, "다음 게임 설정 유지" 스위치 없음 @game', async ({ user, bots }) => {
+test('A08-E-037 5명 판(사람이 방장): 판 중 설정 창에 채팅·사운드 탭만, "다음 게임 설정 유지" 스위치 없음 @game', async ({ user, bots }) => {
     const page = user.page;
     const botList = await bots.spawn(4);
     const t = await hostGame({ host: user, botList, roles: { [U(user)]: 'CITIZEN', [U(botList.at(-1))]: 'JOKER' } });
@@ -136,18 +136,19 @@ test('A08-E-037 5명 판(사람이 방장): 판 중 설정 창에 "방관리" �
     const dialog = await openIngameSettings(page);
     const tabs = dialog.getByRole('navigation', { name: '인게임 설정 탭' }).getByRole('button');
     await expect(tabs.first()).toBeVisible();
-    await expect(tabs.filter({ hasText: '방관리' })).toHaveCount(1);
+    await expect(tabs.filter({ hasText: '방관리' })).toHaveCount(0);
+    await expect(tabs.filter({ hasText: '채팅' })).toHaveCount(1);
+    await expect(tabs.filter({ hasText: '사운드' })).toHaveCount(1);
 
     const count = await tabs.count();
-    expect(count).toBeGreaterThan(0);
+    expect(count).toBe(2);
     for (let i = 0; i < count; i += 1) {
         await tabs.nth(i).click();
         await expect(dialog).not.toContainText(KEEP_SWITCH);
         await expect(dialog.getByRole('checkbox', { name: /유지/ })).toHaveCount(0);
         await expect(dialog.getByRole('switch', { name: /유지/ })).toHaveCount(0);
     }
-    await dialog.getByRole('button', { name: '방관리' }).click();
-    await expect(dialog.getByTestId('ingame-room-tab-notice')).toBeVisible();
+    await expect(dialog.getByTestId('ingame-room-tab-notice')).toHaveCount(0);
 });
 
 test('A08-E-038 6명 판: 사람(방장) + 봇 3만 대기방으로·준비 → "게임시작"이 미리 꺼지고 까닭 글 "5명부터 시작할 수 있습니다. (지금 4명)"이 읽힘 @game', async ({ user, bots }) => {

@@ -9,8 +9,11 @@ export {
   VOTE_FRAME_IMG_CLASS as FRIEND_INVITE_MODAL_FRAME_IMAGE_CLASS,
   VOTE_PANEL_INNER_CLASS as FRIEND_INVITE_MODAL_INNER_CLASS,
   INGAME_VOTE_PANEL_INSET as FRIEND_INVITE_MODAL_INSET,
-  INGAME_VOTE_TITLE_CLASS as FRIEND_INVITE_MODAL_TITLE_CLASS,
 } from "@/domains/game/ingame/constants/vote/ingameVoteLayout.js"
+
+// 투표 현황 제목과 같으나 친구 초대 틀에 맞게 조금 아래
+export const FRIEND_INVITE_MODAL_TITLE_CLASS =
+  "pointer-events-none absolute left-1/2 top-[clamp(2.15rem,5.95cqi,2.7rem)] z-[2] w-[clamp(9rem,36cqi,12rem)] -translate-x-1/2 text-center font-display text-[clamp(1.32rem,4.95cqi,1.72rem)] font-medium leading-none tracking-normal text-[#f5e8c8] antialiased [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
 
 export const SHELL_CLASS = "fixed inset-0 z-[52]"
 
@@ -49,7 +52,13 @@ export const NAME_CLASS =
 export const STATS_CLASS =
   "min-w-0 truncate font-subheading app-text-scaled [--app-text-size:clamp(0.78rem,1.02vw,0.92rem)] font-bold leading-none text-white/55 tabular-nums"
 
+export const EMPTY_WRAP_CLASS =
+  "flex min-h-0 flex-1 flex-col items-center justify-center px-[clamp(0.75rem,2.5cqi,1.25rem)]"
+
 export const EMPTY_CLASS =
+  "text-center font-subheading app-text-scaled [--app-text-size:clamp(0.88rem,2.65cqi,1.08rem)] font-bold leading-snug text-white/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
+
+export const EMPTY_ERROR_CLASS =
   "mb-[clamp(0.35rem,1cqi,0.5rem)] shrink-0 text-center font-subheading app-text-scaled [--app-text-size:clamp(0.58rem,1.85cqi,0.72rem)] font-bold text-white/70"
 
 export const ROW_ACTION_BTN_CLASS =

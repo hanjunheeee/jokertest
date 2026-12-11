@@ -10,8 +10,11 @@ export {
   VOTE_FRAME_IMG_CLASS as INGAME_KICK_PLAYER_MODAL_FRAME_IMAGE_CLASS,
   VOTE_PANEL_INNER_CLASS as INGAME_KICK_PLAYER_MODAL_INNER_CLASS,
   INGAME_VOTE_PANEL_INSET as INGAME_KICK_PLAYER_MODAL_INSET,
-  INGAME_VOTE_TITLE_CLASS as INGAME_KICK_PLAYER_MODAL_TITLE_CLASS,
 } from "../../vote/ingameVoteLayout.js"
+
+// 투표 현황 제목과 같으나 친구 초대·추방 틀에 맞게 조금 아래 (친구 초대와 동일)
+export const INGAME_KICK_PLAYER_MODAL_TITLE_CLASS =
+  "pointer-events-none absolute left-1/2 top-[clamp(2.15rem,5.95cqi,2.7rem)] z-[2] w-[clamp(9rem,36cqi,12rem)] -translate-x-1/2 text-center font-display text-[clamp(1.32rem,4.95cqi,1.72rem)] font-medium leading-none tracking-normal text-[#f5e8c8] antialiased [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
 
 // 화면 전체 덮개와 가운데 정렬
 export const MODAL_SHELL_CLASS = "fixed inset-0 z-[52]"
@@ -24,10 +27,10 @@ export const MODAL_WRAP_CLASS =
 
 // 안내 글 두 줄
 export const MODAL_SUBTITLE_CLASS =
-  "mb-[clamp(0.28rem,0.8cqi,0.4rem)] shrink-0 text-center font-subheading text-[clamp(0.62rem,2.1cqi,0.78rem)] font-bold leading-snug text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
+  "mb-[clamp(0.32rem,0.95cqi,0.48rem)] shrink-0 text-center font-subheading app-text-scaled [--app-text-size:clamp(0.88rem,2.65cqi,1.05rem)] font-bold leading-snug text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
 
 export const MODAL_NOTICE_CLASS =
-  "mb-[clamp(0.55rem,1.6cqi,0.75rem)] shrink-0 text-center font-subheading text-[clamp(0.58rem,1.85cqi,0.72rem)] font-bold leading-snug text-white/75 [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
+  "mb-[clamp(0.55rem,1.6cqi,0.75rem)] shrink-0 text-center font-subheading app-text-scaled [--app-text-size:clamp(0.82rem,2.45cqi,0.98rem)] font-bold leading-snug text-white/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
 
 // 대상 목록 스크롤 (기본 스크롤바 숨김)
 export const MODAL_SCROLL_WRAP_CLASS = "relative min-h-0 flex-1"

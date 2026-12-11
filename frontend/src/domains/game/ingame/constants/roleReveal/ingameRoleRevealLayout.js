@@ -12,36 +12,36 @@ export const PANEL_CLASS = "pointer-events-auto relative"
 
 // 머리·닉네임·역할 이름·진영 표·설명 (양피지 위라 글은 전부 역할 이름과 같은 짙은 갈색 — 옅은 갈색은 어두운 얼룩 자리에서 안 보임)
 export const HEADER_CLASS =
-  "w-full space-y-1 border-b border-[#6b4321]/40 pb-[clamp(0.45rem,1.2vw,0.65rem)] text-center"
+  "w-full space-y-0.5 border-b border-[#6b4321]/40 pb-[clamp(0.35rem,1vw,0.5rem)] text-center"
 
 export const NICKNAME_CLASS =
-  "text-[clamp(1.05rem,2.65vw,1.25rem)] font-semibold tracking-wide text-[#3a1a0c]"
+  "text-[clamp(0.88rem,2.15vw,1.05rem)] font-semibold tracking-wide text-[#3a1a0c]"
 
 export const ROLE_NAME_CLASS =
-  "font-display text-[clamp(1.65rem,4.8vw,2.65rem)] font-medium tracking-wide text-[#3a1a0c] antialiased"
+  "font-display text-[clamp(1.28rem,3.55vw,2rem)] font-medium leading-tight tracking-wide text-[#3a1a0c] antialiased"
 
 export const DESC_CLASS =
-  "text-[clamp(0.88rem,2.2vw,1.02rem)] leading-relaxed text-[#3a1a0c]"
+  "text-[clamp(0.78rem,1.85vw,0.92rem)] leading-snug text-[#3a1a0c]"
 
 // 진영 글 ("광대 진영"·"시민 진영"), 직업 이름 아래 한 줄
 export const TEAM_LABEL_CLASS =
-  "text-[clamp(0.85rem,2.1vw,1rem)] font-semibold tracking-wide text-[#3a1a0c]"
+  "text-[clamp(0.76rem,1.75vw,0.9rem)] font-semibold tracking-wide text-[#3a1a0c]"
 
 // 머리 글(닉네임·직업·진영)만 묶음 — 스탠딩은 본문 아래 별도
 export const HEADER_ROW_CLASS =
   "flex w-full flex-col items-center justify-center"
 
-// 본문(설명) 아래 가운데 스탠딩
+// 본문(설명) 아래 가운데 스탠딩 (잘리지 않게 overflow 숨김 없음, 폭만 제한)
 export const STANDING_WRAP_CLASS =
-  "mt-[clamp(0.5rem,1.35vw,0.8rem)] flex w-full justify-center"
+  "mt-[clamp(0.35rem,1vw,0.55rem)] flex w-full max-w-full shrink-0 justify-center"
 
-// 내 서 있는 그림
+// 내 서 있는 그림 — 글보다 크게, object-contain으로 전신이 보이게
 export const STANDING_IMG_CLASS =
-  "h-[clamp(6.35rem,18.5vw,10.5rem)] w-auto shrink-0 select-none object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.35)]"
+  "h-[clamp(7rem,19vw,10.75rem)] w-auto max-w-[min(100%,20rem)] shrink-0 select-none object-contain object-bottom drop-shadow-[0_5px_10px_rgba(0,0,0,0.32)]"
 
 // 같은 편 목록과 이름 칩
 export const ALLY_SECTION_CLASS =
-  "w-full rounded border border-[#6b4321]/35 bg-black/5 p-[clamp(0.45rem,1.2vw,0.65rem)] text-[clamp(0.78rem,1.9vw,0.9rem)] text-[#3a1a0c]"
+  "w-full rounded border border-[#6b4321]/35 bg-black/5 p-[clamp(0.38rem,1vw,0.55rem)] text-[clamp(0.72rem,1.7vw,0.84rem)] text-[#3a1a0c]"
 
 export const ALLY_LIST_CLASS =
   "mt-1 flex flex-wrap justify-center gap-1.5"

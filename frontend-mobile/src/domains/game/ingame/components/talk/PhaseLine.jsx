@@ -9,7 +9,7 @@ const PILL_CLASS =
 // "[낮-토론과 투표]" → "낮 토론" (위 줄 버튼 옆이라 폭이 좁음 → 세부는 첫 낱말만, 전체 글은 펼친 진행 바에)
 function plainLabel(statusLabel) {
     if (!statusLabel) return ""
-    const [kind, detail = ""] = statusLabel.replace(/^\[|\]$/g, "").split("-")
+    const [kind, detail = ""] = statusLabel.replace(/^\[|\]$/g, "").split("-").map((part) => part.trim())
     // "토론과 투표" → "토론" (첫 낱말 끝 이음말 '과·와' 뗌)
     const firstWord = (detail.trim().split(/\s+/)[0] ?? "").replace(/[과와]$/, "")
     return firstWord ? `${kind} ${firstWord}` : kind

@@ -1,6 +1,6 @@
-// 시간 바 상태 글 고르기(밤엔 [밤-차례 직업], 낮·재판엔 고정 글) + 마감 당김 표시 넣기·읽기
+// 시간 바 상태 글 고르기(밤엔 [밤 - 행동 이름], 낮·재판엔 고정 글) + 마감 당김 표시 넣기·읽기
 // 인게임 화면·시간 바·모바일 진행 바와 단계 줄이 글을 쓰고, 마감 당김은 판 진행 이벤트 손잡이가 넣음
-import { getInGameNightTurnAnnouncement } from "../constants/nightTurn/ingameNightTurnAnnouncement.js"
+import { getInGameNightTimebarActionLabel } from "../constants/actions/ingameActionPanel.js"
 import {
   INGAME_TIMEBAR_DAY_STATUS_MESSAGE,
   INGAME_TIMEBAR_NIGHT_STATUS_MESSAGE,
@@ -76,11 +76,11 @@ export function selectInGameTimebarStatusLabel(state) {
     const dayIndex = state.dayIndex
     if (!Number.isInteger(dayIndex) || dayIndex < 0) return null
 
-    // 아는 직업 차례면 직업 이름, 차례 사이·모르는 직업이면 기본 밤 글 (다른 사람 역할 안 새게)
+    // 아는 밤 차례면 행동 이름(암살·치료 등), 차례 사이·모르는 차례면 기본 밤 글
     const role = selectInGameNightTurnRole(state)
-    const roleLabel = getInGameNightTurnAnnouncement(role, dayIndex)?.label
-    if (typeof roleLabel === "string" && roleLabel.length > 0) {
-      return formatInGameTimebarPhaseTag("밤", roleLabel)
+    const actionLabel = getInGameNightTimebarActionLabel(role, dayIndex)
+    if (typeof actionLabel === "string" && actionLabel.length > 0) {
+      return formatInGameTimebarPhaseTag("밤", actionLabel)
     }
 
     return INGAME_TIMEBAR_NIGHT_STATUS_MESSAGE

@@ -12,9 +12,9 @@ const { computeInGameNightTurnRemainingSec } = await import("../../src/domains/g
 test.afterEach(() => resetAll())
 
 const SETTLE_LABEL = "[5초 뒤 마감]"
-const DAY_LABEL = "[낮-토론과 투표]"
-const TRIBUNAL_LABEL = "[재판-진행 중]"
-const NIGHT_LABEL = "[밤-활동 시간]"
+const DAY_LABEL = "[낮 - 토론과 투표]"
+const TRIBUNAL_LABEL = "[재판 - 진행 중]"
+const NIGHT_LABEL = "[밤 - 활동 시간]"
 
 // 6명 판 1일 낮 (기본 투표 중, 마감 40초 뒤)
 async function dayGame({ dayPhase = "DAY_VOTE" } = {}) {

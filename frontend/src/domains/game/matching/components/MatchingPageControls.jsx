@@ -4,13 +4,14 @@ import MotionBackButton from "@/shared/ui/MotionBackButton.jsx"
 import SoundControl from "@/shared/ui/SoundControl.jsx"
 import { BACK_BUTTON_PAGE_POSITION_CLASS } from "@/shared/constants/navigationLayout.js"
 import { UI_REVEAL_TRANSITION } from "@/shared/constants/pageTransitions.js"
+import { PAGE_SOUND_CONTROL_AREA_CLASS } from "@/shared/constants/soundControlLayout.js"
 
 // 소리 조절 묶음·뒤로 가기 버튼
 export default function MatchingPageControls({ visible, onBack, rightControls = null }) {
   return (
     <>
       {/* 오른쪽 아래 세로 줄: 받은 버튼 밑에 소리 조절 */}
-      <div className="absolute bottom-4 right-4 z-30 flex flex-col items-end gap-[clamp(0.75rem,1.6vh,1.25rem)] sm:bottom-6 sm:right-6">
+      <div className={PAGE_SOUND_CONTROL_AREA_CLASS}>
         {rightControls}
         <SoundControl />
       </div>

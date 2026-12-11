@@ -30,7 +30,7 @@ test('A09-H-039 7명 판(사람 3 + 봇 4) ㄱ은 토론·ㄴ은 재판·ㄷ은 
     await t.advance();
     await A.waitState(t, (g) => g.phase === 'NIGHT', { message: '밤' });
     await H.reloadIngame(c.page, 7);
-    expect((await H.readClock(c.page)).label, 'ㄷ 화면 밤 그대로').toMatch(/^\[밤-/);
+    expect((await H.readClock(c.page)).label, 'ㄷ 화면 밤 그대로').toMatch(/^\[밤 - /);
 
     // 둘째 낮 광대 봇 처형 → 시민 승 (봇 셋 표로는 모자라 셋 다 화면으로 찍음)
     const [joker] = await H.botsBy(t, 'JOKER');

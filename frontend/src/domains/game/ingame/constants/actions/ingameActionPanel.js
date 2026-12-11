@@ -55,6 +55,16 @@ export function getInGameNightActionLabel(role, dayIndex) {
   return null
 }
 
+// 역할 → 밤 차례 명패·시간 바 상태 글 (의사는 "치료", 버튼 이름 "보호"와 다름)
+export function getInGameNightTimebarActionLabel(role, dayIndex) {
+  if (!isNightActionEligible(role, dayIndex)) return null
+  if (role === "DOCTOR") return "치료"
+  if (role === "JOKER") return "암살"
+  if (role === "GUARD") return "조사"
+  if (role === "WITCH_HUNTER") return "확인"
+  return null
+}
+
 // 자기 자신을 고를 수 있는 밤 행동 (의사 보호만)
 export function isSelfTargetAllowedForNightAction(role) {
   return role === "DOCTOR"

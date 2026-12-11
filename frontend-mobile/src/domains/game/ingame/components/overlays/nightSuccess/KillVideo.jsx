@@ -9,11 +9,14 @@ import {
     INGAME_KILL_REVEAL_RETRY_SURFACE_ATTR,
     INGAME_KILL_REVEAL_SKIP_LABEL,
     REVEAL_BACKDROP_CLASS,
-    REVEAL_PANEL_WRAP_CLASS,
+    KILL_REVEAL_STAGE_CLASS,
+    KILL_REVEAL_LAYOUT_REV,
+    KILL_REVEAL_VIDEO_WRAP_CLASS,
+    KILL_REVEAL_MESSAGE_OVERLAY_CLASS,
 } from "@/domains/game/ingame/constants/ingameKillReveal.js"
 import { DAWN_MSG_CLASS, SKIP_BTN_CLASS } from "../overlayText.js"
 
-// 캔버스는 데스크톱 모양 그대로 (영상 양쪽 끝까지 인물이 있어 잘라내지 않음, 폭 92vw)
+// 캔버스는 PC와 같은 80% 래퍼 + object-contain
 // eventId = 연출 열쇠(바뀌면 처음부터), message = 영상 아래 글 (어두운 덮개 위 밝은 글자)
 export default function KillVideo({ eventId, src, finish, message = null }) {
     const {
@@ -21,9 +24,15 @@ export default function KillVideo({ eventId, src, finish, message = null }) {
     } = useNightSuccessKillVideo({ eventId, src, finish })
 
     return (
-        <div className={REVEAL_BACKDROP_CLASS} data-ingame-night-success-kill="">
-            <div className={REVEAL_PANEL_WRAP_CLASS}>
-                <canvas ref={canvasRef} className={STACKED_CANVAS_CLASS} data-ingame-night-success-canvas="" />
+        <div
+            className={REVEAL_BACKDROP_CLASS}
+            data-ingame-night-success-kill=""
+            data-kill-reveal-layout-rev={KILL_REVEAL_LAYOUT_REV}
+        >
+            <div className={KILL_REVEAL_STAGE_CLASS}>
+                <div className={KILL_REVEAL_VIDEO_WRAP_CLASS}>
+                    <canvas ref={canvasRef} className={STACKED_CANVAS_CLASS} data-ingame-night-success-canvas="" />
+                </div>
                 <video
                     ref={videoRef}
                     src={src}
@@ -37,7 +46,13 @@ export default function KillVideo({ eventId, src, finish, message = null }) {
                     data-ingame-night-success-source-video=""
                 />
                 {message ? (
-                    <p className={DAWN_MSG_CLASS} role="status" data-ingame-dawn-report-message="">{message}</p>
+                    <p
+                        className={`${KILL_REVEAL_MESSAGE_OVERLAY_CLASS} ${DAWN_MSG_CLASS}`}
+                        role="status"
+                        data-ingame-dawn-report-message=""
+                    >
+                        {message}
+                    </p>
                 ) : null}
                 {/* 자동 재생이 막히면 화면 전체를 눌러 다시 재생 (데스크톱처럼 안내 글 없음) */}
                 {status === "retry" ? (

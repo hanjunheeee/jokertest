@@ -13,19 +13,17 @@ test.afterEach(K.resetAll)
 
 const KEEP_SWITCH = "다음 게임 설정 유지"
 
-test("A08-F-058 7명 판: 방장의 판 중 설정 창 → 방관리 탭 있음(채팅·사운드·방관리), \"다음 게임 설정 유지\" 스위치 없음", async () => {
+test("A08-F-058 7명 판: 방장의 판 중 설정 창 → 채팅·사운드 탭만, \"다음 게임 설정 유지\" 스위치 없음", async () => {
   K.installFakeSocket()
   // 0번 자리가 방장, 나 = 방장
   K.liveGame({ n: 7, me: 0, roles: ["CITIZEN", "JOKER", "CITIZEN", "CITIZEN", "CITIZEN", "CITIZEN", "CITIZEN"] })
   await K.renderAt("/ingame", K.h(SettingPanel, { open: true, onClose: () => {}, timerPlacement: "top", onCycleTimerPlacement: () => {} }), { shell: false })
   const tabs = [...document.querySelector('nav[aria-label="인게임 설정 탭"]').querySelectorAll("button")].map((b) => b.textContent.trim())
-  assert.deepEqual(tabs, ["채팅", "사운드", "방관리"])
+  assert.deepEqual(tabs, ["채팅", "사운드"])
   assert.equal(document.body.textContent.includes(KEEP_SWITCH), false)
   assert.equal(K.RTL.screen.queryAllByRole("checkbox").some((box) => (box.getAttribute("aria-label") ?? "").includes("유지")), false)
   assert.equal(K.RTL.screen.queryAllByRole("switch").length, 0)
-  K.RTL.fireEvent.click([...document.querySelector('nav[aria-label="인게임 설정 탭"]').querySelectorAll("button")].find((b) => b.textContent.trim() === "방관리"))
-  await K.flush()
-  assert.ok(document.querySelector('[data-testid="ingame-room-tab-notice"]'), "방관리 탭 안내 없음")
+  assert.equal(document.querySelector('[data-testid="ingame-room-tab-notice"]'), null)
 })
 
 // 숫자 고르기 칸의 지금 숫자 (감소 단추 옆 칸), 예: "최대 플레이어 수" → 10

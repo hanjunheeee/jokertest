@@ -51,6 +51,8 @@ import { useInGameTribunalExpulsionPresentation } from "../hooks/useInGameTribun
 import { useInGameResultNavigation } from "../hooks/useInGameResultNavigation.js"
 import { useInGameSidePanel } from "../hooks/useInGameSidePanel.js"
 import { useInGameActionPanel } from "../hooks/useInGameActionPanel.js"
+import { InGamePlayerCardMenuProvider } from "../hooks/useInGamePlayerCardMenu.js"
+import PlayerRosterPanel from "../components/controls/playerRoster/PlayerRosterPanel.jsx"
 import { useTurnProgress } from "../hooks/timebar/useTurnProgress.js"
 import { useTimerPlacement } from "../hooks/timebar/useTimerPlacement.js"
 
@@ -67,7 +69,9 @@ export function InGameActionProvider({ interactionBlocked = false, children }) {
 
   return (
     <InGameActionContext.Provider value={actionContextValue}>
-      {children}
+      <InGamePlayerCardMenuProvider>
+        {children}
+      </InGamePlayerCardMenuProvider>
     </InGameActionContext.Provider>
   )
 }
@@ -121,7 +125,10 @@ function InGamePlaySurface({
         onMenuClick={sidePanel.openRecords}
         onSettingsClick={sidePanel.openSettings}
         onOpenRoleReveal={roleReveal.reopen}
+        onPlayerRosterClick={sidePanel.openRoster}
+        gamePhase={gameState?.phase ?? null}
         roleRevealAvailable={Boolean(roleReveal.roleInfo)}
+        rosterControlAvailable={gameState?.phase !== "ENDED"}
       />
       <InGameTimebar
         day={gameState?.dayIndex}
@@ -154,6 +161,7 @@ function InGamePlaySurface({
         onTimerPlacementChange={onTimerPlacementChange}
         interactionLocked={surfaceLocked}
       />
+      <PlayerRosterPanel open={sidePanel.rosterOpen} onClose={sidePanel.close} />
       <InGameVoteStatusPanel open={voteStatusOpen} onClose={() => setVoteStatusOpen(false)} />
     </div>
   )

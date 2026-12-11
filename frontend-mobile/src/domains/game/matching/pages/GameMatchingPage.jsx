@@ -16,6 +16,8 @@ import FriendInviteSheet from "../components/friendInvite/FriendInviteSheet.jsx"
 import KickSheet from "../components/kick/KickSheet.jsx"
 import StartBlockedSheet from "../components/startBlocked/StartBlockedSheet.jsx"
 import SettingsEditSheet from "../components/settingsEdit/SettingsEditSheet.jsx"
+import MatchingChatSheet from "../components/chat/MatchingChatSheet.jsx"
+import { useMatchingRoomChatPanel } from "@/domains/game/matching/hooks/useMatchingRoomChatPanel.js"
 
 // 대기방 페이지
 export default function GameMatchingPage() {
@@ -23,6 +25,7 @@ export default function GameMatchingPage() {
   // 끝난 판(ENDED)이라도 지금 판이 있으면 목록으로 안 보냄: 시작 직후 끝난 판은 인게임 이동 뒤 결과 화면으로 감 (데스크톱과 같음)
   const hasGame = useInGameStore((s) => hasCurrentInGame(s.gameId, s.state))
   const page = useMatchingPage()
+  const matchingChat = useMatchingRoomChatPanel()
 
   useShellBackButton({
     onClick: page.handleBack,
@@ -40,7 +43,8 @@ export default function GameMatchingPage() {
   }
 
   // 다른 창이 떠 있을 땐 방장 버튼 숨김 (데스크톱과 같음, 자리는 남겨 판이 안 흔들림)
-  const hostActionsHidden = page.settingsOpen || page.kickModalOpen || page.friendInviteModalOpen
+  const hostActionsHidden =
+    page.settingsOpen || page.kickModalOpen || page.friendInviteModalOpen || matchingChat.closeupOpen
 
   return (
     <div className="relative flex min-h-full w-full flex-col">
@@ -77,6 +81,20 @@ export default function GameMatchingPage() {
         enabled={page.canOpenFriendInvite}
         open={page.friendInviteModalOpen}
         onToggle={toggleFriendInvite}
+        chatEnabled={matchingChat.chatAvailable}
+        chatOpen={matchingChat.closeupOpen}
+        onChatToggle={matchingChat.toggleCloseup}
+      />
+
+      <MatchingChatSheet
+        open={matchingChat.closeupOpen}
+        onClose={matchingChat.closeupProps.onClose}
+        draft={matchingChat.closeupProps.draft}
+        messages={matchingChat.closeupProps.messages}
+        onDraftChange={matchingChat.closeupProps.onDraftChange}
+        onSend={matchingChat.closeupProps.onSend}
+        status={matchingChat.closeupProps.status}
+        error={matchingChat.closeupProps.error}
       />
 
       <RoomCodeSheet open={page.roomCodeOpen} onClose={page.closeRoomCode} roomCode={page.roomCode} />

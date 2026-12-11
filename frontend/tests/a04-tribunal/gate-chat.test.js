@@ -98,7 +98,7 @@ test("A04-F-290 6명 판: 배포 기본 자리(timebar)에서도 재판 창 채�
   const chat = tribunalChat()
   const strip = chat.querySelector("[data-ingame-chat-phase-timer-strip]")
   assert.ok(strip !== null, "재판 채팅 상단 명패·시계 칸이 비어 있음")
-  assert.equal(strip.querySelector("p")?.textContent, "[재판-진행 중]")
+  assert.equal(strip.querySelector("p")?.textContent, "[재판 - 진행 중]")
   assert.match(strip.querySelector('[role="timer"]')?.textContent ?? "", /^\d{2}:\d{2}$/)
   await t.say("phase_settle_started", { gameId: t.gameId, phase: "TRIBUNAL", dayIndex: 1, role: null, deadline: Date.now() + 5_000 })
   assert.equal(strip.querySelector("p")?.textContent, "[5초 뒤 마감]")

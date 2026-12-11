@@ -59,7 +59,7 @@ test("A08-M-006 방장 자리 비움: reservedHostUuid 있음·2명 → 자리 3
     assert.ok(textOf(document.body).includes("방장 자리를 비워 두었습니다. 지난 판 방장이 오지 않으면 먼저 들어온 사람이 방장이 됩니다."), "기다림 글이 없음")
 })
 
-test("A08-M-007 설정 시트: 방장 판 중 → '방관리' 탭 있음, '다음 게임 설정 유지' 스위치 없음", async () => {
+test("A08-M-007 설정 시트: 방장 판 중 → 채팅·사운드 탭만, '다음 게임 설정 유지' 스위치 없음", async () => {
     const socket = fakeSocket()
     seat({ n: 6, phase: "DAY", dayPhase: "DAY_DISCUSSION", hostUuid: "p0" })
     view = await renderPage(socket)
@@ -68,8 +68,7 @@ test("A08-M-007 설정 시트: 방장 판 중 → '방관리' 탭 있음, '다�
     const sheet = document.querySelector('[data-testid="settings-sheet"]')
     assert.ok(sheet, "설정 시트가 안 열림")
     assert.ok(!textOf(sheet).includes("다음 게임 설정 유지"), "'다음 게임 설정 유지' 스위치가 보임")
-    assert.ok(buttonNames(sheet).some((n) => n.includes("방관리")), `설정 시트 탭: ${buttonNames(sheet).join(" | ")}`)
-    click(sheet.querySelector('[data-testid="setting-tab-room"]'))
-    await flush()
-    assert.ok(document.querySelector('[data-testid="ingame-room-tab-notice"]'), "방관리 안내 없음")
+    const tabLabels = [...sheet.querySelectorAll('[aria-label="인게임 설정 탭"] [data-testid^="setting-tab-"]')].map((el) => textOf(el))
+    assert.deepEqual(tabLabels, ["채팅", "사운드"])
+    assert.equal(document.querySelector('[data-testid="ingame-room-tab-notice"]'), null)
 })

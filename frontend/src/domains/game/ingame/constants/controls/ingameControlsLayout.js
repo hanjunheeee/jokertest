@@ -14,3 +14,7 @@ export const BTN_IMG_CLASS =
 
 export const ROLE_REVEAL_BTN_IMG_CLASS =
   "block h-auto w-[clamp(2.1rem,4.6cqw,2.85rem)] select-none transition-transform duration-200 ease-out group-hover:scale-[1.08] group-active:scale-[0.95]"
+
+// 내 역할 보기 버튼과 비슷한 줄 높이 (PC 왼쪽 위)
+export const ROSTER_CONTROL_BTN_IMG_CLASS =
+  "block h-auto w-[clamp(1.9rem,4.2cqw,2.6rem)] select-none object-contain transition-transform duration-200 ease-out group-hover:scale-[1.08] group-active:scale-[0.95]"

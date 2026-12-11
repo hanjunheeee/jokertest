@@ -16,9 +16,7 @@ import { useInGamePlayerSessionContext } from "../InGamePlayerSessionContext.js"
 import { useChatVariant } from "./InGameChatVariantContext.jsx"
 import { selectNicknameColorEnabled } from "./resolveInGameChatPlayerColor.js"
 import {
-  CHAT_NAME_BAND_CLASS,
   PLAYER_LIST_NICKNAME_CLASS,
-  resolveChatNameBand,
   resolveTribunalChatNicknameStyle,
 } from "../../utils/chatNameBand.js"
 
@@ -49,7 +47,7 @@ function formatChatMessageTime(sentAt) {
   return `${hours}:${minutes}`
 }
 
-// 이름만 테마 색 띠 (닉네임 색 설정 끄면 기본색·띠 없음), 죽은 사람 줄은 회색 이름 띠, 말은 늘 기본 글자색
+// 이름만 테마 색+그림자 (닉네임 색 설정 끄면 기본색), 죽은 사람 줄은 회색 이름, 말은 늘 기본 글자색
 export default function InGameChatMessageRow({
   playerId = null,
   senderName,
@@ -67,9 +65,7 @@ export default function InGameChatMessageRow({
   const chatTextSize = useSettingsStore(selectChatTextSize)
 
   const isTribunalChat = variant === "tribunal"
-  const nameBand = isTribunalChat
-    ? resolveTribunalChatNicknameStyle(themeStyles, nicknameColorEnabled, { dead: channel === "DEAD" })
-    : resolveChatNameBand(themeStyles, nicknameColorEnabled, { dead: channel === "DEAD" })
+  const nickStyled = resolveTribunalChatNicknameStyle(themeStyles, nicknameColorEnabled, { dead: channel === "DEAD" })
 
   const chatTextScaleStyle = getInGameChatTextScaleStyle(chatTextSize)
 
@@ -87,20 +83,15 @@ export default function InGameChatMessageRow({
         <span className={getInGameChatMessageTimeClass(variant)}>{formattedTime}</span>
       ) : null}
       <span className={getInGameChatMessageSenderClass(variant)}>
-        {nameBand ? (
-          isTribunalChat ? (
-            <span
-              className={PLAYER_LIST_NICKNAME_CLASS}
-              style={nameBand.style}
-              data-tribunal-chat-nickname=""
-            >
-              {senderName}
-            </span>
-          ) : (
-            <span className={CHAT_NAME_BAND_CLASS} style={nameBand.style} data-chat-name-band={nameBand.kind}>
-              {senderName}
-            </span>
-          )
+        {nickStyled ? (
+          <span
+            className={PLAYER_LIST_NICKNAME_CLASS}
+            style={nickStyled.style}
+            data-chat-nickname=""
+            {...(isTribunalChat ? { "data-tribunal-chat-nickname": "" } : {})}
+          >
+            {senderName}
+          </span>
         ) : senderName}:
       </span>
       <span

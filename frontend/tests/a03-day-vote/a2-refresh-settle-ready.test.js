@@ -10,7 +10,7 @@ import {
 test.afterEach(() => resetAll())
 
 const SETTLE_LABEL = "[5초 뒤 마감]"
-const DAY_LABEL = "[낮-토론과 투표]"
+const DAY_LABEL = "[낮 - 토론과 투표]"
 const now = () => useInGameStore.getState().state
 const timebar = () => document.querySelector('[aria-label$="시간 흐름"]')
 const clock = () => timebar()?.querySelector('[role="timer"]')?.textContent ?? null

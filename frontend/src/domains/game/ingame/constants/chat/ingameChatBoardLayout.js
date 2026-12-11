@@ -50,7 +50,8 @@ const PANEL_WIDTH_BASE = {
   maxRem: 30,
 }
 
-const PANEL_SIZE_SCALE = 1.08
+// 1.08이면 이름판·채팅창 간격 때문에 top을 50.1%밖에 못 올림 → 1.03으로 더 위로 올릴 여유
+const PANEL_SIZE_SCALE = 1.03
 
 // 배율 곱한 값 (소수 셋째 자리까지)
 function scaleChatPanelWidth(value, scale = PANEL_SIZE_SCALE) {
@@ -67,9 +68,9 @@ function getPanelWidthStyle(
 }
 
 // 판 가운데 자리와 뒤로 눕힌 기울기 값
-// 가운데 높이 50.5%: 47.5%면 창 높이 800 아래에서 맨 위 카드 이름판을 덮음 (맨 위 카드 자리와 같이 맞춘 값)
+// 가운데 높이 49.15% (scale 1.03·A02 gap 시험 한도). scale 1.08·50.1%는 화면상 거의 안 움직임
 export const PANEL_POSITION_CLASS =
-  "absolute left-1/2 top-[50.5%] z-20 overflow-visible [container-type:inline-size]"
+  "absolute left-1/2 top-[49.15%] z-20 overflow-visible [container-type:inline-size]"
 
 const PANEL_PERSPECTIVE = {
   rotateX: 20,

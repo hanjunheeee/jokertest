@@ -199,7 +199,7 @@ function watchSocket(page) {
  * 단계 글('[밤-광대]' 등)은 빌드본에선 시간 바를 펼쳐야 보임 → 접혀 있으면 펼치고 봄 (개발 서버는 채팅 틀 안에 늘 보이고 펼침 단추가 없음)
  * 밤의 산 시민은 입력칸이 닫혀 있어 못 씀 (채팅 칸이 열리는 사람 화면에만), 표가 다 차 5초 당김 중엔 글이 '[5초 뒤 마감]'으로 바뀜
  */
-async function phaseReady(pages, label = /\[밤-/) {
+async function phaseReady(pages, label = /\[밤 - /) {
     for (const page of pages) {
         await readyToChat(page);
         const expand = page.locator('[data-ingame-timebar-expand]');

@@ -9,7 +9,7 @@ import {
   IMG_CLASS,
   IMG_URL,
 } from "../../constants/parchment/ingameParchmentLayout.js"
-import { publicAsset } from "../../../../../shared/utils/publicAsset.js"
+import PublicAsset from "../../../../../shared/ui/PublicAsset.jsx"
 
 // 내용 칸 모양은 부르는 쪽이 정함, 나머지 속성은 틀 div에 붙임
 export default function InGameParchmentPanelBase({
@@ -42,8 +42,8 @@ export default function InGameParchmentPanelBase({
   return createElement(
     "div",
     { className: frameClassName, ...rest },
-    createElement("img", {
-      src: publicAsset(IMG_URL),
+    createElement(PublicAsset, {
+      src: IMG_URL,
       alt: "",
       "aria-hidden": "true",
       draggable: false,

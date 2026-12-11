@@ -524,14 +524,14 @@ test('A05-E-612 6명 판 광대 화면: 고르고 1초 뒤 새로고침 → 남�
     await g.page.reload();
     // 광대 차례가 닫힌 것을 화면에서: 의사 차례 안내 창 또는 상태 글이 "[밤-의사]"로 바뀜 (새로고침이 늦어 차례가 이미 넘어갔으면 안내 창은 안 뜸)
     await g.page.waitForFunction(
-        () => (window.__a05bWatch ?? []).some((e) => (e.what === 'turn' && e.value === 'DOCTOR') || (e.what === 'timer' && e.value.startsWith('[밤-의사]|'))),
+        () => (window.__a05bWatch ?? []).some((e) => (e.what === 'turn' && e.value === 'DOCTOR') || (e.what === 'timer' && e.value.startsWith('[밤 - 치료]|'))),
         null, { timeout: 15_000 });
     const log = await readWatch(g.page);
-    const closedAt = log.find((e) => (e.what === 'turn' && e.value === 'DOCTOR') || (e.what === 'timer' && e.value.startsWith('[밤-의사]|'))).at;
+    const closedAt = log.find((e) => (e.what === 'turn' && e.value === 'DOCTOR') || (e.what === 'timer' && e.value.startsWith('[밤 - 치료]|'))).at;
     expectFiveSeconds(closedAt - pickedAt, '고른 때부터 광대 차례가 닫힐 때까지');
     // 새로고침 뒤 광대 차례 동안 화면에 보인 남은 시간: 한 번은 보였고 전부 5초 이하 ("[밤-광대]|00:03" → 3)
     const shown = seen(log, 'timer')
-        .filter((e) => e.at < closedAt && !e.value.startsWith('[밤-의사]|'))
+        .filter((e) => e.at < closedAt && !e.value.startsWith('[밤 - 치료]|'))
         .map((e) => e.value.split('|')[1])
         .map((clock) => Number(clock.split(':')[0]) * 60 + Number(clock.split(':')[1]));
     expect(shown.length, '새로고침 뒤 광대 차례 남은 시간이 보인 횟수').toBeGreaterThan(0);

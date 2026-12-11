@@ -7,7 +7,10 @@ import {
 } from "../../utils/ingameStackedAlphaPlayback.js"
 import {
   REVEAL_BACKDROP_CLASS,
-  REVEAL_PANEL_WRAP_CLASS,
+  KILL_REVEAL_STAGE_CLASS,
+  KILL_REVEAL_LAYOUT_REV,
+  KILL_REVEAL_VIDEO_WRAP_CLASS,
+  KILL_REVEAL_MESSAGE_OVERLAY_CLASS,
   INGAME_KILL_REVEAL_RETRY_SURFACE_ATTR,
   REVEAL_SKIP_BTN_CLASS,
   INGAME_KILL_REVEAL_SKIP_LABEL,
@@ -21,13 +24,19 @@ export default function InGameNightSuccessKillVideo({ eventId, src, finish, mess
   } = useNightSuccessKillVideo({ eventId, src, finish })
 
   return (
-    <div className={REVEAL_BACKDROP_CLASS} data-ingame-night-success-kill="">
-      <div className={REVEAL_PANEL_WRAP_CLASS}>
-        <canvas
-          ref={canvasRef}
-          className={STACKED_CANVAS_CLASS}
-          data-ingame-night-success-canvas=""
-        />
+    <div
+      className={REVEAL_BACKDROP_CLASS}
+      data-ingame-night-success-kill=""
+      data-kill-reveal-layout-rev={KILL_REVEAL_LAYOUT_REV}
+    >
+      <div className={KILL_REVEAL_STAGE_CLASS}>
+        <div className={KILL_REVEAL_VIDEO_WRAP_CLASS}>
+          <canvas
+            ref={canvasRef}
+            className={STACKED_CANVAS_CLASS}
+            data-ingame-night-success-canvas=""
+          />
+        </div>
         <video
           ref={videoRef}
           src={src}
@@ -41,7 +50,13 @@ export default function InGameNightSuccessKillVideo({ eventId, src, finish, mess
           data-ingame-night-success-source-video=""
         />
         {message ? (
-          <p className={MSG_CLASS} role="status" data-ingame-dawn-report-message="">{message}</p>
+          <p
+            className={`${KILL_REVEAL_MESSAGE_OVERLAY_CLASS} ${MSG_CLASS}`}
+            role="status"
+            data-ingame-dawn-report-message=""
+          >
+            {message}
+          </p>
         ) : null}
         {/* 자동 재생이 막히면 화면 전체를 눌러 다시 재생 */}
         {status === "retry" ? (

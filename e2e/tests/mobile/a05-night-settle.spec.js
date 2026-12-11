@@ -443,7 +443,7 @@ for (const c of NO_END_CASES) {
         await night.toTurn(g.t, actor ? c.role : 'JOKER', { dayIndex: c.dayIndex });
         await g.page.locator('[data-ingame-phase-entrance="NIGHT"]').waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
         await tidy(g.page);
-        await expect(talk.phaseLine(g.page)).toContainText(`[밤-${ui.ROLE_LABELS[actor ? c.role : 'JOKER']}]`);
+        await expect(talk.phaseLine(g.page)).toContainText(`[밤 - ${night.TIMEBAR_ACTION_LABELS[actor ? c.role : 'JOKER']}]`);
         // 내 차례면 조작 줄에 "건너뛰기"는 있음 (조작 줄이 그려진 것 확인)
         if (actor) await expect(talk.phaseAction(g.page, 'nightSkip')).toBeVisible();
         await expect(talk.actionRow(g.page)).toBeVisible();

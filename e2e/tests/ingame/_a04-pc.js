@@ -17,7 +17,7 @@ const TEXT = Object.freeze({
     DEAD: '사망한 참가자는 투표할 수 없습니다.',
     DONE: '투표가 완료되었습니다.',
     SETTLE: '[5초 뒤 마감]',
-    TRIBUNAL_BAR: '[재판-진행 중]',
+    TRIBUNAL_BAR: '[재판 - 진행 중]',
     NIGHT: '밤이 되었습니다',
     DAY: '낮이 되었습니다',
     STALE_DAY: '지난 재판이라 투표할 수 없습니다.',

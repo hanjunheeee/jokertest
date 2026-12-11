@@ -182,16 +182,16 @@ test('A08-E-090 [모바일] 6명 판 진행 중: 판 밖 사람이 그 코드 �
     expect(await e2e.roomOf(U(user)), '방 자리 안 생김').toBeNull();
 });
 
-test('A08-E-091 [모바일] 5명 판(내가 방장): 판 중 설정 시트에 "방관리" 탭 있음, "다음 게임 설정 유지" 없음 @game', async ({ user, bots }) => {
+test('A08-E-091 [모바일] 5명 판(내가 방장): 판 중 설정 시트에 채팅·사운드 탭만, "다음 게임 설정 유지" 없음 @game', async ({ user, bots }) => {
     const page = user.page;
     await seatPhoneHosted(bots, user, [], 4);
     await ui.readRoleReveal(page);
     const tabs = await openIngameSettings(page);
     await expect(tabs.getByText('채팅', { exact: true })).toBeVisible();
+    await expect(tabs.getByText('사운드', { exact: true })).toBeVisible();
     await expect(page.getByText('다음 게임 설정 유지')).toHaveCount(0);
-    await expect(tabs.getByText('방관리', { exact: true })).toHaveCount(1);
-    await tabs.getByText('방관리', { exact: true }).click();
-    await expect(page.getByTestId('ingame-room-tab-notice')).toBeVisible();
+    await expect(tabs.getByText('방관리', { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('ingame-room-tab-notice')).toHaveCount(0);
 });
 
 test('A08-E-092 [모바일] 6명 판: 봇 1은 결과 화면 그대로 → 내 대기방 명단에 없음, 5명으로 시작 됨 @game', async ({ user, table }) => {

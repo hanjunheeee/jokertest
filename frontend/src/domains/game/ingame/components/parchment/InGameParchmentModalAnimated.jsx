@@ -74,6 +74,8 @@ export default function InGameParchmentModalAnimated({
               <InGameParchmentPanel
                 frameClassName={variant.parchmentFrameClass}
                 fallbackFrameClassName={variant.parchmentFallbackFrameClass}
+                contentBaseClassName={variant.parchmentContentBaseClass}
+                fallbackContentBaseClassName={variant.parchmentFallbackContentBaseClass}
                 contentClassName={variant.parchmentContentClass}
                 {...parchmentProps}
               >

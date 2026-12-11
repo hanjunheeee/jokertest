@@ -129,7 +129,7 @@ test('A04-E-122 PC 6명 판 1일 재판(무죄) 뒤 → 시간 바 날짜 그대
     expect(after.dayIndex).toBe(1);
     await K.day.closeNotice(page, TEXT.NIGHT);
     const bar = K.timebar(page);
-    await expect(bar).toContainText('[밤-', { timeout: 20000 });
+    await expect(bar).toContainText('[밤 - ', { timeout: 20000 });
     await expect(bar).toHaveAttribute('aria-label', '제 1일 시간 흐름');
     await K.readable(bar.getByText('제 1일', { exact: true }), { uncovered: false });
 });
