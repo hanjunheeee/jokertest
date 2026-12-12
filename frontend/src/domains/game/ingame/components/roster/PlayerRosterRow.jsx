@@ -53,7 +53,8 @@ export default function PlayerRosterRow({ player, index, items, localPlayerId, r
   const disabledHints = isDead ? [] : [...new Set(
     visibleItems.filter((item) => !item.enabled && item.disabledReason).map((item) => item.disabledReason),
   )]
-  const showActionButtons = !isDead && visibleItems.length > 0
+  // 죽은 줄은 켜진 행동이 있을 때만 단추 (마녀사냥꾼은 죽은 사람만 고름, 폰 세로 화면은 이 목록이 밤 행동의 유일한 길), 없으면 사망 배지
+  const showActionButtons = visibleItems.length > 0 && (!isDead || visibleItems.some((item) => item.enabled))
   const voteReceiptCount = useInGameStore((s) => rosterVoteReceiptCount(s.state, player.id))
   const phase = useInGameStore((s) => s.state?.phase ?? null)
   const showDisabledHints = phase !== "TRIBUNAL"
@@ -88,7 +89,7 @@ export default function PlayerRosterRow({ player, index, items, localPlayerId, r
             <p className="mt-0.5 text-[0.72rem] font-bold text-[#2c1d11]">{statusLabel}</p>
           ) : null}
         </div>
-        {isDead ? (
+        {isDead && !showActionButtons ? (
           <div
             className="ml-1 flex w-[8.25rem] shrink-0 items-center justify-end"
             data-roster-death-badge=""
