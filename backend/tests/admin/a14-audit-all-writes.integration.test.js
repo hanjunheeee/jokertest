@@ -1,7 +1,7 @@
 'use strict';
 
-// 관리자 기록 시험: 쓰기 경로 20개마다 기록 한 줄(누가·대상·전후 값·IP·Access 이메일·요청 번호·시각)·증거 보기·거절·되돌림·비밀 칸 없음·고치기 지우기 길 없음
-// 목록 docs/게임_의도_2026-11-15/시험목록/A14-관리자.md A14-B-164~190 (돌리기: with-lock.sh testdb, 시험_도우미.md 3-3)
+// 관리자 기록 시험: 쓰기 경로 23개마다 기록 한 줄(누가·대상·전후 값·IP·Access 이메일·요청 번호·시각)·증거 보기·거절·되돌림·비밀 칸 없음·고치기 지우기 길 없음
+// 목록 docs/게임_의도_2026-11-15/시험목록/A14-관리자.md A14-B-164~190·284~286 (돌리기: with-lock.sh testdb, 시험_도우미.md 3-3)
 const TEST_DB_URL = process.env.F01_TEST_DATABASE_URL;
 // 모델이 읽는 주소를 시험 DB로 (값 없으면 닿지 않는 곳 → 건너뜀), 꼭 models require보다 먼저
 process.env.DATABASE_URL = TEST_DB_URL || 'mysql://blocked:blocked@127.0.0.1:1/blocked_test_db';
@@ -59,11 +59,21 @@ const banOf = async (uuid) => {
     return res.body.ban.id;
 };
 
+// 1×1 PNG (우리 배너 올리기용 진짜 그림)
+const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+// 올린 배너는 끝에 지움 (배너 수 상한 30개라 쌓이지 않게)
+async function addBanner(t) {
+    const res = await req('POST', '/admin-api/ad-banners', { title: '기록 시험 배너', imageBase64: TINY_PNG });
+    assert.equal(res.status, 201, `준비 배너 ${res.body?.code}`);
+    t.after(() => db.AdBanner.destroy({ where: { id: res.body.banner.id } }));
+    return res.body.banner.id;
+}
+
 const productBody = () => ({
     productId: `a14ops-${H.tag()}`, kind: 'GOLD_PURCHASE', displayName: '시험 골드 묶음', payAmount: 10, grantAmount: 100, status: 'STOPPED',
 });
 
-// 쓰기 경로 20개: [번호, 기록 이름, 준비해서 { method, path, body, targetId, requestId? } 돌려주는 함수, 전 값이 있어야 하나]
+// 쓰기 경로 23개: [번호, 기록 이름, 준비해서 { method, path, body, targetId, requestId? } 돌려주는 함수, 전 값이 있어야 하나]
 const WRITES = [
     ['164', 'ANNOUNCE', async () => {
         const member = await H.createPlayer('a164');
@@ -164,6 +174,21 @@ const WRITES = [
         const member = await H.createPlayer('a183');
         const requestId = crypto.randomUUID();
         return { method: 'POST', path: `/admin-api/members/${member.uuid}/wallet/adjust`, body: { requestId, currency: 'GOLD', amount: 10, reason: '보상' }, targetId: member.uuid, requestId };
+    }, true],
+    ['284', 'AD_BANNER_CREATE', async (t) => ({
+        method: 'POST', path: '/admin-api/ad-banners', body: { title: '기록 시험 배너', imageBase64: TINY_PNG, linkUrl: 'https://example.com/event' },
+        targetFrom: (res) => {
+            t.after(() => db.AdBanner.destroy({ where: { id: res.body.banner.id } }));
+            return res.body.banner.id;
+        },
+    }), false],
+    ['285', 'AD_BANNER_TOGGLE', async (t) => {
+        const id = await addBanner(t);
+        return { method: 'PATCH', path: `/admin-api/ad-banners/${id}`, body: { isActive: false }, targetId: id };
+    }, true],
+    ['286', 'AD_BANNER_DELETE', async (t) => {
+        const id = await addBanner(t);
+        return { method: 'DELETE', path: `/admin-api/ad-banners/${id}`, body: undefined, targetId: id };
     }, true],
 ];
 

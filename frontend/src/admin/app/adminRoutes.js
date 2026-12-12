@@ -13,6 +13,7 @@ import GameSettingsPage from '@/admin/domains/gameSettings/pages/GameSettingsPag
 import PaymentsPage from '@/admin/domains/payments/pages/PaymentsPage'
 import ProductsPage from '@/admin/domains/products/pages/ProductsPage'
 import CouponsPage from '@/admin/domains/coupons/pages/CouponsPage'
+import AdBannersPage from '@/admin/domains/adBanners/pages/AdBannersPage'
 import StatsPage from '@/admin/domains/stats/pages/StatsPage'
 import GamesPage from '@/admin/domains/games/pages/GamesPage'
 import TermsPage from '@/admin/domains/terms/pages/TermsPage'
@@ -35,6 +36,7 @@ export const adminRoutes = Object.freeze([
   { path: '/payments', label: '결제', page: PaymentsPage },
   { path: '/products', label: '상품', page: ProductsPage },
   { path: '/coupons', label: '쿠폰', page: CouponsPage },
+  { path: '/ad-banners', label: '배너 광고', page: AdBannersPage },
   { path: '/stats', label: '통계', page: StatsPage },
   { path: '/games', label: '지난 판', page: GamesPage },
   { path: '/terms', label: '약관', page: TermsPage },

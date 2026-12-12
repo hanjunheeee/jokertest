@@ -1,4 +1,4 @@
-// 관리자 화면 틀 시험: 메뉴 16칸 차례, 휴대폰 서랍 열고 닫기, 위험한 단추만 위험 표시
+// 관리자 화면 틀 시험: 메뉴 17칸 차례, 휴대폰 서랍 열고 닫기, 위험한 단추만 위험 표시
 // 목록 docs/게임_의도_2026-11-15/시험목록/A14-관리자.md A14-F-040~042, 돌리기(frontend): node --experimental-test-module-mocks --test tests/admin/a14-layout.test.js
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -36,11 +36,11 @@ const menuLabels = () => {
   return nav ? within(nav).getAllByRole("link").map((link) => link.textContent) : []
 }
 
-test("A14-F-040 메뉴에 모든 영역: 메뉴 16칸이 경계 글 차례대로", async () => {
+test("A14-F-040 메뉴에 모든 영역: 메뉴 17칸이 경계 글 차례대로", async () => {
   await openSignedIn()
   assert.deepEqual(menuLabels(), [
     "운영 현황", "회원", "공지", "처리 이력", "신고", "문의", "점검", "금지어",
-    "판 설정", "결제", "상품", "쿠폰", "통계", "지난 판", "약관", "열린 방",
+    "판 설정", "결제", "상품", "쿠폰", "배너 광고", "통계", "지난 판", "약관", "열린 방",
   ])
 })
 
@@ -52,7 +52,7 @@ test("A14-F-041 휴대폰 서랍: 좁은 화면 → 메뉴 단추 → 서랍 열
   const toggle = buttonNamed("메뉴 열기")
   assert.equal(toggle.getAttribute("aria-expanded"), "false")
   await press(toggle)
-  assert.equal(menuLabels().length, 16)
+  assert.equal(menuLabels().length, 17)
   assert.equal(buttonNamed("메뉴 열기").getAttribute("aria-expanded"), "true")
   const nav = screen.getByRole("navigation", { name: "관리자 메뉴" })
   await press(within(nav).getByRole("link", { name: "회원" }))

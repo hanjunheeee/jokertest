@@ -3,10 +3,21 @@
 import { createRequire } from "node:module"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { after } from "node:test"
 
 const MOBILE_ROOT = fileURLToPath(new URL("../../", import.meta.url))
 const desktopRequire = createRequire(path.join(MOBILE_ROOT, "..", "frontend", "package.json"))
 const { JSDOM } = desktopRequire("jsdom")
+
+// jsdom 그림 틀(rAF) 시계는 node setInterval로 돎 → 가짜 시계를 켠 사이에 만들고 지우면 진짜 시계가 남음
+// 남은 시계 때문에 파일이 안 끝나고 멈춤 (a18-interstitial) → 만든 것을 모아 두었다가 파일 끝에 다 지움
+const nodeIntervals = new Set()
+const nodeSetInterval = globalThis.setInterval
+globalThis.setInterval = (...args) => {
+    const id = nodeSetInterval(...args)
+    nodeIntervals.add(id)
+    return id
+}
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true })
 const win = dom.window
@@ -15,6 +26,11 @@ for (const key of ["window", "document", "navigator", "HTMLElement", "Element", 
     else globalThis[key] = key === "window" ? win : win[key]
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+// 시험 파일 끝: 창 닫고 남은 시계 지움
+after(() => {
+    win.close()
+    for (const id of nodeIntervals) clearInterval(id)
+})
 
 const React = await import("react")
 const { createRoot } = await import("react-dom/client")

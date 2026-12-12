@@ -17,7 +17,9 @@ const G = require('./a14-gate-helpers');
 
 // 쓰기 경로 표는 라우터에서 읽음 (손으로 안 적음) — auth 빼고
 const WRITE_ROUTES = listAdminRoutes().filter((route) => route.isWrite && !route.isAuth);
-const WRITE_COUNT = 20;
+// 쓰기 경로 23개 (우리 배너 올리기·켜고 끄기·지우기 포함), 목록 번호는 140~159로 20개 → 마지막 번호가 남은 경로를 같이 봄
+const WRITE_COUNT = 23;
+const CASE_COUNT = 20;
 
 // 값 없으면 건너뜀 (npm test엔 시험 DB 주소가 없음)
 const noDb = (t) => {
@@ -81,7 +83,7 @@ const changedTables = (before, after) => Object.keys(before).filter((name) => be
 
 const pathValues = () => ({ uuid: memberUuid, banId: 1, id: 1, orderId: 'ord-a14-gate', productId: 'a14-gate-product' });
 
-// ── A14-B-140~159: 쓰기 경로 20개, X-Admin-Csrf 없음 ──
+// ── A14-B-140~159: 쓰기 경로 23개(번호는 20개), X-Admin-Csrf 없음 ──
 // 마지막 번호(159)가 20번째 뒤에 남은 경로까지 보고 나서 경로 수를 맞춰 봄
 const expectCsrfBlocked = async (route) => {
     const before = await tableChecksums();
@@ -90,11 +92,11 @@ const expectCsrfBlocked = async (route) => {
     assert.equal(res.body.code, 'ADMIN_CSRF_FAILED', route.key);
     assert.deepEqual(changedTables(before, await tableChecksums()), [], `${route.key} 바뀐 표`);
 };
-for (let i = 0; i < WRITE_COUNT; i += 1) {
-    const last = i === WRITE_COUNT - 1;
+for (let i = 0; i < CASE_COUNT; i += 1) {
+    const last = i === CASE_COUNT - 1;
     const route = WRITE_ROUTES[i];
     const no = String(140 + i).padStart(3, '0');
-    const label = `${route ? route.key : '(경로 없음)'}${last ? ' 와 남은 경로 + 경로 수 20' : ''}`;
+    const label = `${route ? route.key : '(경로 없음)'}${last ? ` 와 남은 경로 + 경로 수 ${WRITE_COUNT}` : ''}`;
     test(`A14-B-${no} 확인값 없음 ${label} → 403 ADMIN_CSRF_FAILED, 기록·표 그대로`, async (t) => {
         if (noDb(t)) return;
         assert.ok(route, `목록 바뀜: 쓰기 경로 ${WRITE_ROUTES.length}개`);

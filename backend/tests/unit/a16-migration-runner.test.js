@@ -1,6 +1,6 @@
 'use strict';
 
-// 마이그레이션 실행기·준비 검사·명령 파일의 판단 부분 순수 시험 (DB 안 붙음): 목록 34개·체크섬·상태 세 갈래·안내 글·명령 글자·확인 없는 정리 거절
+// 마이그레이션 실행기·준비 검사·명령 파일의 판단 부분 순수 시험 (DB 안 붙음): 목록 35개·체크섬·상태 세 갈래·안내 글·명령 글자·확인 없는 정리 거절
 // 목록 docs/게임_의도_2026-11-15/시험목록/A16-DB-마이그레이션.md A16-B-001~020
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,29 +28,29 @@ function loadEditedCopy(t, fileName, edit) {
     return require(copyPath);
 }
 
-// 34줄 상태 (기본 = 다 적용·체크섬 맞음), 바꿀 줄만 덮어씀
+// 35줄 상태 (기본 = 다 적용·체크섬 맞음), 바꿀 줄만 덮어씀
 function statusRows(overrides = {}) {
     return NAMES.map((name) => ({ name, status: 'applied', checksumMatches: true, ...(overrides[name.slice(0, 4)] ?? {}) }));
 }
 const PENDING = { status: 'pending', checksumMatches: null };
 
-test('A16-B-001 마이그레이션 목록은 34개, 처음 0001·마지막 0034', () => {
-    assert.equal(MIGRATIONS.length, 34);
+test('A16-B-001 마이그레이션 목록은 35개, 처음 0001·마지막 0035', () => {
+    assert.equal(MIGRATIONS.length, 35);
     assert.equal(NAMES[0], '0001-legacy-baseline');
-    assert.equal(NAMES[NAMES.length - 1], '0034-add-game-settings');
+    assert.equal(NAMES[NAMES.length - 1], '0035-add-ad-banners');
 });
 
-test('A16-B-002 목록이 번호 차례대로 하나씩 늘고 빈 번호 없음 (0035 없음)', () => {
+test('A16-B-002 목록이 번호 차례대로 하나씩 늘고 빈 번호 없음 (0036 없음)', () => {
     const numbers = NAMES.map((name) => Number(name.slice(0, 4)));
-    assert.deepEqual(numbers, Array.from({ length: 34 }, (_, i) => i + 1)); // → [1, 2, …, 34]
-    assert.equal(NAMES.some((name) => name.startsWith('0035')), false);
+    assert.deepEqual(numbers, Array.from({ length: 35 }, (_, i) => i + 1)); // → [1, 2, …, 35]
+    assert.equal(NAMES.some((name) => name.startsWith('0036')), false);
 });
 
-test('A16-B-003 이름마다 같은 이름 파일이 있고 34개 이름이 서로 다름', () => {
+test('A16-B-003 이름마다 같은 이름 파일이 있고 35개 이름이 서로 다름', () => {
     for (const name of NAMES) {
         assert.ok(fs.existsSync(path.join(MIGRATIONS_DIR, `${name}.js`)), `${name}.js 파일 없음`);
     }
-    assert.equal(new Set(NAMES).size, 34);
+    assert.equal(new Set(NAMES).size, 35);
 });
 
 test('A16-B-004 같은 마이그레이션 체크섬은 두 번 재도 같고 16진수 64자', () => {
@@ -62,7 +62,7 @@ test('A16-B-004 같은 마이그레이션 체크섬은 두 번 재도 같고 16�
 
 test('A16-B-005 [지금 동작] 0034 복사본에서 함수 밖 처음 값 1 → 2로만 바꾸면 체크섬이 같음 (이름·up·down 함수 글만 봄)', (t) => {
     // 처음 줄 값만 1 → 2 (파일 한 글자, up·down 함수 밖에 있는 값)
-    // 못 알아채는 한계지만 셈법을 바꾸면 이미 적용한 34개가 전부 "바뀜"으로 떠서 그대로 둠 (모음 글 C-028)
+    // 못 알아채는 한계지만 셈법을 바꾸면 이미 적용한 35개가 전부 "바뀜"으로 떠서 그대로 둠 (모음 글 C-028)
     const copy = loadEditedCopy(t, '0034-add-game-settings.js', (source) => source.replace('valueInt: 1 }', 'valueInt: 2 }'));
     assert.equal(copy.SEED_ROWS[0].valueInt, 2);
     assert.equal(migrationRunner.checksumOf(copy), migrationRunner.checksumOf(M('0034')));
@@ -90,7 +90,7 @@ test('A16-B-008 up·down 같고 이름만 0034-x로 바꾸면 체크섬이 다�
 
 // 상태 줄 세 갈래 (값 6 = 시험 6개)
 const SUMMARY_CASES = [
-    ['A16-B-009', '34개 다 적용·체크섬 맞음 → 준비 됨, 세 목록 빔', {}, { ready: true, pending: [], broken: [], changed: [] }],
+    ['A16-B-009', '35개 다 적용·체크섬 맞음 → 준비 됨, 세 목록 빔', {}, { ready: true, pending: [], broken: [], changed: [] }],
     ['A16-B-010', '0034만 안 돌림 → pending [0034]', { '0034': PENDING }, { ready: false, pending: ['0034-add-game-settings'], broken: [], changed: [] }],
     ['A16-B-011', '0033 failed → broken [0033]', { '0033': { status: 'failed' } }, { ready: false, pending: [], broken: ['0033-add-game-desertions'], changed: [] }],
     ['A16-B-012', '0033 running → broken [0033]', { '0033': { status: 'running' } }, { ready: false, pending: [], broken: ['0033-add-game-desertions'], changed: [] }],

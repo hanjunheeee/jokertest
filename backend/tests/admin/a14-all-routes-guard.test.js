@@ -1,7 +1,7 @@
 'use strict';
 
-// 로그인 없으면 관리자 전 경로가 막히는지 시험: 영역 경로 43개 하나씩·플레이어 토큰(role=ADMIN·USER)·지어낸 관리자 쿠키 → 모두 401
-// 목록 docs/게임_의도_2026-11-15/시험목록/A14-관리자.md A14-B-044~106 (DB 없음, 돌리기: node --env-file=.env.test --test)
+// 로그인 없으면 관리자 전 경로가 막히는지 시험: 영역 경로 48개 하나씩·플레이어 토큰(role=ADMIN·USER)·지어낸 관리자 쿠키 → 모두 401
+// 목록 docs/게임_의도_2026-11-15/시험목록/A14-관리자.md A14-B-044~106·283 (DB 없음, 돌리기: node --env-file=.env.test --test)
 // 모델이 DB에 안 붙게 닿지 않는 주소로 (꼭 다른 require보다 먼저)
 process.env.DATABASE_URL = 'mysql://blocked:blocked@127.0.0.1:1/blocked_test_db';
 
@@ -17,14 +17,16 @@ const { generateToken } = require('../../utils/auth/credentials');
 
 // 경로 표는 라우터에서 읽음 (손으로 안 적음) — 영역 경로만, auth 3개 뺌
 const AREA_ROUTES = listAdminRoutes().filter((route) => !route.isAuth);
-// 영역 경로 43개 (로그인 경로 3개까지 46개 — 쿠폰 쓴 사람 보기 GET /coupons/:id/redemptions 포함)
-const AREA_COUNT = 43;
+// 영역 경로 48개 (로그인 경로 3개까지 51개 — 쿠폰 쓴 사람 보기 GET /coupons/:id/redemptions·우리 배너 5개 포함)
+const AREA_COUNT = 48;
 // 목록 번호는 044~085로 42개 → 마지막 번호가 42번째와 남은 경로를 같이 봄
 const CASE_COUNT = 42;
-// 영역 붙는 자리 19곳마다 첫 경로
+// 영역 붙는 자리 20곳마다 첫 경로
 const MOUNT_FIRST = [...new Map(AREA_ROUTES.map((route) => [route.mount, route])).values()]
     .map((route) => AREA_ROUTES.find((r) => r.mount === route.mount));
-const MOUNT_COUNT = 19;
+const MOUNT_COUNT = 20;
+// 목록 번호는 086~104로 19개 → 맨 끝에 붙은 우리 배너 자리는 A14-B-283이 경로 5개 다 봄
+const MOUNT_CASE_COUNT = 19;
 
 let server = null;
 let keys = null;
@@ -47,7 +49,7 @@ const send = (agent, route, headers) => agent.request(route.method, fillPath(rou
     body: route.isWrite ? {} : undefined, headers,
 });
 
-// ── A14-B-044~085: 영역 경로 43개 (번호는 42개) ──
+// ── A14-B-044~085: 영역 경로 48개 (번호는 42개) ──
 // 마지막 번호(085)가 42번째 뒤에 남은 경로까지 보고 나서 경로 수를 맞춰 봄 → 수가 다르면 "목록 바뀜"으로 실패
 const expectBlocked = async (route) => {
     const res = await send(accessAgent(), route);
@@ -75,7 +77,7 @@ const playerHeaders = (role) => {
 };
 
 // ── A14-B-086~104: 플레이어 토큰(role=ADMIN) + 맞는 Access 표, 붙는 자리 19곳 첫 경로 ──
-for (let i = 0; i < MOUNT_COUNT; i += 1) {
+for (let i = 0; i < MOUNT_CASE_COUNT; i += 1) {
     const route = MOUNT_FIRST[i];
     const no = String(86 + i).padStart(3, '0');
     test(`A14-B-${no} 플레이어 토큰(role=ADMIN) ${route ? route.key : '(자리 없음)'} → 401`, async () => {
@@ -84,6 +86,20 @@ for (let i = 0; i < MOUNT_COUNT; i += 1) {
         assert.equal(res.status, 401);
     });
 }
+
+// 남은 붙는 자리: 우리 배너 경로 5개 전부 (쓰기·그림 미리보기까지, 플레이어 로그인 쿠키로 관리자 배너를 못 건드림)
+test('A14-B-283 플레이어 토큰(role=ADMIN) + 맞는 Access 표 → 우리 배너 경로 5개(목록·올리기·켜고 끄기·지우기·그림) 전부 401', async () => {
+    const bannerRoutes = AREA_ROUTES.filter((route) => route.mount === '/ad-banners');
+    assert.deepEqual(bannerRoutes.map((route) => route.key), [
+        'GET /admin-api/ad-banners', 'POST /admin-api/ad-banners', 'PATCH /admin-api/ad-banners/:id',
+        'DELETE /admin-api/ad-banners/:id', 'GET /admin-api/ad-banners/:id/image',
+    ]);
+    for (const route of bannerRoutes) {
+        const res = await send(accessAgent(), route, playerHeaders('ADMIN'));
+        assert.equal(res.status, 401, route.key);
+        assert.equal(res.headers.get('content-type')?.startsWith('image/'), false, `${route.key} 그림이 나감`);
+    }
+});
 
 test('A14-B-105 플레이어 토큰(role=USER) → GET /admin-api/members 401', async () => {
     const res = await accessAgent().get('/admin-api/members', { headers: playerHeaders('USER') });

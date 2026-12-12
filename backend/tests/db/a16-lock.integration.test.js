@@ -46,7 +46,7 @@ test('A16-B-141 다른 연결이 잠금을 쥐고 있으면 약 30초 기다린 
     }
 });
 
-test('A16-B-142 두 연결이 같은 순간 올려도 이력 34줄·표 49개 한 벌만', { timeout: 120_000 }, async (t) => {
+test('A16-B-142 두 연결이 같은 순간 올려도 이력 35줄·표 50개 한 벌만', { timeout: 120_000 }, async (t) => {
     if (noDb(t)) return;
     await h.emptyDb();
     const other = h.secondConnection();
@@ -58,12 +58,12 @@ test('A16-B-142 두 연결이 같은 순간 올려도 이력 34줄·표 49개 �
     ]);
 
     const rows = await h.historyRows();
-    assert.equal(rows.length, 34);
-    assert.equal(new Set(rows.map((row) => row.name)).size, 34);
+    assert.equal(rows.length, 35);
+    assert.equal(new Set(rows.map((row) => row.name)).size, 35);
     assert.deepEqual(await h.listTables(), EXPECTED_TABLES);
 
-    // 한쪽은 34개, 다른 쪽은 빈 목록 (앞쪽이 30초 넘으면 다른 쪽은 잠금 거절)
-    const full = results.filter((r) => r.status === 'fulfilled' && r.value.applied.length === 34);
+    // 한쪽은 35개, 다른 쪽은 빈 목록 (앞쪽이 30초 넘으면 다른 쪽은 잠금 거절)
+    const full = results.filter((r) => r.status === 'fulfilled' && r.value.applied.length === 35);
     const rest = results.filter((r) => !full.includes(r));
     assert.equal(full.length, 1, JSON.stringify(results.map((r) => r.status)));
     assert.equal(rest.length, 1);

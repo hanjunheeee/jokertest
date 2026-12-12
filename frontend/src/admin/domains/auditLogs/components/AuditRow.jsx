@@ -25,6 +25,9 @@ const ACTION_LABELS = Object.freeze({
   PRODUCT_UPDATE: '상품 고치기',
   COUPON_CREATE: '쿠폰 만들기',
   COUPON_TOGGLE: '쿠폰 켜기·끄기',
+  AD_BANNER_CREATE: '배너 올리기',
+  AD_BANNER_TOGGLE: '배너 켜기·끄기',
+  AD_BANNER_DELETE: '배너 지우기',
   TERMS_CREATE: '약관 새 버전',
   GAME_SETTING_UPDATE: '판 골드 바꿈',
 })

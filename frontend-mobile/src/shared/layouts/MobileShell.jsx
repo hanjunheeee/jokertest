@@ -23,7 +23,7 @@ export default function MobileShell() {
                     </main>
                     {/* portal 자리 + 페이지가 등록한 뒤로 (광고 바로 위) */}
                     <MobileShellChrome bottomSlotRef={setBottomSlot} />
-                    {shouldShowBanner(pathname) ? <AdBanner /> : null}
+                    {shouldShowBanner(pathname) ? <AdBanner pathname={pathname} /> : null}
                 </div>
             </ShellBottomSlotContext.Provider>
         </ShellBackProvider>

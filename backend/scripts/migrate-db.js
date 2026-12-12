@@ -41,8 +41,9 @@ const addAdminPageTables = require('../db/migrations/0031-add-admin-page-tables'
 const addInquiries = require('../db/migrations/0032-add-inquiries');
 const addGameDesertions = require('../db/migrations/0033-add-game-desertions');
 const addGameSettings = require('../db/migrations/0034-add-game-settings');
+const addAdBanners = require('../db/migrations/0035-add-ad-banners');
 // 적용 순서 그대로 (새 마이그레이션은 끝에 붙임)
-const MIGRATIONS = [baseline, expandNicknameSnapshot, addRefreshTokenRotation, addRefreshTokenHistory, addSocialAuth, addEconomy, addEconomyPurchaseRequests, addVoteParticipations, addAchievementGrants, addEconomyLoadoutRevision, addEconomyLoadoutJobSkins, addNotifications, addF19FriendsInvites, addFindIdRequests, addPasswordResetTokens, addSignupEmailVerification, addSocialSignupEmail, addCurrencyProductsTopupOrders, addEmojiPalettes, addOauthStatesUserFk, addUserSessionsRefreshIndexes, alignIndexNames, uuidTypeRoomAndBannedBy, addOperationsTables, addPeriodIndexes, addTermsAgreements, dropUserStatsTitleReputation, dropUnusedColumnsTrafficLogs, addOnlinePresenceServerId, addConcurrentSnapshotServerId, addAdminPageTables, addInquiries, addGameDesertions, addGameSettings];
+const MIGRATIONS = [baseline, expandNicknameSnapshot, addRefreshTokenRotation, addRefreshTokenHistory, addSocialAuth, addEconomy, addEconomyPurchaseRequests, addVoteParticipations, addAchievementGrants, addEconomyLoadoutRevision, addEconomyLoadoutJobSkins, addNotifications, addF19FriendsInvites, addFindIdRequests, addPasswordResetTokens, addSignupEmailVerification, addSocialSignupEmail, addCurrencyProductsTopupOrders, addEmojiPalettes, addOauthStatesUserFk, addUserSessionsRefreshIndexes, alignIndexNames, uuidTypeRoomAndBannedBy, addOperationsTables, addPeriodIndexes, addTermsAgreements, dropUserStatsTitleReputation, dropUnusedColumnsTrafficLogs, addOnlinePresenceServerId, addConcurrentSnapshotServerId, addAdminPageTables, addInquiries, addGameDesertions, addGameSettings, addAdBanners];
 
 // 첫 낱말은 명령, 나머지는 --confirm · --name (값은 띄어 쓰거나 = 로)
 const parseArgs = (argv) => {
