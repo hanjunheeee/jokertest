@@ -1,7 +1,7 @@
 // 카톡형 화면 (폰 세로 전용): 위 줄 → 진행 바(명패+시간패널) → 채팅방 → 행동 줄, 입력칸은 화면 바닥 자리
 // InGamePage가 폰 세로(useWideChat 거짓)일 때만 씀, 폰 가로·태블릿은 지금 배치 그대로
 import { useCallback, useState } from "react"
-import { useKeyboardInset } from "@m/domains/game/ingame/hooks/chat/useKeyboardInset.js"
+import { useKeyboardInset } from "@m/shared/hooks/useKeyboardInset.js"
 import { useCardSheet } from "@m/domains/game/ingame/hooks/board/useCardSheet.js"
 import { selectOverlayOpen, useOverlayBridge } from "@m/domains/game/ingame/hooks/overlays/overlayBridge.js"
 import PlayerRosterSheet from "@m/domains/game/ingame/components/roster/PlayerRosterSheet.jsx"

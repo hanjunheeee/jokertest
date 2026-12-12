@@ -14,6 +14,8 @@
 @custom-variant land (@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px));
 /* 키 낮은 폰 (SE 667 등) */
 @custom-variant short (@media (max-height: 700px));
+/* 화면 키보드가 올라온 동안만 (<html data-keyboard>, shared/hooks/useKeyboardMark.js가 붙임) — 키보드 없으면 안 걸림 */
+@custom-variant keyboard (&:where(html[data-keyboard] *));
 
 @font-face {
   font-family: "Shilla";
@@ -196,6 +198,19 @@
 
   .mobile-shell:has(> .mobile-ad-banner) {
     --mobile-ad-h: calc(3.625rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 안드로이드 키보드가 올라온 동안만 광고 줄 접기: 줄어든 화면에서 입력 자리를 먹어서 (닫히면 그대로 돌아옴, 광고 칸은 안 지움)
+     iOS는 광고 줄이 키보드 밑에 숨어 있어 그대로 둠 (접으면 키보드 밑에서 화면이 들썩임) */
+  html[data-keyboard="shrink"] .mobile-ad-banner {
+    height: 0;
+    padding-top: 0;
+    border-top-width: 0;
+    visibility: hidden;
+  }
+
+  html[data-keyboard="shrink"] .mobile-shell {
+    --mobile-ad-h: 0px;
   }
 
   /* 게임 모드 선택: 3장 세로·1.45배·겹침 (뒤로는 shell 하단 줄이라 본문 높이만 씀) */

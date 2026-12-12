@@ -7,12 +7,15 @@ import MobileShellChrome from "@m/shared/layouts/MobileShellChrome.jsx"
 import { ShellBottomSlotContext } from "@m/shared/layouts/mobileShellSlots.js"
 import AdBanner from "@m/shared/ads/AdBanner.jsx"
 import { shouldShowBanner } from "@m/shared/ads/bannerRoutes.js"
+import { useKeyboardMark } from "@m/shared/hooks/useKeyboardMark.js"
 
 export default function MobileShell() {
     // 바닥 자리 요소는 ref 콜백으로 받음 (그려진 뒤 context로 페이지에 넘김)
     const [bottomSlot, setBottomSlot] = useState(null)
     // 게임 바깥 화면만 광고 줄 (인게임·로그인·가입·계정 찾기는 없음)
     const { pathname } = useLocation()
+    // 화면 키보드가 올라온 동안만 <html>에 표시 (광고 줄 접기는 index.css, 가운데 창 줄이기는 keyboard: 변형 class)
+    useKeyboardMark(pathname)
 
     return (
         <ShellBackProvider>

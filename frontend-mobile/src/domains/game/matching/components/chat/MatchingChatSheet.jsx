@@ -4,10 +4,10 @@ import { AnimatePresence, motion } from "framer-motion"
 import { PANEL_TRANSITION } from "@/domains/game/ingame/constants/chat/ingameChatCloseupLayout.js"
 import { INGAME_CHAT_ASSETS } from "@/domains/game/ingame/constants/chat/ingameChatAssets.js"
 import PublicAsset from "@/shared/ui/PublicAsset.jsx"
-import { useKeyboardInset } from "@m/domains/game/ingame/hooks/chat/useKeyboardInset.js"
 import Composer from "@m/domains/game/ingame/components/chat/Composer.jsx"
 import { useDialogFocus } from "@m/shared/hooks/useDialogFocus.js"
 import { useEscapeClose } from "@m/shared/hooks/useEscapeClose.js"
+import { useKeyboardOpen } from "@m/shared/hooks/useKeyboardMark.js"
 import {
   MATCHING_CHAT_SHEET_COMPOSER_WRAP_CLASS,
   MATCHING_CHAT_SHEET_FRAME_CLASS,
@@ -28,16 +28,13 @@ export default function MatchingChatSheet({
   error = null,
   onReportMessage = null,
 }) {
-  const keyboardInset = useKeyboardInset()
   const focusRef = useDialogFocus()
+  // 키보드 동안은 시트 자리만 비킴 (인게임 크게 보기처럼), 입력 줄 올리기는 키보드 없을 때만 (가로에서 틀 밖으로 나간 입력 줄 당겨 옴)
+  const keyboardOpen = useKeyboardOpen()
 
   useEscapeClose(open, onClose, { sfx: true })
 
   if (typeof document === "undefined" || !document.body) return null
-
-  const wrapStyle = keyboardInset > 0
-    ? { paddingBottom: `calc(max(0.6rem, env(safe-area-inset-bottom, 0px)) + ${keyboardInset}px)` }
-    : undefined
 
   return createPortal(
     <AnimatePresence>
@@ -55,7 +52,7 @@ export default function MatchingChatSheet({
             transition={PANEL_TRANSITION}
             onClick={onClose}
           />
-          <div key="matching-chat-wrap" className={MATCHING_CHAT_SHEET_WRAP_CLASS} style={wrapStyle}>
+          <div key="matching-chat-wrap" className={MATCHING_CHAT_SHEET_WRAP_CLASS}>
             <motion.div
               key="matching-chat-panel"
               ref={focusRef}
@@ -95,7 +92,7 @@ export default function MatchingChatSheet({
                   status={status}
                   error={error}
                   withStatus={false}
-                  lift
+                  lift={!keyboardOpen}
                 />
               </div>
             </motion.div>

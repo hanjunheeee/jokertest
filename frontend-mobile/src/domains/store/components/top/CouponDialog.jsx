@@ -9,6 +9,7 @@ import { PARCHMENT_ALERT_MSG_CLASS } from "@m/shared/ui/modal/parchment/parchmen
 import { DIALOG_ERROR_CLASS, DIALOG_SUCCESS_CLASS } from "@m/shared/ui/modal/textDialogStyle.js"
 import InputSlot from "@m/shared/ui/input/InputSlot.jsx"
 import SheetPortal from "@m/shared/ui/sheet/SheetPortal.jsx"
+import { KEYBOARD_FIT_CLASS } from "@m/shared/hooks/useKeyboardMark.js"
 
 const VARIANT = getInGameParchmentModalVariant("gameStartBlocked")
 const toFixed = (className) => className.replace(/^absolute /, "fixed ")
@@ -38,7 +39,8 @@ export default function CouponDialog({ open, onClose, coupon }) {
                     data-sfx-kind="ui-cancel"
                     onClick={onClose}
                 />
-                <div className={toFixed(VARIANT.wrapClass)}>
+                {/* 키보드가 올라온 동안만 창 자리를 키보드 위로 줄임 */}
+                <div className={`${toFixed(VARIANT.wrapClass)} ${KEYBOARD_FIT_CLASS}`}>
                     <div role="dialog" aria-modal="true" aria-labelledby="coupon-dialog-title" className={VARIANT.panelClass}>
                         <ParchmentFrame>
                             <h2 id="coupon-dialog-title" className={TITLE_CLASS}>

@@ -13,7 +13,7 @@ import DefendantCard from "./DefendantCard.jsx"
 import TribunalChat from "./TribunalChat.jsx"
 import TribunalActions from "./TribunalActions.jsx"
 import { TRIBUNAL_PRESENTATION_FIXED_CLASS } from "@m/domains/game/ingame/constants/tribunalPresentationLayer.js"
-import { useKeyboardInset } from "@m/domains/game/ingame/hooks/chat/useKeyboardInset.js"
+import { useKeyboardInset } from "@m/shared/hooks/useKeyboardInset.js"
 
 // intro는 카드 가운데 크게, split은 세로면 위 줄(카드 왼쪽·버튼 오른쪽), 가로 폰이면 왼쪽 칸
 // 무대 래퍼는 absolute inset-0으로 fixed 겹침 전체를 채움 (relative+absolute 혼용 시 세로 연출이 화면 아래에서 재생되는 문제)

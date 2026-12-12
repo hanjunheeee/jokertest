@@ -2,6 +2,7 @@
 // 대기방·인게임 방코드 창과 투표 창 틀(VoteFrameModal)이 씀, 데스크톱 창처럼 화면 가운데에 뜸
 import { motion } from "framer-motion"
 import SheetPortal from "@m/shared/ui/sheet/SheetPortal.jsx"
+import { KEYBOARD_FIT_CLASS } from "@m/shared/hooks/useKeyboardMark.js"
 
 // 움직임 없는 창이 쓰는 기본값 (데스크톱 추방·친구 초대 창은 그냥 뜸)
 const STILL = { hidden: {}, visible: {} }
@@ -25,7 +26,7 @@ export default function Modal({
 }) {
   return (
     <SheetPortal open={open} onClose={onClose}>
-      <div key="modal" className={`fixed inset-0 ${layerClassName}`} role="presentation">
+      <div key="modal" className={`fixed inset-0 ${KEYBOARD_FIT_CLASS} ${layerClassName}`} role="presentation">
         <motion.button
           type="button"
           aria-label={closeLabel}
