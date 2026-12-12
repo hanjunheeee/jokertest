@@ -56,6 +56,29 @@ test('A04-B-147 7명 판 유죄 표 냄 → 낸 사람만 session_self_progress(
     assert.equal(Object.hasOwn(snap, 'publicVoteReceiptCounts'), false, '남의 스냅샷에 유죄 수');
 });
 
+// 12-12 실제로 써 보기: 표 안 낸 사람이 새로고침하면 스냅샷 진행 칸에 낸 수(doneCount)가 그대로 옴
+// 누가 나갈 때 판 전원에게 가는 알림 두 개(참여 바뀜·각자 진행)도 같은 진행 칸을 실어 같이 봄
+test('A04-B-314 7명 판 2명 유죄 표 뒤 표 안 낸 사람 → 새로고침 스냅샷·누가 나갈 때 알림 둘 다 낸 수 없음 (투표할 사람 수는 있음)', async (t) => {
+    const { w } = await openWorld(t, { id: 'a04v314', n: 7, settings: { tribunalTime: 60 } });
+    const [first, second, watcher, leaver] = W.tribunalVoters(w);
+    assert.equal((await W.cast(w, first, 'GUILTY')).ok, true);
+    assert.equal((await W.cast(w, second, 'GUILTY')).ok, true);
+    const snap = await W.reconnect(w, watcher);
+    assert.equal(snap.ok, true);
+    assert.equal(snap.self.hasSubmittedTribunalVote, false);
+    assert.deepEqual(snap.progress, { kind: 'TRIBUNAL', doneCount: null, requiredCount: 6 });
+    // 표 안 낸 다른 사람이 나감 → 판 전원에게 참여 바뀜·각자 진행 알림
+    assert.equal((await W.leave(w, leaver)).ok, true);
+    const changed = w.received(watcher, 'session_participation_changed').at(-1)?.payload;
+    const selfProgress = w.received(watcher, 'session_self_progress').at(-1)?.payload;
+    assert.ok(changed && selfProgress, '나감 알림 못 받음');
+    assert.equal(changed.progress.doneCount, null, '참여 바뀜 알림에 낸 수');
+    assert.equal(selfProgress.progress.doneCount, null, '각자 진행 알림에 낸 수');
+    assert.equal(selfProgress.self.hasSubmittedTribunalVote, false);
+    // 표는 그대로 2개 (숨긴 건 보여 주는 값뿐)
+    assert.equal(w.session.tribunal.votes.size, 2);
+});
+
 test('A04-B-148 8명 판 다 차기 전 표 3개 → 판 채널로 표 값이 담긴 알림 0번', async (t) => {
     const { w } = await openWorld(t, { id: 'a04v148', n: 8, settings: { tribunalTime: 60 } });
     const [a, b, c] = W.tribunalVoters(w);
@@ -117,9 +140,9 @@ test('A04-B-153 10명 판 다른 판 gameId로 냄 → STALE_SESSION_MISMATCH �
     const reply = await W.castRaw(mine, voter, { gameId: other.session.id, dayIndex: other.session.dayIndex, vote: 'GUILTY' });
     assert.equal(reply.ok, false);
     assert.equal(reply.code, 'STALE_SESSION_MISMATCH');
-    assert.equal((await W.snapshot(mine, voter)).progress.doneCount, 0);
-    const otherViewer = gf.nonJokers(other.session)[1];
-    assert.equal((await W.snapshot(other, otherViewer)).progress.doneCount, 0);
+    // 낸 수는 스냅샷에 안 실림(A04-B-314) → 서버 표 통을 바로 봄
+    assert.equal(mine.session.tribunal.votes.size, 0);
+    assert.equal(other.session.tribunal.votes.size, 0);
 });
 
 test('A04-B-218 5명 판 판 밖 계정이 그 판 gameId로 냄 → NOT_IN_SESSION 거절, 표 없음', async (t) => {
@@ -132,5 +155,5 @@ test('A04-B-218 5명 판 판 밖 계정이 그 판 gameId로 냄 → NOT_IN_SESS
     const reply = await W.castRaw(w, outsider, { gameId: w.session.id, dayIndex: 1, vote: 'GUILTY' }, socket);
     assert.equal(reply.ok, false);
     assert.equal(reply.code, 'NOT_IN_SESSION');
-    assert.equal((await W.snapshot(w, w.uuids[0])).progress.doneCount, 0);
+    assert.equal(w.session.tribunal.votes.size, 0);
 });

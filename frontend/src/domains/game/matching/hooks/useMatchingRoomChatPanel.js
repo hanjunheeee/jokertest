@@ -10,6 +10,7 @@ import {
   mapJokerChatSanitizeCodeToMessage,
   sanitizeJokerChatText,
 } from "@/domains/game/ingame/utils/chatText.js"
+import { ACTION_DISCONNECTED_TEXT } from "@/domains/game/ingame/constants/actions/ingameActionPanel.js"
 import { useReportDialog } from "@/domains/report/hooks/useReportDialog.js"
 import { useMatchingStore } from "../store/matchingStore.js"
 import { MATCHING_CHAT_CLOSEUP_SEND_BTN_SHIFT_CLASS } from "../constants/matchingChatAssets.js"
@@ -79,11 +80,9 @@ export function useMatchingRoomChatPanel() {
     setSendState((prev) => (prev.error ? IDLE : prev))
   }, [])
 
-  // 보내기: 글 검사(인게임 채팅 규칙) → 서버 답 오면 내 줄 붙이고 입력 비움, 거절이면 글
+  // 보내기: 글 검사(인게임 채팅 규칙) → 서버 답 오면 내 줄 붙이고 입력 비움, 거절·끊김이면 글 (입력은 그대로)
   const onSend = useCallback(() => {
     if (sendingRef.current || !roomId) return
-    const requestSocket = getSocket()
-    if (!requestSocket?.connected) return
 
     const sanitized = sanitizeJokerChatText(draft)
     if (!sanitized.ok) {
@@ -94,6 +93,12 @@ export function useMatchingRoomChatPanel() {
     }
     if (isBrowserOffline()) {
       setSendState({ status: null, error: CHAT_OFFLINE_MESSAGE })
+      return
+    }
+    // 소켓 끊김(같은 계정 새 탭에 밀림·서버 끊김): 조용히 막으면 눌러도 아무 일 없어 보임 → 판 행동 단추와 같은 끊김 글
+    const requestSocket = getSocket()
+    if (!requestSocket?.connected) {
+      setSendState({ status: null, error: ACTION_DISCONNECTED_TEXT })
       return
     }
 

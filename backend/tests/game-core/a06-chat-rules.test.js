@@ -94,6 +94,19 @@ for (const [no, ch, label] of BAD_CHAR_CASES) {
     });
 }
 
+// 12-12 실제로 써 보기: 글자 사이 폭 없는 공백(U+200B)으로 금지어 가리기를 피함 → 폭 없는 글자는 거절 (이모지용 잇개·변형 선택자는 받음)
+test('A06-B-106 글자 사이 폭 없는 글자(200B·200C·2060·FEFF·00AD·180E) → 하나하나 INVALID_CHARACTERS', () => {
+    for (const ch of ['\u200b', '\u200c', '\u2060', '\ufeff', '\u00ad', '\u180e']) {
+        const code = ch.codePointAt(0).toString(16);
+        assert.deepEqual(rules.sanitizeChatText(`바${ch}보`), { ok: false, code: 'INVALID_CHARACTERS' }, code);
+    }
+});
+
+test('A06-B-107 이모지에 든 잇개(ZWJ)·변형 선택자(FE0F)는 받음 → 글 그대로', () => {
+    const text = '가족 👨\u200d👩\u200d👧 하트 ❤\ufe0f';
+    assert.deepEqual(rules.sanitizeChatText(text), { ok: true, text });
+});
+
 test('A06-B-017 줄바꿈 허용, \\r\\n은 \\n 하나로', () => {
     assert.deepEqual(rules.sanitizeChatText('가\r\n나'), { ok: true, text: '가\n나' });
 });

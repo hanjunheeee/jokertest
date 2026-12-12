@@ -241,9 +241,9 @@ test('A04-B-210 7명 판 다 찬 뒤 판정 → 낸 표 수 = 투표할 사람 �
     const list = W.tribunalVoters(w);
     await castAll(w, list.slice(0, 4), 'GUILTY');
     await castAll(w, list.slice(4), 'NOT_GUILTY');
-    // 표 수는 결과 알림에 안 실림 → 판정 직전 스냅샷의 낸 사람 수로 봄
+    // 표 수는 결과 알림·스냅샷 어디에도 안 실림 → 판정 직전 서버 표 통과 스냅샷의 투표할 사람 수로 봄
     const { progress } = await W.snapshot(w, w.uuids[0]);
-    assert.deepEqual({ doneCount: progress.doneCount, requiredCount: progress.requiredCount }, { doneCount: list.length, requiredCount: list.length });
+    assert.deepEqual({ ballots: w.session.tribunal.votes.size, requiredCount: progress.requiredCount }, { ballots: list.length, requiredCount: list.length });
     w.tick(5_000);
     assert.equal(W.lastResolved(w, w.uuids[0]).outcome, 'GUILTY');
 });

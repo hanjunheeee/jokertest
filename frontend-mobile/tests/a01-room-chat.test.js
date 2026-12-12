@@ -106,3 +106,13 @@ test("A01-M-803 남의 말 \"신고\" → 채팅 시트 닫히고 신고 시트(
     assert.ok(done)
     assert.equal(done.disabled, true)
 })
+
+// 12-12 실제로 써 보기: 같은 계정 새 탭에 밀려 소켓이 끊긴 탭에서 보내기를 누르면 아무 일 없음(안내 없음)
+test("A01-M-804 소켓 끊긴 채 보내기(새 탭에 밀림) → 시트 안 끊김 글·입력 글 그대로·안 보냄", async () => {
+    const socket = await openChat({ submit_room_chat_message: ({ text }) => ({ ok: true, message: line(4, { from: ME, nickname: "가람", text }) }) })
+    socket.connected = false
+    await send("끊긴 뒤 말")
+    assert.match(textOf(sheet().querySelector('[role="alert"]')), /연결이 끊겼습니다/)
+    assert.equal(sheet().querySelector('textarea[aria-label="채팅 입력"]').value, "끊긴 뒤 말")
+    assert.equal(socket.sentOf("submit_room_chat_message").length, 0)
+})

@@ -103,7 +103,8 @@ test('A04-B-171 5명 판 A가 2일 재판에 dayIndex 1로 냄 → STALE_DAY_IND
         await W.openTribunal(w, d2);
         const snap = await W.snapshot(w, a);
         assert.equal(snap.tribunal.defendantUuid, d2);
-        assert.deepEqual({ kind: snap.progress.kind, doneCount: snap.progress.doneCount }, { kind: 'TRIBUNAL', doneCount: 0 });
+        assert.equal(snap.progress.kind, 'TRIBUNAL');
+        assert.equal(w.session.tribunal.votes.size, 0);
         for (const uuid of W.tribunalVoters(w)) {
             assert.equal((await W.snapshot(w, uuid)).self.hasSubmittedTribunalVote, false, `${uuid} 1일 표가 남음`);
         }
@@ -170,5 +171,5 @@ test('A04-B-208 6명 판 둘째 판 재판 중 첫 판 gameId로 냄 → STALE_S
     const reply = await W.castRaw(w, a, { gameId: first.id, dayIndex: 1, vote: 'GUILTY' });
     assert.equal(reply.ok, false);
     assert.equal(reply.code, 'STALE_SESSION_MISMATCH');
-    assert.equal((await W.snapshot(w, a)).progress.doneCount, 0);
+    assert.equal(w.session.tribunal.votes.size, 0);
 });

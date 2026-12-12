@@ -155,3 +155,22 @@ test("A01-F-806 방이 바뀜(판 끝나고 새 방): 옛 방 말 사라짐, 옛
   assert.equal(rows().length, 1)
   assert.ok(rows()[0].includes("새 방 말"))
 })
+
+// 12-12 실제로 써 보기: 같은 계정 새 탭에 밀려 소켓이 끊긴 탭에서 보내기를 누르면 아무 일 없음(안내 없음)
+test("A01-F-807 소켓 끊긴 채 보내기(새 탭에 밀림) → 끊김 글·입력 그대로·안 보냄, 다시 붙으면 같은 글 보내짐", async () => {
+  const socket = await openRoom({ submit_room_chat_message: ({ text }) => ({ ok: true, message: line(7, { from: ME, nickname: "사람1", text }) }) })
+  socket.connected = false
+  await typeAndSend("끊긴 뒤 말")
+  assert.match(screen.getByRole("alert").textContent, /연결이 끊겼습니다/)
+  assert.equal(screen.getByRole("textbox", { name: "채팅 입력" }).value, "끊긴 뒤 말")
+  assert.equal(socket.sentOf("submit_room_chat_message").length, 0)
+  // 빈 글은 끊겨도 지금처럼 조용히 막음
+  await typeAndSend("   ")
+  assert.equal(screen.queryByRole("alert"), null)
+
+  socket.connected = true
+  await typeAndSend("끊긴 뒤 말")
+  assert.deepEqual(socket.sentOf("submit_room_chat_message"), [{ roomId: ROOM, text: "끊긴 뒤 말" }])
+  assert.equal(screen.queryByRole("alert"), null)
+  assert.equal(screen.getByRole("textbox", { name: "채팅 입력" }).value, "")
+})

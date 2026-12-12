@@ -7,7 +7,7 @@ const { DAY_PHASES } = require('../phase/day/constants')
 const { getTribunalVoterUuids } = require('../phase/tribunal/ballots')
 const { isParticipatingInSession } = require('../queries/participation')
 
-// 지금 단계에서 몇 명 했는지 / 몇 명 해야 하는지 (밤은 숫자 숨김)
+// 지금 단계에서 몇 명 했는지 / 몇 명 해야 하는지 (밤은 숫자 숨김, 재판은 낸 수만 숨김)
 function buildPublicProgress(session) {
     // 역할 확인: 참여 중인 사람 중 확인한 수 (기권자 빼는 기준은 전원 확인 검사와 같게)
     if (session.phase === 'ROLE_REVEAL') {
@@ -36,14 +36,13 @@ function buildPublicProgress(session) {
             requiredCount: eligible.length,
         }
     }
-    // 재판: 피고 뺀 투표할 사람 중 표 낸 수
+    // 재판: 투표할 사람 수(피고 뺀)만, 낸 수는 숨김
+    // 까닭: 재판 표 수는 안 보이는 값 (사용자 결정 2026-11-16 C-002·2026-11-18 "재판 표 수는 그대로"·2026-12-12), 내가 냈는지는 self 칸
     if (session.phase === 'TRIBUNAL' && session.tribunal) {
-        const eligible = getTribunalVoterUuids(session, session.tribunal.defendantUuid)
-        const votes = session.tribunal.votes instanceof Map ? session.tribunal.votes : new Map()
         return {
             kind: 'TRIBUNAL',
-            doneCount: eligible.filter((uuid) => votes.has(uuid)).length,
-            requiredCount: eligible.length,
+            doneCount: null,
+            requiredCount: getTribunalVoterUuids(session, session.tribunal.defendantUuid).length,
         }
     }
     // 밤은 숫자 숨김 (몇 명 냈는지로 역할 인원이 샐 수 있음)

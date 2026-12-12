@@ -284,7 +284,7 @@ test('A04-B-190 6명 판 재판 중 방장(피고 아님) 나감 → 방장만 �
     const snap = await W.snapshot(w, watcher);
     assert.equal(snap.phase, 'TRIBUNAL');
     assert.equal(snap.tribunalDeadline, enteredAt + 60_000);
-    assert.equal(snap.progress.doneCount, 2);
+    assert.equal(w.session.tribunal.votes.size, 2);
 });
 
 test('A04-B-229 6명 판 끊긴 피고 처형 → 처음 끊긴 때부터 61초 지나도 player_eliminated 0번', async (t) => {
