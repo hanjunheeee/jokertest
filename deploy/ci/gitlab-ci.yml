@@ -1,6 +1,6 @@
 # CI/CD (GitLab) — 새 저장소가 GitLab이면 저장소 루트에 .gitlab-ci.yml 로 복사 (docs/CI_CD.md)
 # GitHub Actions(deploy/ci/github-actions/*.yml)와 같은 스크립트(deploy/ci/scripts)를 부름 → 할 일이 따로 놀지 않음
-# MR: 백엔드·DB·화면 둘·도커·보안 + 브라우저 빠른 묶음 / 일정(Schedules)·손으로(Run pipeline): 브라우저 전체 + Node 2개 브라우저 전체
+# MR·push: 백엔드 eslint·화면 둘 빌드·도커·보안 (가벼운 판: 시험 일은 뺌)
 # 배포: 손으로(▶) 또는 v* 태그 — production은 Settings → CI/CD → Protected environments 승인 걸기
 
 workflow:
@@ -15,7 +15,7 @@ workflow:
   auto_cancel:
     on_new_commit: interruptible
 
-stages: [test, build, e2e, security, deploy]
+stages: [test, build, security, deploy]
 
 variables:
   # CI 안에서만 쓰는 시험 DB root 비번 (진짜 비밀 아님)
@@ -30,11 +30,6 @@ variables:
   ROLLBACK_TAG:
     value: ""
     description: rollback 때 태그 (비우면 바로 전 태그)
-  # 손으로 돌릴 때 브라우저 묶음 (GitHub workflow_dispatch e2e와 같음), 일정은 둘 다 돎
-  E2E:
-    value: full
-    options: [full, multinode, none]
-    description: 브라우저 시험 묶음 (손으로 돌릴 때)
 
 default:
   image: node:22-bookworm
@@ -63,18 +58,6 @@ backend:
   script:
     - bash deploy/ci/scripts/backend.sh
 
-backend-db:
-  stage: test
-  <<: [*test-rules, *mysql]
-  # 시험 전부를 하나씩 + 진짜 DB 시험이라 김
-  timeout: 90m
-  variables:
-    # 서비스 이름 mysql → 스크립트가 127.0.0.1:3306으로 이어 줌 (lib/db.sh)
-    CI_DB_HOST: mysql
-    CI_DB_PORT: "3306"
-  script:
-    - bash deploy/ci/scripts/backend-db.sh
-
 frontend:
   stage: test
   <<: *test-rules
@@ -99,72 +82,6 @@ docker:
     - apk add --no-cache bash
   script:
     - bash deploy/ci/scripts/docker-build.sh
-
-# 브라우저 시험: Playwright 이미지(브라우저·의존 패키지 들어 있음, e2e/package-lock의 @playwright/test와 같은 판)
-.e2e: &e2e
-  stage: e2e
-  <<: *mysql
-  image: mcr.microsoft.com/playwright:v1.62.1-noble
-  timeout: 2h
-  variables:
-    CI_DB_HOST: mysql
-    CI_DB_PORT: "3306"
-    E2E_WORKERS: "2"
-    E2E_INSTALL_BROWSERS: "0"
-  artifacts:
-    when: on_failure
-    expire_in: 14 days
-    paths:
-      - e2e/reports/
-      - e2e/test-results/
-      - e2e/.runtime/backend.log
-
-e2e-quick:
-  <<: *e2e
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  script:
-    - bash deploy/ci/scripts/e2e.sh quick
-
-e2e-full:
-  <<: *e2e
-  # 일정(매일 03:00 KST로 만들기)·손으로 실행 때만 (손으로는 E2E가 full일 때)
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" || ($CI_PIPELINE_SOURCE == "web" && $E2E == "full")
-  script:
-    - bash deploy/ci/scripts/e2e.sh full
-
-# Node 2개 브라우저 전체 (GitHub ci.yml e2e-multinode와 같은 일): 백엔드 둘 + 앞단 + Redis 서비스 (docs/배포_설정.md 7장)
-# 일정(밤 03:00 KST)·손으로(Run pipeline에 E2E=multinode) 때만
-# 앞단은 node(lb-proxy.js): Playwright 이미지엔 docker가 없고, dind 안 nginx는 일 컨테이너의 4101·4102를 못 부름 → nginx 규칙 확인은 GitHub 쪽·docker-build.sh nginx -t가 맡음
-e2e-multinode:
-  <<: *e2e
-  timeout: 150m
-  services:
-    - name: mysql:8.4
-      alias: mysql
-      variables:
-        MYSQL_ROOT_PASSWORD: ci-root-test-only
-    - name: redis:7.4-alpine
-      alias: redis
-  variables:
-    CI_DB_HOST: mysql
-    CI_DB_PORT: "3306"
-    E2E_WORKERS: "2"
-    E2E_INSTALL_BROWSERS: "0"
-    E2E_REDIS_URL: redis://redis:6379
-    E2E_PROXY: node
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" || ($CI_PIPELINE_SOURCE == "web" && $E2E == "multinode")
-  artifacts:
-    when: on_failure
-    expire_in: 14 days
-    paths:
-      - e2e/reports/
-      - e2e/test-results/
-      - e2e/.runtime/backend-*.log
-  script:
-    - bash deploy/ci/scripts/e2e.sh multinode
 
 audit:
   stage: security

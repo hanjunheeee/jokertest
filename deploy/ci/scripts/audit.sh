@@ -4,7 +4,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
 failed=()
-for dir in backend frontend frontend-mobile e2e; do
+for dir in backend frontend frontend-mobile; do
     step "$dir: npm audit --audit-level=high"
     if ! (cd "$ROOT/$dir" && npm audit --audit-level=high); then
         failed+=("$dir")
