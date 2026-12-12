@@ -60,6 +60,6 @@ powershell -ExecutionPolicy Bypass -File tools/시험도구/묶음돌리기/stop
 
 ## 알아 둘 것
 
-- 쿠폰 단추: 화면 빌드 값 `VITE_STORE_COUPON_BUTTON=1` 이면 보임 (평소 빌드는 숨김). e2e 빌드(`e2e/scripts/serve-front.js`)는 PC·모바일에 자동으로 1 을 넣음 → 따로 안 줘도 됨
+- 쿠폰 단추: 평소 빌드도 보임 (2026-12-12부터), 화면 빌드 값 `VITE_STORE_COUPON_BUTTON=0` 일 때만 숨김. e2e 빌드(`e2e/scripts/serve-front.js`)가 PC·모바일에 넣는 1 도 보임 → 따로 안 줘도 됨
 - CPU 규칙: 일꾼은 2까지 (`run.sh` 가 2 넘게 주면 2로 줄임). CPU 85% 넘거나 남은 메모리 4GB 아래면 기다렸다 시작
 - 화면 코드를 고쳤으면: `E2E_FRONT_REBUILD=0` 이라도 빌드본이 낡았으면 서버 켤 때 다시 빌드함 → 서버를 끄고 다시 켬

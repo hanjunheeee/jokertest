@@ -26,7 +26,7 @@ const blockReason = (page) => st.detail(page).getByTestId('purchase-block-reason
 
 /**
  * 모바일 상점 열기 (입장 영상 건너뛰기 → 아래 줄 "보유 재화" 칸이 눌리는 상태가 될 때까지)
- * 쿠폰 단추는 화면 기본이 숨김(빌드 값 VITE_STORE_COUPON_BUTTON, 시험 빌드는 켬)이라 켜짐에 기대지 않게 "보유 재화" 칸을 준비 표시로 씀
+ * 쿠폰 단추는 빌드 값 VITE_STORE_COUPON_BUTTON=0 이면 숨겨지므로 켜짐에 기대지 않게 "보유 재화" 칸을 준비 표시로 씀
  */
 async function gotoStore(page, path = '/store') {
     await page.goto(path);
