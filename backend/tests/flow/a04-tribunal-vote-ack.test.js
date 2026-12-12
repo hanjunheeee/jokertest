@@ -34,20 +34,26 @@ test('A04-B-146 6명 판 cast_tribunal_vote 유죄 → 답 { ok: true, gameId, d
     assert.equal(reply.vote, 'GUILTY');
 });
 
-test('A04-B-147 7명 판 표 냄 → 낸 사람만 session_self_progress hasSubmittedTribunalVote true, 다른 사람 0번', async (t) => {
+// 12-03 b0e78a29에서 재판 표도 판 전원에게 진행 알림(낸 수·피고 유죄 수)이 가게 바뀌었다가 12-12에 되돌림 (화면은 안 그리고 사용자 결정 C-002로 숨기는 값)
+// 남이 새로고침해서 받는 스냅샷에도 유죄 수가 안 실리는지 같이 봄
+test('A04-B-147 7명 판 유죄 표 냄 → 낸 사람만 session_self_progress(hasSubmittedTribunalVote true, 유죄 수 칸 없음), 다른 사람 0번, 남의 스냅샷에도 유죄 수 없음', async (t) => {
     const { w } = await openWorld(t, { id: 'a04v147', n: 7, settings: { tribunalTime: 60 } });
-    const [voter] = W.tribunalVoters(w);
+    const [voter, other] = W.tribunalVoters(w);
     const before = new Map(w.uuids.map((u) => [u, W.countFor(w, u, 'session_self_progress')]));
-    assert.equal((await W.cast(w, voter, 'NOT_GUILTY')).ok, true);
+    assert.equal((await W.cast(w, voter, 'GUILTY')).ok, true);
     for (const uuid of w.uuids) {
         const added = w.received(uuid, 'session_self_progress').slice(before.get(uuid));
         if (uuid === voter) {
             assert.equal(added.length, 1);
             assert.equal(added[0].payload.self.hasSubmittedTribunalVote, true);
+            assert.equal(Object.hasOwn(added[0].payload, 'publicVoteReceiptCounts'), false, '낸 사람 알림에 유죄 수');
         } else {
             assert.equal(added.length, 0, `${uuid}도 받음`);
         }
     }
+    const snap = await W.snapshot(w, other);
+    assert.equal(snap.ok, true);
+    assert.equal(Object.hasOwn(snap, 'publicVoteReceiptCounts'), false, '남의 스냅샷에 유죄 수');
 });
 
 test('A04-B-148 8명 판 다 차기 전 표 3개 → 판 채널로 표 값이 담긴 알림 0번', async (t) => {
