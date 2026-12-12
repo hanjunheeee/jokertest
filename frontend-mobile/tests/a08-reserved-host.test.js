@@ -53,8 +53,9 @@ test("A08-M-006 방장 자리 비움: reservedHostUuid 있음·2명 → 자리 3
     assert.equal(textOf(seats[0]), "방장 자리")
     assert.ok(!seats[1].hasAttribute("data-ready") && !seats[2].hasAttribute("data-ready"))
     assert.deepEqual(
-        [seats[1].querySelector("img")?.getAttribute("alt"), seats[2].querySelector("img")?.getAttribute("alt")],
-        ["준비 전 참가자", "준비 전 참가자"],
+        // 닉네임 태그 그림(꾸밈용 aria-hidden)은 빼고 실루엣 그림의 이름을 봄
+        [1, 2].map((i) => seats[i].querySelector('img:not([aria-hidden="true"])')?.getAttribute("alt")),
+        ["나래, 준비 전 참가자", "다솜, 준비 전 참가자"],
     )
     assert.ok(textOf(document.body).includes("방장 자리를 비워 두었습니다. 지난 판 방장이 오지 않으면 먼저 들어온 사람이 방장이 됩니다."), "기다림 글이 없음")
 })

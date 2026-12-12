@@ -1,4 +1,4 @@
-// 모바일 판 중 채팅 시험: 밤 산 귀족 입력 잠금, 역할 확인 10초 입력 잠금, 의사·죽은 시민 열림, 죽은 사람끼리 띠, 줄 모양, 시각 순, 재판 중 막기
+// 모바일 판 중 채팅 시험: 밤 산 귀족 입력 잠금, 역할 확인 10초 입력 잠금, 의사·죽은 시민 열림, 죽은 사람 채팅 보임, 줄 모양, 시각 순, 재판 중 막기
 // 목록 A06 모바일 A06-M-001~011 (돌리기: frontend-mobile 폴더에서 node --test tests/a06-talk-chat.test.js)
 import "./helpers/mobileLoader.mjs"
 import { React, render } from "./helpers/dom.mjs"
@@ -6,7 +6,7 @@ import { test, afterEach } from "node:test"
 import assert from "node:assert/strict"
 import { textOf } from "./a00-kit.mjs"
 import {
-    NAMES, fakeSocket, fire, renderPage, resetGame, seat, shellBottom, tribunalBox, tribunalEntry, tribunalResolved,
+    GAME, NAMES, fakeSocket, fire, renderPage, resetGame, seat, shellBottom, tribunalBox, tribunalEntry, tribunalResolved,
 } from "./a00-game.mjs"
 
 const { buildTalkFeed } = await import("@m/domains/game/ingame/utils/talk/buildTalkFeed.js")
@@ -69,11 +69,18 @@ test("A06-M-005 [단위 2] 밤 산 시민 채팅방엔 '밤 · 같은 직업끼�
     assert.ok(!textOf(talkList()).includes("밤 · 같은 직업끼리"), "시민 채팅방에 같은 직업 띠가 보임")
 })
 
-test("A06-M-006 죽은 사람 채팅방 '죽은 사람끼리' 띠: 죽은 사람 밤 → '죽은 사람끼리' 있음, '밤 · 같은 직업끼리' 없음", async () => {
-    await nightPage({ role: "DOCTOR", dead: true })
+// "죽은 사람끼리" 띠는 2026-12-03 화면 개편(b0e78a29)에서 없어짐 (재판 창·크게 보기 배지도 같이, A06-M-019) → 띠 대신 죽은 사람 채팅이 실제로 보이는지 확인
+test("A06-M-006 죽은 사람 밤 채팅방: 죽은 사람 말이 보임, '밤 · 같은 직업끼리' 띠 없음, '죽은 사람끼리' 띠 없음", async () => {
+    const socket = fakeSocket()
+    seat({ n: 6, role: "DOCTOR", allies: [], phase: "NIGHT", dead: [0, 3] })
+    view = await renderPage(socket)
+    await fire(socket, "dead_chat_message_received", {
+        gameId: GAME, senderUuid: "p3", messageId: "m-dead-1", nickname: NAMES[3], text: "죽은사람말", sentAt: Date.now(), dayIndex: 1,
+    })
     const text = textOf(talkList())
-    assert.ok(text.includes("죽은 사람끼리"), `죽은 사람 띠가 없음: ${text.slice(0, 80)}`)
+    assert.ok(text.includes("죽은사람말"), `죽은 사람 말이 채팅방에 없음: ${text.slice(0, 80)}`)
     assert.ok(!text.includes("밤 · 같은 직업끼리"), "죽은 사람에게 같은 직업 띠가 보임")
+    assert.ok(!text.includes("죽은 사람끼리"), "없앤 '죽은 사람끼리' 띠가 다시 보임")
 })
 
 // 줄 하나를 말풍선으로 그려 바탕색(bg-[#rrggbb]) 꺼내기

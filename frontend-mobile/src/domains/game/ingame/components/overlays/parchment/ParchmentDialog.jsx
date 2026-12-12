@@ -37,9 +37,11 @@ const NO_MOTION = {
 }
 
 // variantKey는 데스크톱 양피지 variant 이름, 덮개 누름·Esc·확인 모두 onDismiss
+// dialogLabel은 같은 variant를 다른 뜻으로 쓸 때만 넘김 (데스크톱 InGameParchmentModalBase와 같음)
 export default function ParchmentDialog({
     open,
     variantKey,
+    dialogLabel,
     onDismiss,
     confirmLabel = PARCHMENT_CONFIRM_LABEL,
     showConfirm = true,
@@ -90,7 +92,7 @@ export default function ParchmentDialog({
                             <motion.div
                                 role="dialog"
                                 aria-modal="true"
-                                aria-label={variant.dialogLabel}
+                                aria-label={dialogLabel ?? variant.dialogLabel}
                                 className={variant.panelClass}
                                 style={{ transformOrigin: preset.transformOrigin }}
                                 initial={preset.getPanelInitial(reduced)}

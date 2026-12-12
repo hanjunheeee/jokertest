@@ -52,8 +52,10 @@ async function openWaitingRoom(room) {
 const byTestId = (id) => document.querySelector(`[data-testid="${id}"]`)
 // 판 안 자리 칸 목록
 const seats = () => [...document.querySelectorAll("div.items-end.justify-center > div.flex-col.items-center")]
+// 자리의 실루엣 그림 (닉네임 태그 그림은 꾸밈용 aria-hidden이라 뺌)
+const silhouetteOf = (seat) => seat.querySelector('img:not([aria-hidden="true"])')
 // 자리 그림이 준비 실루엣인지 확인
-const seatReady = (seat) => !decodeURIComponent(seat.querySelector("img").getAttribute("src")).normalize("NFC").includes("미준비")
+const seatReady = (seat) => !decodeURIComponent(silhouetteOf(seat).getAttribute("src")).normalize("NFC").includes("미준비")
 
 test("A01-M-H2 정원 8 방에 3명 → 머리말에 '파티 인원 3명'만 표시 (방 이름·정원 배지 없음)", async () => {
     await openWaitingRoom(roomOf())
@@ -71,7 +73,7 @@ test("A01-M-H3 자리 그림: 준비한 사람은 준비 실루엣·data-ready, 
     const list = seats()
     assert.deepEqual(list.map(seatReady), [true, false, false])
     assert.deepEqual(list.map((seat) => seat.hasAttribute("data-ready")), [true, false, false])
-    assert.deepEqual(list.map((seat) => seat.querySelector("img").getAttribute("alt")), ["준비 완료한 참가자", "준비 전 참가자", "준비 전 참가자"])
+    assert.deepEqual(list.map((seat) => silhouetteOf(seat).getAttribute("alt")), ["가람, 준비 완료한 참가자", "나래, 준비 전 참가자", "다솜, 준비 전 참가자"])
 })
 
 // 방장 가람 + 손님 n-1명 방 생성

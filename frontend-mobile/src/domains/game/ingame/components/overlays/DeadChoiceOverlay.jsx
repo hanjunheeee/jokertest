@@ -38,6 +38,7 @@ function LeaveNoticePanel({ open, keepWatching, retry, resolveOutcome, exitStatu
             open={open}
             variantKey={VARIANT_KEY}
             showConfirm={false}
+            dialogLabel="게임 나가기 안내"
             {...PARCHMENT_PROPS}
         >
             <h2 className={DEAD_CHOICE_TITLE_CLASS}>
