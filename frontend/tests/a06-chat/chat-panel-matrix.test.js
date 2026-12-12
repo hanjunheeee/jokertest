@@ -1,4 +1,4 @@
-// 채팅 칸 표 시험(jsdom, 인게임 화면 전체) — 단계 5 × 나 5칸마다 입력칸·까닭 글·"죽은 사람끼리"·Enter 때 나가는 사건
+// 채팅 칸 표 시험(jsdom, 인게임 화면 전체) — 단계 5 × 나 5칸마다 입력칸·까닭 글·"죽은 사람끼리" 표시 없음·Enter 때 나가는 사건
 // 목록 A06-판중-채팅.md 화면 PC 번호 A06-F-081~103 (역할 확인 × 죽은 사람 2칸은 목록대로 뺌)
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -7,6 +7,9 @@ import { openTable, resetTable, startFakeClock, tick } from "./a06Kit.mjs"
 const { INTRO_HOLD_MS } = await import("../../src/domains/game/ingame/constants/tribunalPresentation/ingameTribunalPresentationLayout.js")
 
 test.afterEach(resetTable)
+
+// 밤 산 시민 입력 줄 자리에 뜨는 까닭 글 (목록 기대값)
+const CLOSED_TEXT = "밤에는 귀족이 채팅을 쓸 수 없습니다"
 
 // 단계 5 (역할 확인·낮 토론·낮 투표·재판·밤)
 const PHASES = [
@@ -28,12 +31,12 @@ const ME = [
 // 칸마다 기대 (목록 기대값 그대로)
 function expectedFor(p, me) {
   if (p.phase === "ROLE_REVEAL") return { event: null }
-  if (!me.alive) return { input: true, closed: false, dead: true, event: "submit_game_chat_message" }
+  if (!me.alive) return { input: true, closed: false, event: "submit_game_chat_message" }
   if (p.phase === "NIGHT") {
-    if (me.role === "CITIZEN") return { input: false, closed: true, dead: false, event: null }
-    return { input: true, closed: false, dead: false, event: "submit_joker_chat_message" }
+    if (me.role === "CITIZEN") return { input: false, closed: true, event: null }
+    return { input: true, closed: false, event: "submit_joker_chat_message" }
   }
-  return { input: true, closed: false, dead: false, event: "submit_game_chat_message" }
+  return { input: true, closed: false, event: "submit_game_chat_message" }
 }
 
 // 7명 판: 0번 광대(동료 광대), 5번 의사(동료 의사), 나 = 2번, 재판이면 피고 3번
@@ -70,8 +73,9 @@ for (const p of PHASES) {
         assert.equal(t.input() !== null, exp.input, `입력칸 ${exp.input ? "있어야" : "없어야"} 함`)
         // 있으면 잠긴 덮개(inert) 밖이어야 사람이 씀
         if (exp.input) assert.equal(t.input().closest("[inert]") === null, true, "입력칸이 잠긴 덮개 안에 있음")
-        assert.equal(t.deadBadge(), null, "\"죽은 사람끼리\" 표시 없음")
-        assert.equal(t.deadBadge()?.textContent ?? null, exp.dead ? "죽은 사람끼리" : null)
+        assert.equal(t.closedText()?.textContent ?? null, exp.closed ? CLOSED_TEXT : null)
+        // "죽은 사람끼리" 표시는 12-03 b0e78a29에서 화면에서 빠짐 → 죽은 사람 칸도 표시 없음
+        assert.equal(t.deadBadge(), null, "\"죽은 사람끼리\" 표시가 남음")
       }
 
       // 칠 수 있으면 글 하나 치고 Enter

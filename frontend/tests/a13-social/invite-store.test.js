@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import "../helpers/domSetup.mjs"
 
 const React = await import("react")
-const { render, act } = await import("@testing-library/react")
+const { render, act, waitFor } = await import("@testing-library/react")
 const { useFriendSocketEvents } = await import("../../src/domains/lobby/hooks/useFriendSocketEvents.js")
 const { useNotificationSocketEvents } = await import("../../src/domains/notifications/hooks/useNotificationSocketEvents.js")
 const { useGameInviteStore } = await import("../../src/domains/lobby/store/gameInvite.store.js")
@@ -94,7 +94,8 @@ test("A13-F-014 첫 초대 목록 실패 → 실시간 초대가 목록에 바�
 
 test("A13-F-015 첫 알림 목록 실패 → 실시간 알림이 목록·배지에 바로, 효과음은 다시 받기 전까지 0번", async () => {
   const { socket } = await mount({ "GET /notifications": { status: 500, body: { message: "잠깐 실패" } } })
-  assert.equal(useNotificationsStore.getState().status, "error")
+  // 목록 받기 실패가 정해질 때까지 (정해진 몇 바퀴만 흘리면 바쁠 때 아직 "loading"이라 흔들렸음)
+  await waitFor(() => assert.equal(useNotificationsStore.getState().status, "error"))
   render(React.createElement(NotificationEntryButton, { onOpen: () => {} }))
   const live = note("n-live", { type: "system" })
   await say(socket, "notification_created", {

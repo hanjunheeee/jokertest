@@ -1,4 +1,4 @@
-// 재판 창 채팅 시험(jsdom): 산 투표자·피고는 입력칸으로 낮 채팅을 보내고, 죽은 사람은 "죽은 사람끼리", 채팅이 통째로 사라지지 않음
+// 재판 창 채팅 시험(jsdom): 산 투표자·피고는 입력칸으로 낮 채팅을 보내고, 죽은 사람은 죽은 사람 줄까지 봄, 채팅이 통째로 사라지지 않음
 // 목록 docs/게임_의도_2026-11-15/시험목록/A04-재판.md A04-F-228~231, A04-F-268
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -59,9 +59,15 @@ test("A04-F-228 6명 판: 산 투표자 → 재판 창 채팅 입력칸이 켜�
   assert.deepEqual(t.sentOf("submit_game_chat_message"), [{ gameId: t.gameId, text: "피고 수상함" }])
 })
 
-test("A04-F-229 8명 판: 죽은 사람 → 재판 창 채팅에 \"죽은 사람끼리\" 표시", async () => {
-  await tribunalChatPage(8, { dead: [1] })
-  assert.ok(within(tribunalChat()).queryByText("죽은 사람끼리"), "죽은 사람끼리 표시 없음")
+// "죽은 사람끼리" 표시는 12-03 b0e78a29에서 화면에서 빠짐 → 죽은 사람이 죽은 사람 줄·낮 줄을 다 보는지로 봄 (A04-F-268의 반대쪽)
+test("A04-F-229 8명 판: 나 죽은 사람 → 재판 창 채팅에 죽은 사람 줄·낮 줄 둘 다 그림, \"죽은 사람끼리\" 표시 없음", async () => {
+  const t = await tribunalChatPage(8, { dead: [1, 4] })
+  await t.say("dead_chat_message_received", chatLine(t, { from: 4, text: "죽은사람말", id: "m-dead-1" }))
+  await t.say("day_chat_message_received", chatLine(t, { from: 2, text: "산사람말", id: "m-day-1" }))
+  const text = tribunalChat().textContent
+  assert.match(text, /죽은사람말/)
+  assert.match(text, /산사람말/)
+  assert.equal(within(tribunalChat()).queryByText("죽은 사람끼리"), null)
 })
 
 test("A04-F-230 7명 판: 피고 → 재판 창 채팅 입력칸이 켜져 보냄", async () => {

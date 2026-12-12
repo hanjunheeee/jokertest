@@ -68,11 +68,16 @@ export function installFetch(ownRoutes = {}) {
     to(method, bare) {
       return calls.filter((c) => c.method === method && c.path.split("?")[0] === bare)
     },
-    // 쥐고 있던 답 하나를 줌 (그 주소로 가장 먼저 쥔 것부터), 없으면 false
+    // 쥐고 있던 답 하나를 줌 (그 주소로 가장 먼저 쥔 것부터)
+    // 요청이 아직 안 왔으면 올 때까지 기다림, 3초 안에 안 오면 오류 (전엔 말없이 넘어가 뒤의 await가 영영 안 풀려 파일째 멈출 수 있었음)
     async release(method, bare, value) {
-      const index = held.findIndex((h) => h.method === method && h.bare === bare)
-      if (index < 0) return false
-      const [item] = held.splice(index, 1)
+      const findHeld = () => held.findIndex((h) => h.method === method && h.bare === bare)
+      const deadline = Date.now() + 3_000
+      while (findHeld() < 0) {
+        if (Date.now() > deadline) throw new Error(`쥔 요청 없음: ${method} ${bare}`)
+        await act(async () => { await settle(1) })
+      }
+      const [item] = held.splice(findHeld(), 1)
       await act(async () => { item.give(value); await settle() })
       return true
     },

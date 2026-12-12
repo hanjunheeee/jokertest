@@ -1,4 +1,4 @@
-// 화면 부품 시험: 대기방 화면 아래 단추·자리 표시·인원 수·방장 넘겨받음·채팅 칸 없음·방 삭제·나가기·키보드
+// 화면 부품 시험: 대기방 화면 아래 단추·자리 표시·인원 수·방장 넘겨받음·채팅 접힌 채 시작·방 삭제·나가기·키보드
 // 목록 A01-F-648~665·722 (docs/게임_의도_2026-11-15/시험목록/A01b-입장-준비-추방-초대.md), 돌리기: node --experimental-test-module-mocks --test tests/a01-room/waiting-panel.test.js
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -115,12 +115,15 @@ test("A01-F-660 host_changed { 나 } → \"게임시작\"·\"방 삭제하기\"�
   for (const name of ["게임시작", "방 삭제하기", "방 설정 변경", "참가자 추방"]) assert.ok(button(name), `${name} 없음`)
 })
 
-test("A01-F-661 대기방 화면에 채팅 입력칸·채팅 목록 없음 (PC)", async () => {
+// 12-11 7299ecb8부터 대기방에 채팅이 생김(접힌 채 시작) → 처음엔 "채팅 열기" 단추만, 입력칸·목록은 안 그림
+// 화면 요소를 assert.equal로 null과 견주면 실패 글 만들 때 jsdom 요소를 통째로 펼쳐 몇 분 멈춤 → 참/거짓으로 봄
+test("A01-F-661 대기방 처음 화면: 채팅은 접혀 \"채팅 열기\" 단추만, 채팅 입력칸·채팅 목록 없음 (PC)", async () => {
   await openPage()
   assert.equal(screen.queryAllByRole("textbox").length, 0)
   assert.equal(screen.queryAllByRole("log").length, 0)
-  assert.equal(screen.queryByText(/채팅/), null)
-  assert.equal(screen.queryByLabelText(/채팅/), null)
+  const opener = screen.queryByRole("button", { name: "채팅 열기" })
+  assert.ok(opener !== null, "채팅 열기 단추 없음")
+  assert.equal(opener.getAttribute("aria-expanded"), "false")
 })
 
 test("A01-F-662 방 삭제 보내는 중 → \"방 삭제하기\" 꺼짐 (PC)", async () => {

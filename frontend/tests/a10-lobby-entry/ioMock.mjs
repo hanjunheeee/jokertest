@@ -11,8 +11,9 @@ export function useSocketFactory(fn) {
   factory = fn
 }
 
+// namedExports로 넘김 (exports 칸은 Node 22.18·24.7이 몰라 그냥 버려서 io가 없다는 불러오기 오류가 났음)
 mock.module("socket.io-client", {
-  exports: {
+  namedExports: {
     io: (url, opts) => {
       const socket = factory({ id: `io-${made.length + 1}` })
       socket.madeWith = { url, opts }

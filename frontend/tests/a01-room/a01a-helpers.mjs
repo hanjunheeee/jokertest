@@ -278,7 +278,7 @@ export function renderMatchingPage({ room, me = room.hostUuid, socket = useFakeS
   return { socket, ...view }
 }
 
-// 자리 칸 그림 (준비한 사람·안 한 사람) 전부
+// 자리 칸 그림 (준비한 사람·안 한 사람) 전부, 그림 글은 "사람1, 준비 전 참가자" 꼴 (12-03부터 닉네임이 앞에 붙음)
 export function seatImages() {
-  return [...document.querySelectorAll('img[alt="준비 완료한 참가자"], img[alt="준비 전 참가자"]')]
+  return [...document.querySelectorAll('img[alt$=", 준비 완료한 참가자"], img[alt$=", 준비 전 참가자"]')]
 }

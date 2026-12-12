@@ -8,8 +8,8 @@ const { default: GameMatchingPage } = await import("../../src/domains/game/match
 
 test.afterEach(() => K.reset())
 
-// 자리 칸 실루엣 (준비한 사람·안 한 사람)
-const seatImages = () => [...document.querySelectorAll('img[alt="준비 완료한 참가자"], img[alt="준비 전 참가자"]')]
+// 자리 칸 실루엣 (준비한 사람·안 한 사람), 그림 글은 "닉네임, 준비 전 참가자" 꼴 (12-03부터 닉네임이 앞에 붙음)
+const seatImages = () => [...document.querySelectorAll('img[alt$=", 준비 완료한 참가자"], img[alt$=", 준비 전 참가자"]')]
 const startButton = () => document.querySelector('button[aria-label="게임시작"]')
 
 // 대기방 화면 그리기 (me 자리로 로그인, 방 확인 끝날 때까지)

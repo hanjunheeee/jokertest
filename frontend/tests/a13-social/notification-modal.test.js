@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import "../helpers/domSetup.mjs"
 
 const React = await import("react")
-const { render, screen, act } = await import("@testing-library/react")
+const { render, screen, act, waitFor } = await import("@testing-library/react")
 const { createMemoryRouter, RouterProvider, useNavigate } = await import("react-router-dom")
 const { useNotificationsStore } = await import("../../src/domains/notifications/store/notifications.store.js")
 const { useSettingsStore } = await import("../../src/domains/settings/store/settingsStore.js")
@@ -91,8 +91,9 @@ test("A13-F-223 문의 답 알림 { kind: inquiry, inquiryId } → 문의 창이
   await openInApp()
   await press(screen.getByRole("button", { name: "문의 답 보기" }))
   assert.ok(screen.getByRole("dialog", { name: "고객센터 문의" }))
+  // 문의 받기가 끝나 제목이 보일 때까지 (정해진 몇 바퀴만 흘리면 바쁠 때 흔들렸음)
+  await waitFor(() => assert.ok(screen.queryByText("판이 멈춤") !== null, "문의 제목 안 보임"))
   assert.equal(http.to("GET", "/inquiries/7").length, 1)
-  assert.ok(screen.getByText("판이 멈춤"))
 })
 
 test("A13-F-224 환영 안내 { kind: settings } → 환경설정 열림", async () => {

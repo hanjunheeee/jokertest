@@ -14,7 +14,7 @@ test.beforeEach(() => {
 test.afterEach(() => cleanup())
 
 const waitVerified = () => waitFor(() => assert.equal(H.buttonNamed("초대코드 공유").disabled, false))
-const readySeats = () => H.seatImages().filter((img) => img.alt === "준비 완료한 참가자").length
+const readySeats = () => H.seatImages().filter((img) => img.alt.endsWith(", 준비 완료한 참가자")).length
 
 // 서버가 보내는 설정 바뀜 알림 (명단 전원 준비 풀림)
 const settingsUpdated = (room, { settingsVersion, settings = {} }) => ({
@@ -67,17 +67,19 @@ test("A01-F-205 정원 10 → 8 알림 → 자리 칸 5 그대로, 정원 배지
   assert.equal(screen.queryByTestId("matching-party-capacity"), null)
 })
 
-test("A01-F-205-2 사람이 들어오면 앉은 수만 늘어남: 5/8 → player_joined_room → 6/8", async () => {
+// 12-03 b0e78a29에서 앉은 수/정원 배지가 빠짐 → 들어온 사람 자리 칸이 하나 늘고(정원 8칸으로 안 늘어남) 그 사람 이름이 붙는지만 봄
+test("A01-F-205-2 정원 8 방 5명 → player_joined_room → 자리 칸 6(새 사람 '준비 전'), 정원 배지 없음", async () => {
   const room = H.roomOf({ n: 5, settings: { maxPlayers: 8 } })
   const { socket } = H.renderMatchingPage({ room })
   await waitVerified()
-  assert.equal(capacityText(), "5/8")
+  assert.equal(H.seatImages().length, 5)
   act(() => socket.serverSays("player_joined_room", {
     roomId: room.roomId, roomInstanceId: room.roomInstanceId, bootEpoch: room.bootEpoch,
     player: { uuid: "new-1", nickname: "새사람", isReady: false, membershipId: "m-new-1" },
   }))
   assert.equal(H.seatImages().length, 6)
-  assert.equal(capacityText(), "6/8")
+  assert.ok(H.seatImages().some((img) => img.alt === "새사람, 준비 전 참가자"))
+  assert.equal(screen.queryByTestId("matching-party-capacity"), null)
 })
 
 test("A01-F-206 알림(버전 3) 뒤 '준비완료' → 받은 set_ready 버전 3", async () => {

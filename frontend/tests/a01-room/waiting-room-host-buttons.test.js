@@ -255,7 +255,7 @@ test("A01-F-163 만든 직후 방장 isReady:false → 방장 칸 준비 표시 
   await waitVerified()
   const seats = H.seatImages()
   assert.equal(seats.length, 1)
-  assert.equal(seats[0].alt, "준비 전 참가자")
+  assert.equal(seats[0].alt, "사람1, 준비 전 참가자")
   assert.ok(screen.getByRole("button", { name: "준비완료" }))
 })
 
