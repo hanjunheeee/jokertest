@@ -19,6 +19,11 @@ import {
   PLAYER_LIST_NICKNAME_CLASS,
   resolveTribunalChatNicknameStyle,
 } from "../../utils/chatNameBand.js"
+import { REPORT_COPY } from "@/domains/report/constants/reportCopy.js"
+
+// 줄 끝 작은 신고 글씨 단추 (시각 글자 모양, 밑줄로 누르는 곳 표시)
+const REPORT_BTN_CLASS =
+  "ml-[0.25em] cursor-pointer border-0 bg-transparent p-0 underline underline-offset-2 opacity-70 hover:opacity-100 focus-visible:opacity-100 disabled:cursor-default disabled:no-underline disabled:opacity-50"
 
 // 시각 보이기 설정 id와 기본값 (설정 화면 목록 값 그대로)
 const SHOW_TIME_SETTING_ID = "show-time"
@@ -48,6 +53,7 @@ function formatChatMessageTime(sentAt) {
 }
 
 // 이름만 테마 색+그림자 (닉네임 색 설정 끄면 기본색), 죽은 사람 줄은 회색 이름, 말은 늘 기본 글자색
+// reportState: 대기방 남의 말만 ready(신고)·done(신고됨), 없으면 단추 없음
 export default function InGameChatMessageRow({
   playerId = null,
   senderName,
@@ -55,6 +61,8 @@ export default function InGameChatMessageRow({
   textFieldWidth = 0,
   sentAt = null,
   channel = null,
+  reportState = null,
+  onReport = null,
 }) {
   const variant = useChatVariant()
   const { getThemeStylesByPlayerId } = useInGamePlayerSessionContext()
@@ -100,6 +108,18 @@ export default function InGameChatMessageRow({
       >
         &quot;{text}&quot;
       </span>
+      {reportState && onReport ? (
+        <button
+          type="button"
+          className={`${getInGameChatMessageTimeClass(variant)} ${REPORT_BTN_CLASS}`}
+          aria-label={`${senderName} 말 ${reportState === "done" ? REPORT_COPY.rowDoneLabel : REPORT_COPY.rowButtonLabel}`}
+          disabled={reportState === "done"}
+          onClick={onReport}
+          data-testid="chat-report-button"
+        >
+          {reportState === "done" ? REPORT_COPY.rowDoneLabel : REPORT_COPY.rowButtonLabel}
+        </button>
+      ) : null}
     </li>
   )
 }

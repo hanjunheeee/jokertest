@@ -63,11 +63,12 @@ const parseMessages = (value) => {
 };
 
 // 증거 줄 → { savedAt, messages } (시각순, 칸 이름 고정), 없으면 null
+// reported = 대기방 신고에서 신고한 그 줄 (판 신고 증거엔 없어 false)
 // 예: [{ at:'…02', text:'b' }, { at:'…01', text:'a' }] → messages [a, b]
 const toEvidence = (row) => {
     if (!row) return null;
     const messages = parseMessages(row.messages)
-        .map((m) => ({ at: m.at ?? null, channel: m.channel ?? null, senderUuid: m.senderUuid ?? null, nickname: m.nickname ?? null, text: m.text ?? '' }))
+        .map((m) => ({ at: m.at ?? null, channel: m.channel ?? null, senderUuid: m.senderUuid ?? null, nickname: m.nickname ?? null, text: m.text ?? '', reported: m.reported === true }))
         .sort((a, b) => String(a.at).localeCompare(String(b.at)));
     return { savedAt: isoOf(row.saved_at), messages };
 };

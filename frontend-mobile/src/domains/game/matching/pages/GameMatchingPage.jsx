@@ -18,6 +18,7 @@ import StartBlockedSheet from "../components/startBlocked/StartBlockedSheet.jsx"
 import SettingsEditSheet from "../components/settingsEdit/SettingsEditSheet.jsx"
 import MatchingChatSheet from "../components/chat/MatchingChatSheet.jsx"
 import { useMatchingRoomChatPanel } from "@/domains/game/matching/hooks/useMatchingRoomChatPanel.js"
+import ReportSheet from "@m/domains/report/ReportSheet.jsx"
 
 // 대기방 페이지
 export default function GameMatchingPage() {
@@ -95,7 +96,9 @@ export default function GameMatchingPage() {
         onSend={matchingChat.closeupProps.onSend}
         status={matchingChat.closeupProps.status}
         error={matchingChat.closeupProps.error}
+        onReportMessage={matchingChat.closeupProps.onReportMessage}
       />
+      <ReportSheet dialog={matchingChat.report} />
 
       <RoomCodeSheet open={page.roomCodeOpen} onClose={page.closeRoomCode} roomCode={page.roomCode} />
       <FriendInviteSheet

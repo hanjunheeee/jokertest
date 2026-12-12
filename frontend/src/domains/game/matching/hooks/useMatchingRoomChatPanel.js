@@ -1,46 +1,70 @@
-// 대기방 채팅 클로즈업 여닫기 + 내가 보낸 말 목록(기기 저장, 방 단위)
-// 소켓·타인 수신은 이후 연동 — 지금은 보낸 말만 localStorage에 쌓아 PC·모바일이 같이 봄
-import { useCallback, useEffect, useMemo, useState } from "react"
+// 대기방 채팅 클로즈업 여닫기 + 같은 방 사람끼리 말 주고받기 + 남의 말 신고 창
+// PC·모바일 대기방 페이지가 씀, 소켓은 socket/chat.js (서버 backend/socket/matchmaking/room/chat.js), 기기에 안 남김 (들어온 뒤 말만)
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { getSocket, subscribeSocket } from "@/shared/socket/socketClient.js"
 import { useAuthStore } from "@/domains/auth/store/auth.store.js"
+import {
+  CHAT_OFFLINE_MESSAGE,
+  isBrowserOffline,
+  isSilentChatSendSanitizeCode,
+  mapJokerChatSanitizeCodeToMessage,
+  sanitizeJokerChatText,
+} from "@/domains/game/ingame/utils/chatText.js"
+import { useReportDialog } from "@/domains/report/hooks/useReportDialog.js"
 import { useMatchingStore } from "../store/matchingStore.js"
 import { MATCHING_CHAT_CLOSEUP_SEND_BTN_SHIFT_CLASS } from "../constants/matchingChatAssets.js"
-import {
-  appendMatchingRoomChatMessage,
-  createMatchingRoomChatMessage,
-  loadMatchingRoomChatMessages,
-  matchingRoomChatStorageKey,
-} from "../utils/matchingRoomChatLocal.js"
+import { onRoomChat, sendRoomChat, sendRoomChatReport } from "../socket/chat.js"
+import { appendRoomChatLine, roomChatSendErrorMessage, toRoomChatLine } from "../utils/roomChatMessages.js"
+
+const NO_ANSWER_MESSAGE = "요청이 응답하지 않습니다. 다시 시도해주세요."
+const IDLE = { status: null, error: null }
+
+// 신고 거절 → 신고 창이 읽는 오류 (code로 안내 글을 고름)
+const reportError = (code) => Object.assign(new Error(code ?? "REPORT_FAILED"), { code })
 
 export function useMatchingRoomChatPanel() {
   const isInRoom = useMatchingStore((s) => s.isInRoom)
   const roomId = useMatchingStore((s) => s.roomId)
-  const roomInstanceId = useMatchingStore((s) => s.roomInstanceId)
-  const bootEpoch = useMatchingStore((s) => s.bootEpoch)
   const myUuid = useAuthStore((s) => s.user?.uuid ?? null)
-  const myNickname = useAuthStore((s) => s.user?.nickname ?? "")
+  const socket = useSyncExternalStore(subscribeSocket, getSocket, getSocket)
 
   const [closeupOpen, setCloseupOpen] = useState(false)
   const [draft, setDraft] = useState("")
-  const [messages, setMessages] = useState([])
+  // 줄은 방 id와 같이 둠 → 방이 바뀌면 옛 방 줄은 안 보임
+  const [chat, setChat] = useState({ roomId: null, lines: [] })
+  const [sendState, setSendState] = useState(IDLE)
+  // 신고 창이 연 말 (방 id·메시지 id)
+  const [reportTarget, setReportTarget] = useState(null)
+  const sendingRef = useRef(false)
 
-  const storageKey = useMemo(
-    () => matchingRoomChatStorageKey({ roomId, roomInstanceId, bootEpoch }),
-    [roomId, roomInstanceId, bootEpoch],
-  )
+  const addLine = useCallback((lineRoomId, line) => {
+    setChat((prev) => ({
+      roomId: lineRoomId,
+      lines: appendRoomChatLine(prev.roomId === lineRoomId ? prev.lines : [], line),
+    }))
+  }, [])
 
   useEffect(() => {
     if (!isInRoom) setCloseupOpen(false)
   }, [isInRoom])
 
+  // 방이 바뀌면 창·입력·보내기 상태 새로
   useEffect(() => {
     setCloseupOpen(false)
     setDraft("")
-    if (!storageKey) {
-      setMessages([])
-      return
-    }
-    setMessages(loadMatchingRoomChatMessages(storageKey))
-  }, [storageKey])
+    setSendState(IDLE)
+    sendingRef.current = false
+  }, [roomId])
+
+  // 받기: 지금 방 말만 (옛 방·다른 방 알림은 버림)
+  useEffect(() => {
+    if (!socket) return undefined
+    return onRoomChat(socket, (payload) => {
+      const currentRoomId = useMatchingStore.getState().roomId
+      if (!currentRoomId || payload?.roomId !== currentRoomId) return
+      addLine(currentRoomId, toRoomChatLine(payload))
+    })
+  }, [socket, addLine])
 
   const toggleCloseup = useCallback(() => {
     if (!isInRoom) return
@@ -49,41 +73,113 @@ export function useMatchingRoomChatPanel() {
 
   const closeCloseup = useCallback(() => setCloseupOpen(false), [])
 
+  // 고쳐 쓰면 지난 실패 글 지움
+  const onDraftChange = useCallback((value) => {
+    setDraft(value)
+    setSendState((prev) => (prev.error ? IDLE : prev))
+  }, [])
+
+  // 보내기: 글 검사(인게임 채팅 규칙) → 서버 답 오면 내 줄 붙이고 입력 비움, 거절이면 글
   const onSend = useCallback(() => {
-    const text = typeof draft === "string" ? draft.trim() : ""
-    if (text.length === 0) return
-    if (!storageKey || !myUuid) return
+    if (sendingRef.current || !roomId) return
+    const requestSocket = getSocket()
+    if (!requestSocket?.connected) return
 
-    const message = createMatchingRoomChatMessage({
-      playerId: myUuid,
-      senderName: myNickname || "나",
-      text,
-    })
-    if (!message) return
+    const sanitized = sanitizeJokerChatText(draft)
+    if (!sanitized.ok) {
+      if (!isSilentChatSendSanitizeCode(sanitized.code)) {
+        setSendState({ status: null, error: mapJokerChatSanitizeCodeToMessage(sanitized.code) })
+      }
+      return
+    }
+    if (isBrowserOffline()) {
+      setSendState({ status: null, error: CHAT_OFFLINE_MESSAGE })
+      return
+    }
 
-    setMessages((prev) => appendMatchingRoomChatMessage(storageKey, prev, message))
-    setDraft("")
-    // TODO: 대기방 채팅 전송 소켓 연동
-  }, [draft, storageKey, myUuid, myNickname])
+    const requestRoomId = roomId
+    const sentDraft = draft
+    // 답 올 때 방이 바뀌었으면 옛 답이라 버림
+    const isStale = () => useMatchingStore.getState().roomId !== requestRoomId
+    sendingRef.current = true
+    setSendState({ status: "sending", error: null })
+    sendRoomChat(requestSocket, { roomId: requestRoomId, text: sanitized.text })
+      .then((reply) => {
+        if (isStale()) return
+        if (!reply?.ok) {
+          setSendState({ status: null, error: roomChatSendErrorMessage(reply?.code) })
+          return
+        }
+        addLine(requestRoomId, toRoomChatLine(reply.message))
+        setDraft((current) => (current === sentDraft ? "" : current))
+        setSendState(IDLE)
+      })
+      .catch(() => {
+        if (!isStale()) setSendState({ status: null, error: NO_ANSWER_MESSAGE })
+      })
+      .finally(() => {
+        sendingRef.current = false
+      })
+  }, [draft, roomId, addLine])
 
-  const closeupProps = useMemo(() => ({
+  // 신고 보내기 (신고 창 send가 부름): 대상은 서버가 그 말로 정함, 여기선 방·메시지 id만
+  const submitReport = async ({ reasonCode, memo }) => {
+    const requestSocket = getSocket()
+    if (!requestSocket?.connected || !reportTarget) throw reportError(null)
+    let reply
+    try {
+      reply = await sendRoomChatReport(requestSocket, {
+        roomId: reportTarget.roomId,
+        messageId: reportTarget.messageId,
+        reasonCode,
+        ...(memo ? { memo } : {}),
+      })
+    } catch {
+      throw reportError(null)
+    }
+    if (!reply?.ok) throw reportError(reply?.code ?? null)
+    return reply
+  }
+  // 신고됨 표시는 방·대상마다 (서버도 같은 방 같은 대상 한 번)
+  const report = useReportDialog({ gameId: roomId, selfUuid: myUuid, submit: submitReport })
+  // 방이 바뀌면 옛 방 말 신고 창은 닫음
+  if (report.isOpen && reportTarget?.roomId !== roomId) report.close()
+
+  // 남의 말풍선 "신고": 채팅 창은 닫고 신고 창을 엶 (신고 창이 채팅 창 아래 층이라)
+  const onReportMessage = (message) => {
+    if (!roomId || !message?.id) return
+    setReportTarget({ roomId, messageId: message.id })
+    setCloseupOpen(false)
+    report.open({ uuid: message.playerId, nickname: message.senderName })
+  }
+
+  // 줄마다 신고 상태: 남의 말이면 ready(신고 가능)/done(이 방에서 그 사람 신고함), 내 말은 null
+  const lines = chat.roomId === roomId ? chat.lines : []
+  const messages = lines.map((line) => {
+    if (!report.canReport(line.playerId)) return { ...line, reportState: null }
+    return { ...line, reportState: report.isReported(line.playerId) ? "done" : "ready" }
+  })
+
+  const closeupProps = {
     open: closeupOpen,
     onClose: closeCloseup,
     draft,
     messages,
-    onDraftChange: setDraft,
+    onDraftChange,
     onSend,
-    status: null,
-    error: null,
+    onReportMessage,
+    status: sendState.status,
+    error: sendState.error,
     truncateDraftOnInput: false,
     showEmbeddedPhaseTimer: false,
     sendBtnShiftClass: MATCHING_CHAT_CLOSEUP_SEND_BTN_SHIFT_CLASS,
-  }), [closeupOpen, closeCloseup, draft, messages, onSend])
+  }
 
   return {
     chatAvailable: isInRoom,
     closeupOpen,
     toggleCloseup,
     closeupProps,
+    report,
   }
 }

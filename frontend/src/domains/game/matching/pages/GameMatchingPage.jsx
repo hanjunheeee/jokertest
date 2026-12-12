@@ -1,4 +1,4 @@
-// 대기방 화면: 배경·팝업(방 이름·앉은 수/정원·자리)·인원 머리말·뒤로/친구 초대·방장 버튼·강퇴 창·설정 편집
+// 대기방 화면: 배경·팝업(방 이름·앉은 수/정원·자리)·인원 머리말·뒤로/친구 초대·방장 버튼·강퇴 창·설정 편집·채팅(남의 말 신고)
 // /game-matching 라우트가 씀, 값과 동작은 모두 useMatchingPage에서 받음
 import { Navigate } from "react-router-dom"
 import { useInGameStore } from "@/domains/game/ingame/store/ingameStore.js"
@@ -22,6 +22,7 @@ import MatchingChatToggleButton from "../components/MatchingChatToggleButton.jsx
 import InGameChatCloseupOverlay from "@/domains/game/ingame/components/chat/InGameChatCloseupOverlay.jsx"
 import { MatchingRoomPlayerSessionProvider } from "../components/chat/MatchingRoomPlayerSessionProvider.jsx"
 import { useMatchingRoomChatPanel } from "../hooks/useMatchingRoomChatPanel.js"
+import ReportDialog from "@/domains/report/components/ReportDialog.jsx"
 import {
   MATCHING_RIGHT_ACTIONS_ROW_CLASS,
   MATCHING_RIGHT_ACTION_BTN_CLASS,
@@ -165,6 +166,7 @@ export default function GameMatchingPage() {
       <MatchingRoomPlayerSessionProvider>
         <InGameChatCloseupOverlay {...matchingChat.closeupProps} />
       </MatchingRoomPlayerSessionProvider>
+      <ReportDialog dialog={matchingChat.report} />
 
       <FriendInviteModalShell
         open={friendInviteModalOpen}

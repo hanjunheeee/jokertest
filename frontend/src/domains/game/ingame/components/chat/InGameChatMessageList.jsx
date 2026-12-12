@@ -14,10 +14,12 @@ import InGameChatMessageRow from "./InGameChatMessageRow.jsx"
 const STICK_TO_BOTTOM_PX = 48
 
 // 메시지 줄 묶음, 맨 위 빈 칸이 늘어나 적은 메시지도 아래부터 쌓임
+// onReportMessage(대기방만): 줄의 reportState(ready·done)가 있으면 그 줄에 신고 단추
 export default function InGameChatMessageList({
   messages,
   textFieldWidth = 0,
   className = "",
+  onReportMessage = null,
 }) {
   const scrollRef = useRef(null)
   useDragScroll(scrollRef)
@@ -69,6 +71,8 @@ export default function InGameChatMessageList({
               textFieldWidth={textFieldWidth}
               sentAt={message.sentAt}
               channel={message.channel ?? null}
+              reportState={onReportMessage ? message.reportState ?? null : null}
+              onReport={onReportMessage ? () => onReportMessage(message) : null}
             />
           ))}
         </ul>

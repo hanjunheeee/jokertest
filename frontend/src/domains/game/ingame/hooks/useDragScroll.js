@@ -13,8 +13,10 @@ export function useDragScroll(scrollRef) {
     let startScrollTop = 0
 
     // 왼쪽 버튼만 끌기 시작 (끄는 동안 글이 잡히지 않게 선택 지움)
+    // 줄 안 단추(대기방 신고) 위에서 누르면 끌기 안 함 (붙잡으면 단추 눌림이 안 감)
     const onPointerDown = (event) => {
       if (event.button !== 0) return
+      if (event.target instanceof Element && event.target.closest("button")) return
 
       event.preventDefault()
       window.getSelection()?.removeAllRanges()

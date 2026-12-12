@@ -26,6 +26,7 @@ export default function MatchingChatSheet({
   onSend,
   status = null,
   error = null,
+  onReportMessage = null,
 }) {
   const keyboardInset = useKeyboardInset()
   const focusRef = useDialogFocus()
@@ -83,6 +84,7 @@ export default function MatchingChatSheet({
                 status={status}
                 error={error}
                 className={MATCHING_CHAT_SHEET_FRAME_CLASS}
+                onReportMessage={onReportMessage}
               />
               <div className={MATCHING_CHAT_SHEET_COMPOSER_WRAP_CLASS}>
                 <Composer

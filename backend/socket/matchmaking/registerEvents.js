@@ -11,6 +11,7 @@ const { handleReturnToRoom } = require('./room/returnRoom')
 const { removeFromRoom } = require('./room/leave')
 const { handleKickRoomPlayer, handleDeleteRoom } = require('./room/host')
 const { handleGetCurrentRoom } = require('./room/reconnect')
+const { ROOM_CHAT_EVENTS, handleSubmitRoomChatMessage, handleReportRoomChatMessage } = require('./room/chat')
 const { handleEnterLobby } = require('./room/lobbyEntry')
 const { handleJoinRoomByCode } = require('./join/join')
 const { handleJoinPublicRoom, handleGetPublicRooms } = require('./join/publicRooms')
@@ -89,7 +90,7 @@ function registerLobbyEvents(io, socket, uuid) {
     })
 }
 
-// 방 안 행동: 방장 지우기·시작, 준비, 설정 저장·결과 묻기, 나가기, 강퇴
+// 방 안 행동: 방장 지우기·시작, 준비, 설정 저장·결과 묻기, 나가기, 강퇴, 채팅·채팅 신고
 // getCurrentSocketId = 계정의 지금 소켓 id, 옛 탭 요청 거르려고 방장 행동·설정·시작에 넘김
 function registerRoomEvents(io, socket, uuid, getCurrentSocketId) {
     socket.on('delete_room', (payload, callback) =>
@@ -112,6 +113,12 @@ function registerRoomEvents(io, socket, uuid, getCurrentSocketId) {
     socket.on('leave_room',        () => removeFromRoom(io, socket, uuid))
     socket.on(kickReceiptStore.KICK_EVENTS.KICK_ROOM_PLAYER, (payload, callback) =>
         handleKickRoomPlayer(io, socket, uuid, payload, callback, getCurrentSocketId))
+    socket.on(ROOM_CHAT_EVENTS.SUBMIT, (payload, callback) =>
+        handleSubmitRoomChatMessage(io, socket, uuid, payload, callback, getCurrentSocketId))
+    socket.on(ROOM_CHAT_EVENTS.REPORT, (payload, callback) =>
+        handleReportRoomChatMessage(io, socket, uuid, payload, callback, getCurrentSocketId).catch((err) =>
+            console.error('\x1b[31m[대기방 채팅 신고 에러]\x1b[0m', err)
+        ))
 }
 
 // 초대 수락·결과 묻기: 터지면 ack로 실패 답 (안 하면 화면이 답을 계속 기다림)

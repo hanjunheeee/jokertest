@@ -32,7 +32,8 @@ function Body({ line }) {
 }
 
 // groupStart: 묶음 첫 줄 (초상·닉네임 보임), player·themeColor는 참가자 정보 (없으면 기본 테두리)
-export default function TalkBubble({ line, groupStart, player, playerIndex = 0, themeColor, showTime }) {
+// action: 남의 말 시각 옆에 붙는 것 (대기방 신고 단추만 넘김, 인게임은 없음)
+export default function TalkBubble({ line, groupStart, player, playerIndex = 0, themeColor, showTime, action = null }) {
     const time = showTime ? formatTime(line.at) : null
     const timeNode = time ? <span className={TIME_CLASS}>{time}</span> : null
 
@@ -72,6 +73,7 @@ export default function TalkBubble({ line, groupStart, player, playerIndex = 0, 
                 <div className="flex w-full min-w-0 max-w-full items-end gap-1">
                     <Body line={line} />
                     {timeNode}
+                    {action}
                 </div>
             </div>
         </li>
