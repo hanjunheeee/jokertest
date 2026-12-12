@@ -273,7 +273,7 @@ async function deadlineOf(t, bot = t.bots.find(K.isUp)) {
     return at;
 }
 
-// 펼친 시간 바 단계 글 ("[낮-토론과 투표]"·"[밤-의사]" 같은 모양)
+// 펼친 시간 바 단계 글 ("[낮-토론과 투표]"·"[밤 - 보호]" 같은 모양)
 const phaseLabel = (page) => K.timebar(page).getByText(/^\[.+-.+\]$/).first();
 
 /** PC: 시간 바를 펼쳐 단계 글과 남은 초 읽기 → { label, seconds } */

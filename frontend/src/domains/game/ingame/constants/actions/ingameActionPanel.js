@@ -45,20 +45,10 @@ export function getInGameNightActionType(role, dayIndex) {
   return null
 }
 
-// 역할 → 밤 행동 버튼 이름 (못 하는 날이면 null)
+// 역할 → 밤 행동 이름 (못 하는 날이면 null) — 버튼 글과 밤 차례 시간 바 글이 같이 씀 (의사는 "보호" 하나로 통일, 2026-12-12)
 export function getInGameNightActionLabel(role, dayIndex) {
   if (!isNightActionEligible(role, dayIndex)) return null
   if (role === "DOCTOR") return "보호"
-  if (role === "JOKER") return "암살"
-  if (role === "GUARD") return "조사"
-  if (role === "WITCH_HUNTER") return "확인"
-  return null
-}
-
-// 역할 → 밤 차례 명패·시간 바 상태 글 (의사는 "치료", 버튼 이름 "보호"와 다름)
-export function getInGameNightTimebarActionLabel(role, dayIndex) {
-  if (!isNightActionEligible(role, dayIndex)) return null
-  if (role === "DOCTOR") return "치료"
   if (role === "JOKER") return "암살"
   if (role === "GUARD") return "조사"
   if (role === "WITCH_HUNTER") return "확인"

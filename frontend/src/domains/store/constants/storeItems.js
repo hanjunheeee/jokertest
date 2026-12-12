@@ -17,13 +17,22 @@ function parseSkinJobBase(jobWithVariant) {
   return jobWithVariant.replace(/\d+$/, "")
 }
 
+// 그림 파일 이름 속 옛 직업 이름 → 화면 직업 이름 (파일·상품 id는 "주치의" 그대로 둬야 산 사람 보유 목록이 안 깨짐, 화면만 "의사", 2026-12-12)
+const FILE_JOB_TO_DISPLAY_JOB = Object.freeze({ 주치의: "의사" })
+
+// 파일 이름 앞 직업 부분만 화면 이름으로 (예: "주치의" → "의사", "귀족1" → "귀족1")
+// 상점 스킨 이름·등급과 입기 창 기본 스킨 이름이 같이 씀
+export function toSkinDisplayName(fileStem) {
+  return fileStem.replace(/^\D+/, (fileJob) => FILE_JOB_TO_DISPLAY_JOB[fileJob] ?? fileJob)
+}
+
 // 클로즈업 파일 이름으로 스킨 상품 만들기 (전신 그림은 _클로즈업 뺀 이름)
 function createSkinStoreItem(closeupFileStem, price = 500) {
   const standingStem = closeupFileStem.replace(/_클로즈업$/, "")
   const dashIndex = standingStem.indexOf("-")
   const jobWithVariant = standingStem.slice(0, dashIndex)
   const skinName = standingStem.slice(dashIndex + 1)
-  const jobBase = parseSkinJobBase(jobWithVariant)
+  const jobBase = toSkinDisplayName(parseSkinJobBase(jobWithVariant))
   const displayName = `${jobBase}-${skinName}`
 
   return {

@@ -1,16 +1,17 @@
 // 스킨·카드 입기 창의 아이템 목록 (기본·상점·카드)
 // 입기 창 목록·선택 훅, 게임 직업 공개 화면이 씀
-import { SKIN_STORE_ITEMS } from "../../../store/constants/storeItems.js"
+import { SKIN_STORE_ITEMS, toSkinDisplayName } from "../../../store/constants/storeItems.js"
 import { INVITED_GUESTS_JOB_SPREAD_META } from "../../../../shared/constants/jobSpreadMeta.js"
 
 const BASIC_STANDING_DIR = "/shopItem/basic/jobs-standing"
 const BASIC_CLOSEUP_DIR = "/shopItem/basic/jobs-closeup"
 const PLAYER_CARD_ALIVE_DIR = "/shopItem/player-card/playerframe-alive"
 
+// 상점 스킨 등급(화면 직업 이름) → 직업 id
 const JOB_GRADE_TO_ID = {
   귀족: "noble",
   광대: "clown",
-  주치의: "doctor",
+  의사: "doctor",
   경비원: "guard",
   마녀사냥꾼: "witchHunter",
 }
@@ -61,7 +62,7 @@ function createBasicSkinItem(stem) {
     itemType: "skin",
     source: "basic",
     jobId: resolveBasicJobId(stem),
-    name: stem,
+    name: toSkinDisplayName(stem),
     listIcon: closeupSrc,
     standingSrc,
     closeupSrc,

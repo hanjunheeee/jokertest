@@ -98,7 +98,7 @@ export const INVITED_GUESTS_JOB_CHALLENGES = {
         {
           type: "border",
           icon: INVITED_GUESTS_ASSETS.doctorProfileBorder,
-          label: "주치의 프로필 테두리",
+          label: "의사 프로필 테두리",
         },
       ],
     },

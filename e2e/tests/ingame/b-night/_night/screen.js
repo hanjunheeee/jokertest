@@ -6,7 +6,8 @@ const { expect } = require('@playwright/test');
 const { ROLE_LABELS } = require('../../../../helpers/ui');
 
 const ACTION_LABELS = Object.freeze({ JOKER: '암살', DOCTOR: '보호', GUARD: '조사', WITCH_HUNTER: '확인' });
-const TIMEBAR_ACTION_LABELS = Object.freeze({ JOKER: '암살', DOCTOR: '치료', GUARD: '조사', WITCH_HUNTER: '확인' });
+// 시간 바 차례 글도 단추 글과 같은 이름 (의사 "보호" 하나로 통일, 2026-12-12)
+const TIMEBAR_ACTION_LABELS = ACTION_LABELS;
 const TURN_MESSAGES = Object.freeze({
     JOKER: '광대의 시간입니다',
     DOCTOR: '의사의 시간입니다',

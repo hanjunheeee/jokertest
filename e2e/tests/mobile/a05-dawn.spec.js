@@ -248,7 +248,7 @@ async function expectSaved(page, hiddenNames = [], from = 0) {
 /** 밤 동안 연출 흔적 없음: 화면이 그 차례까지 따라온 뒤, 기록·화면에 영상·글 창·기다림 창이 없음 */
 async function expectQuietNight(page, role) {
     // 단계 줄: 그 직업 차례 글, 다 골라 마감이 당겨졌으면 "5초 뒤 마감"
-    // 명패 글 "[밤-의사]" 꼴 (합친 뒤 명패+시간패널)
+    // 명패 글 "[밤 - 보호]" 꼴 (합친 뒤 명패+시간패널)
     await expect(talk.phaseLine(page)).toContainText(new RegExp(`\\[밤 - ${night.TIMEBAR_ACTION_LABELS[role]}\\]|5초 뒤 마감`), { timeout: 15_000 });
     const shows = (await logOf(page)).filter((e) => ['kill', 'msg', 'report', 'wait'].includes(e.kind));
     expect(shows, '밤 동안 연출 기록').toEqual([]);

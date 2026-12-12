@@ -156,7 +156,7 @@ async function openHumanGame(humans, { jokers, roles }) {
     return settleRoles(t, humans, roles, {});
 }
 
-/** 시간 바 펼쳐 두기: 펼치면 "[밤-의사]" 같은 차례 글이 늘 보임 (화면이 그 차례까지 따라왔는지 보려고) — 채팅 쪽 타이머면 단추가 없고 글은 늘 보임 */
+/** 시간 바 펼쳐 두기: 펼치면 "[밤 - 보호]" 같은 차례 글이 늘 보임 (화면이 그 차례까지 따라왔는지 보려고) — 채팅 쪽 타이머면 단추가 없고 글은 늘 보임 */
 async function expandTimebar(page) {
     const button = page.getByRole('button', { name: '시간흐름바 확대' });
     if (!(await button.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false))) return;
