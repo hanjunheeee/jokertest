@@ -1,6 +1,6 @@
 'use strict';
 
-// 대기방 채팅 흐름 시험 — 같은 방 사람끼리만 주고받기, 화면이 보낸 이름·uuid 안 믿기, 글 검사·도배·금지어, 남의 말 신고(대상은 서버가 정함)·증거, 방 없어짐·나감·다시 붙음
+// 대기방 채팅 흐름 시험 — 같은 방 사람끼리만 주고받기, 화면이 보낸 이름·uuid 안 믿기, 글 검사·도배·금지어, 남의 말 신고(대상은 서버가 정함)·증거·거절 글에 "판" 없음, 방 없어짐·나감·다시 붙음
 // 번호 A01-B-801~, 돌리기: node --env-file=.env.test --test tests/flow/a01b-room-chat.test.js
 // 신고 DB는 메모리 표(유일 제약 흉내)로 바꿔 끼움, 판단은 services/ops/report.js 진짜 코드
 const test = require('node:test');
@@ -273,4 +273,43 @@ test('A01-B-813 새 탭으로 다시 붙음: 옛 소켓 보내기 STALE_SOCKET·
     assert.equal((await say(w, host, r.roomId, '다시 왔네')).ok, true);
     assert.deepEqual(heard(w, guest, oldSocket), []);
     assert.deepEqual(heard(w, guest, newSocket), ['다시 왔네']);
+});
+
+// 12-13 대기방은 판이 아님: 대기방 신고 거절 글(화면이 그대로 띄울 수 있는 글)에 "판"이 없어야 함, 판 신고 중복 글은 그대로
+test('A01-B-814 대기방 신고 거절 글에 "판" 없음: 중복·자기 말·없는 말·사유 틀림 / 판 신고 중복 글은 "이미 신고한 대상입니다." 그대로', async (t) => {
+    const { w, r } = await setup(t, 'b814', 2);
+    const [host, guest] = r.uuids;
+    const hostLine = await say(w, host, r.roomId, '판 얘기 하는 말');
+    await tick(w);
+    const guestLine = await say(w, guest, r.roomId, '내 말');
+    assert.equal((await report(w, guest, r.roomId, hostLine.message.messageId)).ok, true);
+    const rejects = [
+        await report(w, guest, r.roomId, hostLine.message.messageId),
+        await report(w, guest, r.roomId, guestLine.message.messageId),
+        await report(w, guest, r.roomId, '9e000000-0000-4000-8000-000000000814'),
+        await report(w, guest, r.roomId, hostLine.message.messageId, { reasonCode: 'NOPE' }),
+    ];
+    assert.deepEqual(rejects.map((reply) => reply.code), ['DUPLICATE_REPORT', 'SELF_REPORT', 'MESSAGE_NOT_FOUND', 'INVALID_REPORT']);
+    for (const reply of rejects) {
+        assert.equal(typeof reply.message, 'string');
+        assert.doesNotMatch(reply.message, /판/, `${reply.code}: ${reply.message}`);
+    }
+
+    // 판 신고 (같은 서비스, 판 id): 두 번째 → 같은 중복 글
+    const reportService = require('../../services/ops/report');
+    const GAME = '6f1c2d3e-0000-4000-8000-0000000c0814';
+    const [A, B] = ['a1b2c3d4-0000-4000-8000-0000000c0001', 'a1b2c3d4-0000-4000-8000-0000000c0002'];
+    const rows = [];
+    const deps = {
+        gameSessions: new Map([[GAME, { players: new Map([[A, {}], [B, {}]]) }]]),
+        gameLookup: null,
+        chatBuffer: { getGameChatMessages: () => [] },
+        db: { Report: { findOne: async ({ where }) => rows.find((row) => row.reporter_id === where.reporter_id && row.target_id === where.target_id && row.game_id === where.game_id) ?? null,
+            create: async (row) => { rows.push({ id: rows.length + 1, ...row }); return rows.at(-1); } } },
+        now: () => new Date(),
+    };
+    const body = { targetUuid: A, gameId: GAME, reasonCode: 'ABUSE' };
+    await reportService.submitReport({ reporterId: B, body }, deps);
+    await assert.rejects(reportService.submitReport({ reporterId: B, body }, deps),
+        (error) => error.code === 'DUPLICATE_REPORT' && error.message === '이미 신고한 대상입니다.');
 });

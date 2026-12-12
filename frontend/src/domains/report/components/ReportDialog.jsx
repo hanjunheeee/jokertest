@@ -28,7 +28,7 @@ function FrameButton({ src, label, disabled, onClick, sfxKind, testId }) {
 
 export default function ReportDialog({ dialog }) {
   const dialogRef = useRef(null)
-  const { isOpen, target, reasonCode, memo, status, message, isSending, isDone, close, setReason, setMemo, send } = dialog
+  const { isOpen, target, subtitle, reasonCode, memo, status, message, isSending, isDone, close, setReason, setMemo, send } = dialog
   useInGameModalLayer({ open: isOpen, onClose: close, containerRef: dialogRef })
   if (!isOpen || typeof document === "undefined" || !document.body) return null
 
@@ -50,7 +50,7 @@ export default function ReportDialog({ dialog }) {
 
           <div className="absolute inset-0 z-[2] flex min-h-0 flex-col overflow-y-auto overscroll-contain" style={PANEL_INSET}>
             <p className={TARGET_CLASS} data-testid="report-target">{target?.nickname || target?.uuid}</p>
-            <p className={SUBTITLE_CLASS}>{REPORT_COPY.subtitle}</p>
+            <p className={SUBTITLE_CLASS}>{subtitle}</p>
 
             <div role="radiogroup" aria-label={REPORT_COPY.reasonGroupLabel} className={REASON_GRID_CLASS}>
               {REPORT_REASONS.map((reason) => (

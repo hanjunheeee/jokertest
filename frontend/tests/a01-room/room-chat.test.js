@@ -1,4 +1,4 @@
-// 대기방 채팅 화면 시험 (PC 클로즈업): 지금 방 말만 받음·같은 말 한 줄·태그 글은 글자로, 보낼 때 방·글만 실음, 실패 글, 남의 말 신고(대상 uuid 안 보냄)·신고됨, 방 바뀌면 옛 말·옛 답 버림
+// 대기방 채팅 화면 시험 (PC 클로즈업): 지금 방 말만 받음·같은 말 한 줄·태그 글은 글자로, 보낼 때 방·글만 실음, 실패 글, 남의 말 신고(대상 uuid 안 보냄)·신고됨·신고 창 글(방, 판 신고 창은 그대로), 방 바뀌면 옛 말·옛 답 버림
 // 번호 A01-F-801~, 돌리기: node --experimental-test-module-mocks --test tests/a01-room/room-chat.test.js
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -12,6 +12,7 @@ const { useMatchingRoomChatPanel } = await import("../../src/domains/game/matchi
 const { default: InGameChatCloseupOverlay } = await import("../../src/domains/game/ingame/components/chat/InGameChatCloseupOverlay.jsx")
 const { MatchingRoomPlayerSessionProvider } = await import("../../src/domains/game/matching/components/chat/MatchingRoomPlayerSessionProvider.jsx")
 const { default: ReportDialog } = await import("../../src/domains/report/components/ReportDialog.jsx")
+const { useReportDialog } = await import("../../src/domains/report/hooks/useReportDialog.js")
 const { useFakeSocket, signIn, resetAll, roomOf, flush, HOLD } = await import("./a01b-helpers.mjs")
 
 MotionGlobalConfig.skipAnimations = true
@@ -173,4 +174,38 @@ test("A01-F-807 소켓 끊긴 채 보내기(새 탭에 밀림) → 끊김 글·�
   assert.deepEqual(socket.sentOf("submit_room_chat_message"), [{ roomId: ROOM, text: "끊긴 뒤 말" }])
   assert.equal(screen.queryByRole("alert"), null)
   assert.equal(screen.getByRole("textbox", { name: "채팅 입력" }).value, "")
+})
+
+// 12-13 대기방은 판이 아님: 대기방 신고 창 안내·중복 글에 "판"이 나오던 것 → "방"
+// 인게임·결과 신고 창(copy 없이 여는 useReportDialog = useGameReport)은 글 그대로
+function GameReportHarness({ submit }) {
+  const report = useReportDialog({ gameId: GAME, selfUuid: ME, submit })
+  return h(React.Fragment, null,
+    h("button", { type: "button", onClick: () => report.open({ uuid: YOU, nickname: "사람2" }) }, "판 신고 열기"),
+    h(ReportDialog, { dialog: report }))
+}
+const GAME = "6f1c2d3e-0000-4000-8000-0000000a0899"
+
+test("A01-F-808 대기방 신고 창 글: 안내·서버 DUPLICATE 글에 \"판\" 없음(방 글), 같은 창 부품을 쓰는 판 신고 창 글은 그대로", async () => {
+  const socket = await openRoom({ report_room_chat_message: { ok: false, code: "DUPLICATE_REPORT", message: "이미 신고한 대상입니다." } })
+  await hear(socket, line(1, { text: "판 얘기 하는 말" }))
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "사람2 말 신고" })) })
+  const roomDialog = screen.getByRole("dialog", { name: "플레이어 신고" })
+  const roomSubtitle = within(roomDialog).getByText(/채팅 기록/).textContent
+  assert.equal(roomSubtitle, "신고 사유를 골라 주세요. 이 방의 채팅 기록이 함께 보내집니다.")
+  await act(async () => { fireEvent.click(within(roomDialog).getByRole("radio", { name: "욕설" })) })
+  await act(async () => { fireEvent.click(within(roomDialog).getByTestId("report-submit")); await flush(10) })
+  const roomDuplicate = within(roomDialog).getByTestId("report-message").textContent
+  assert.equal(roomDuplicate, "이미 이 방에서 신고한 플레이어입니다.")
+  assert.doesNotMatch(roomSubtitle + roomDuplicate, /판/)
+  cleanup()
+
+  // 판 신고 창: 같은 ReportDialog, copy 없이 → 판 글 그대로
+  render(h(GameReportHarness, { submit: async () => { throw Object.assign(new Error("dup"), { code: "DUPLICATE_REPORT" }) } }))
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "판 신고 열기" })) })
+  const gameDialog = screen.getByRole("dialog", { name: "플레이어 신고" })
+  assert.equal(within(gameDialog).getByText(/채팅 기록/).textContent, "신고 사유를 골라 주세요. 같이 한 판의 채팅 기록이 함께 보내집니다.")
+  await act(async () => { fireEvent.click(within(gameDialog).getByRole("radio", { name: "욕설" })) })
+  await act(async () => { fireEvent.click(within(gameDialog).getByTestId("report-submit")); await flush(10) })
+  assert.equal(within(gameDialog).getByTestId("report-message").textContent, "이미 이 판에서 신고한 플레이어입니다.")
 })

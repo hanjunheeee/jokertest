@@ -31,6 +31,12 @@ export const REPORT_COPY = Object.freeze({
   memoTooLong: `메모는 ${REPORT_MEMO_MAX}자까지 적을 수 있습니다.`,
 })
 
+// 대기방 채팅 신고 창만 바꿔 쓰는 글 (대기방은 판이 아니라 방), 대기방 채팅 훅이 useReportDialog에 넘김
+export const ROOM_REPORT_COPY = Object.freeze({
+  subtitle: "신고 사유를 골라 주세요. 이 방의 채팅 기록이 함께 보내집니다.",
+  duplicate: "이미 이 방에서 신고한 플레이어입니다.",
+})
+
 // 서버 오류 코드별 안내 (모르는 코드는 REPORT_ERROR_FALLBACK)
 export const REPORT_ERROR_MESSAGES = Object.freeze({
   DUPLICATE_REPORT: "이미 이 판에서 신고한 플레이어입니다.",

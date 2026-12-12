@@ -8,7 +8,8 @@ import { buildReportBody, canReportPlayer, reportKeyOf, resolveReportError, vali
 const EMPTY = { target: null, reasonCode: null, memo: "", status: "editing", message: null }
 
 // gameId·selfUuid는 지금 판·나, submit은 시험이 갈아끼움
-export function useReportDialog({ gameId, selfUuid, submit = reportApi.submit }) {
+// copy = 판 글 대신 쓸 안내·중복 글 (대기방 채팅이 ROOM_REPORT_COPY를 줌), 없으면 판 글
+export function useReportDialog({ gameId, selfUuid, submit = reportApi.submit, copy = null }) {
   const [form, setForm] = useState(EMPTY)
   const [reported, setReported] = useState(() => new Set())
   const sendingRef = useRef(false)
@@ -49,7 +50,9 @@ export function useReportDialog({ gameId, selfUuid, submit = reportApi.submit })
       setForm((prev) => ({ ...prev, status: "sent", message: REPORT_COPY.sent }))
     } catch (error) {
       if (token !== openTokenRef.current) return
-      const { message, alreadyReported } = resolveReportError(error)
+      const resolved = resolveReportError(error)
+      const { alreadyReported } = resolved
+      const message = alreadyReported && copy?.duplicate ? copy.duplicate : resolved.message
       if (alreadyReported) setReported((prev) => new Set(prev).add(key))
       setForm((prev) => ({ ...prev, status: alreadyReported ? "sent" : "error", message }))
     } finally {
@@ -59,6 +62,7 @@ export function useReportDialog({ gameId, selfUuid, submit = reportApi.submit })
 
   return {
     ...form,
+    subtitle: copy?.subtitle ?? REPORT_COPY.subtitle,
     isOpen: form.target !== null,
     isSending: form.status === "sending",
     isDone: form.status === "sent",

@@ -12,6 +12,7 @@ import {
 } from "@/domains/game/ingame/utils/chatText.js"
 import { ACTION_DISCONNECTED_TEXT } from "@/domains/game/ingame/constants/actions/ingameActionPanel.js"
 import { useReportDialog } from "@/domains/report/hooks/useReportDialog.js"
+import { ROOM_REPORT_COPY } from "@/domains/report/constants/reportCopy.js"
 import { useMatchingStore } from "../store/matchingStore.js"
 import { MATCHING_CHAT_CLOSEUP_SEND_BTN_SHIFT_CLASS } from "../constants/matchingChatAssets.js"
 import { onRoomChat, sendRoomChat, sendRoomChatReport } from "../socket/chat.js"
@@ -145,8 +146,8 @@ export function useMatchingRoomChatPanel() {
     if (!reply?.ok) throw reportError(reply?.code ?? null)
     return reply
   }
-  // 신고됨 표시는 방·대상마다 (서버도 같은 방 같은 대상 한 번)
-  const report = useReportDialog({ gameId: roomId, selfUuid: myUuid, submit: submitReport })
+  // 신고됨 표시는 방·대상마다 (서버도 같은 방 같은 대상 한 번), 창 글은 "판" 대신 "방"
+  const report = useReportDialog({ gameId: roomId, selfUuid: myUuid, submit: submitReport, copy: ROOM_REPORT_COPY })
   // 방이 바뀌면 옛 방 말 신고 창은 닫음
   if (report.isOpen && reportTarget?.roomId !== roomId) report.close()
 

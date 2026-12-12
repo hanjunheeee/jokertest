@@ -20,7 +20,7 @@ const MEMO_CLASS =
   "min-h-[5.5rem] w-full resize-none rounded-sm border border-[#3a2818]/75 bg-[#120a06]/70 p-2 font-subheading app-text-scaled [--app-text-size:0.9rem] leading-snug text-white outline-none placeholder:text-white/40 focus-visible:border-[#f3d28d]"
 
 export default function ReportSheet({ dialog }) {
-  const { isOpen, target, reasonCode, memo, status, message, isSending, isDone, close, setReason, setMemo, send } = dialog
+  const { isOpen, target, subtitle, reasonCode, memo, status, message, isSending, isDone, close, setReason, setMemo, send } = dialog
   // 접수·중복은 안내 모양, 입력·서버 오류는 경고 모양
   const isError = status === "error"
 
@@ -29,7 +29,7 @@ export default function ReportSheet({ dialog }) {
       <p className="mt-1 truncate text-center font-subheading app-text-scaled [--app-text-size:1.05rem] font-bold text-[#f5e8c8]" data-testid="report-target">
         {target?.nickname || target?.uuid}
       </p>
-      <p className={SUBTITLE_CLASS}>{REPORT_COPY.subtitle}</p>
+      <p className={SUBTITLE_CLASS}>{subtitle}</p>
 
       <div role="radiogroup" aria-label={REPORT_COPY.reasonGroupLabel} className="mb-2 grid grid-cols-2 gap-1.5">
         {REPORT_REASONS.map((reason) => (
