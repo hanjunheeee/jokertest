@@ -26,7 +26,7 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYA
 // 사용자 쪽 서버 (index.js 순서: 보안 헤더 → 쿠키 → /ads)
 let playerServer = null;
 let playerBase = '';
-let playerCookie = '';
+let playerCookie = null;
 test.before(async () => {
     if (!TEST_DB_URL) return;
     const { notFoundHandler, globalErrorHandler } = require('../../middlewares/errorHandler.middleware');
@@ -38,12 +38,17 @@ test.before(async () => {
     app.use(globalErrorHandler);
     playerServer = http.createServer(app);
     ({ url: playerBase } = await listenOnFetchablePort(playerServer));
-    // 로그인한 플레이어 하나 (살아 있는 세션 줄 + 그 세션 토큰)
+});
+// 로그인한 플레이어 하나 (살아 있는 세션 줄 + 그 세션 토큰), 첫 시험 안에서 한 번 만듦
+// before 훅끼리 서로 안 기다려서 훅에서 만들면 useAdminFile의 DB 비우기에 지워짐
+const loggedInCookie = async () => {
+    if (playerCookie) return playerCookie;
     const player = await H.createPlayer('adp');
     const sessionId = crypto.randomUUID();
     await db.UserSession.create({ id: sessionId, user_id: player.uuid, ip_address: '127.0.0.1', is_online: true });
     playerCookie = `accessToken=${generateToken({ uuid: player.uuid, role: 'USER', sessionId }, { expiresIn: '1h' })}`;
-});
+    return playerCookie;
+};
 test.after(async () => {
     if (playerServer) await new Promise((resolve) => playerServer.close(resolve));
 });
@@ -54,7 +59,7 @@ test.beforeEach(async () => {
 
 const admin = (method, path, body) => ctx.app.agent.request(method, `/admin-api/ad-banners${path}`, { body });
 const upload = (overrides = {}) => admin('POST', '', { title: '겨울 행사', imageBase64: TINY_PNG, ...overrides });
-const playerGet = (path, cookie = playerCookie) => fetch(`${playerBase}${path}`, { headers: { cookie } });
+const playerGet = async (path, cookie) => fetch(`${playerBase}${path}`, { headers: { cookie: cookie ?? await loggedInCookie() } });
 const liveList = async () => (await (await playerGet('/ads/banners')).json()).banners;
 const imageStatus = async (id) => (await playerGet(`/ads/banners/${id}/image`)).status;
 
