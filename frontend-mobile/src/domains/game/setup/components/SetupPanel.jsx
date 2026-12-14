@@ -13,6 +13,8 @@ import SetupTabs from "./SetupTabs.jsx"
 import SetupActions from "./actions/SetupActions.jsx"
 import RoomSetupTipClickGuide from "./tip/RoomSetupTipClickGuide.jsx"
 
+const MAX_PLAYERS_SETUP_TIP = <RoomSetupTipClickGuide placement="inline" />
+
 // 설정 패널 (처음 탭은 일반, 역할 구성은 데스크톱처럼 일반 탭 끝에)
 export default function SetupPanel({
   visible = true,
@@ -45,12 +47,13 @@ export default function SetupPanel({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col">
-          <SetupSettingsScrollArea scrollKey={activeTab} parchmentStyle={PARCHMENT_STYLE} chrome={<RoomSetupTipClickGuide />}>
+          <SetupSettingsScrollArea scrollKey={activeTab} parchmentStyle={PARCHMENT_STYLE}>
             {activeTab === "general" ? (
               <SettingList
                 look="setup"
                 items={GENERAL_GAME_SETUP}
                 form={form}
+                stepperLabelAccessoryById={{ "max-players": MAX_PLAYERS_SETUP_TIP }}
                 after={
                   <RoleComposition look="setup" roleComposition={form.roleComposition} maxPlayers={form.ranges["max-players"]} />
                 }

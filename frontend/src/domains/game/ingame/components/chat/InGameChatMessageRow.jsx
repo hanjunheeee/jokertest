@@ -63,6 +63,9 @@ export default function InGameChatMessageRow({
   channel = null,
   reportState = null,
   onReport = null,
+  reportButtonClassName = null,
+  reportInlineWrapClassName = null,
+  reportQuoteTrimClassName = null,
 }) {
   const variant = useChatVariant()
   const { getThemeStylesByPlayerId } = useInGamePlayerSessionContext()
@@ -85,6 +88,33 @@ export default function InGameChatMessageRow({
   let messageMaxWidth = 0
   if (textFieldWidth > 0) messageMaxWidth = narrowsInFrame ? textFieldWidth * 0.92 : textFieldWidth
 
+  const wrapReportWithQuote = Boolean(
+    reportState && onReport && reportButtonClassName && reportInlineWrapClassName && reportQuoteTrimClassName,
+  )
+  const bodyMaxWidthStyle = messageMaxWidth > 0 ? { maxWidth: messageMaxWidth } : undefined
+
+  const reportButton = reportState && onReport ? (
+    <button
+      type="button"
+      className={reportButtonClassName ?? `${getInGameChatMessageTimeClass(variant)} ${REPORT_BTN_CLASS}`}
+      aria-label={`${senderName} 말 ${reportState === "done" ? REPORT_COPY.rowDoneLabel : REPORT_COPY.rowButtonLabel}`}
+      disabled={reportState === "done"}
+      onClick={onReport}
+      data-testid="chat-report-button"
+    >
+      {reportState === "done" ? REPORT_COPY.rowDoneLabel : REPORT_COPY.rowButtonLabel}
+    </button>
+  ) : null
+
+  const quote = (
+    <span
+      className={`${getInGameChatMessageBodyClass(variant)} ${wrapReportWithQuote ? reportQuoteTrimClassName : ""}`.trim()}
+      style={wrapReportWithQuote ? undefined : bodyMaxWidthStyle}
+    >
+      &quot;{text}&quot;
+    </span>
+  )
+
   return (
     <li className={MSG_ROW_CLASS} style={chatTextScaleStyle} data-chat-channel={channel ?? undefined}>
       {formattedTime ? (
@@ -102,24 +132,17 @@ export default function InGameChatMessageRow({
           </span>
         ) : senderName}:
       </span>
-      <span
-        className={getInGameChatMessageBodyClass(variant)}
-        style={messageMaxWidth > 0 ? { maxWidth: messageMaxWidth } : undefined}
-      >
-        &quot;{text}&quot;
-      </span>
-      {reportState && onReport ? (
-        <button
-          type="button"
-          className={`${getInGameChatMessageTimeClass(variant)} ${REPORT_BTN_CLASS}`}
-          aria-label={`${senderName} 말 ${reportState === "done" ? REPORT_COPY.rowDoneLabel : REPORT_COPY.rowButtonLabel}`}
-          disabled={reportState === "done"}
-          onClick={onReport}
-          data-testid="chat-report-button"
-        >
-          {reportState === "done" ? REPORT_COPY.rowDoneLabel : REPORT_COPY.rowButtonLabel}
-        </button>
-      ) : null}
+      {wrapReportWithQuote ? (
+        <span className={reportInlineWrapClassName} style={bodyMaxWidthStyle}>
+          {quote}
+          {reportButton}
+        </span>
+      ) : (
+        <>
+          {quote}
+          {reportButton}
+        </>
+      )}
     </li>
   )
 }

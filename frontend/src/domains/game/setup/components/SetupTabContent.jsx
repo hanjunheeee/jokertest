@@ -2,6 +2,7 @@
 // GeneralGameSetupTab·MeetingGameSetupTab이 씀, 뒤에 덧붙일 내용은 children
 import SetupCheckboxRow from "./rows/SetupCheckboxRow.jsx"
 import SetupStepperRow from "./rows/SetupStepperRow.jsx"
+import RoomSetupTipHoverGuide from "./tip/RoomSetupTipHoverGuide.jsx"
 
 // 줄 사이 간격
 const SETUP_LIST_GAP_CLASS =
@@ -25,6 +26,9 @@ export default function SetupTabContent({ items, checks, ranges, setCheck, setRa
               step={item.step}
               unit={item.unit}
               onChange={(next) => setRange(item.id, next)}
+              labelAccessory={
+                item.id === "max-players" ? <RoomSetupTipHoverGuide placement="inline" /> : null
+              }
             />
           )
         }

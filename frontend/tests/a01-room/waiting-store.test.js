@@ -142,6 +142,15 @@ test("A01-F-601 확인 창에서 확인 → delete_room 1번", async () => {
   assert.equal(fake.sentOf("delete_room").length, 1)
 })
 
+test("A01-F-746 방장 뒤로 가기 → 방 삭제와 같음(확인 창 후 delete_room, leave_room 아님)", async () => {
+  const { fake, view, dialogs } = await setup()
+  fake.answer("delete_room", { ok: true })
+  await act(async () => { view.result.current.handleBack(); await flush() })
+  assert.deepEqual(dialogs.confirms, ["방을 삭제하면 모든 참가자가 나가게 됩니다.\n삭제하시겠습니까?"])
+  assert.equal(fake.sentOf("delete_room").length, 1)
+  assert.equal(fake.sentOf("leave_room").length, 0)
+})
+
 test("A01-F-602 삭제 답 { ok: false } → \"방을 삭제하지 못했습니다. 잠시 후 다시 시도해주세요.\"", async () => {
   const { fake, view, dialogs } = await setup()
   fake.answer("delete_room", { ok: false })

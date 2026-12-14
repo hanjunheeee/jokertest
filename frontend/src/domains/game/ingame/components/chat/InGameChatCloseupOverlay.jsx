@@ -34,6 +34,9 @@ export default function InGameChatCloseupOverlay({
   sendBtnShiftClass = null,
   // 대기방만 넘김: 남의 말 줄에 신고 단추 (인게임은 안 넘겨 단추 없음)
   onReportMessage = null,
+  reportButtonClassName = null,
+  reportInlineWrapClassName = null,
+  reportQuoteTrimClassName = null,
 }) {
   // 열렸을 때 맨 위 창이면 Esc로 닫기(닫는 소리 같이), 초점은 창 안으로 옮기고 가둠
   const dialogRef = useRef(null)
@@ -101,6 +104,9 @@ export default function InGameChatCloseupOverlay({
                 embeddedPhaseTimerShowResourcesWithoutLabel={embeddedPhaseTimerShowResourcesWithoutLabel}
                 sendBtnShiftClass={sendBtnShiftClass}
                 onReportMessage={onReportMessage}
+                reportButtonClassName={reportButtonClassName}
+                reportInlineWrapClassName={reportInlineWrapClassName}
+                reportQuoteTrimClassName={reportQuoteTrimClassName}
               />
             </motion.div>
           </div>

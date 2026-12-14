@@ -7,16 +7,19 @@ import SetupSettingsScrollArea from "@m/domains/game/shared/settings/SetupSettin
 import { PARCHMENT_STYLE } from "../../constants/settingsEditStyle.js"
 import RoomSetupTipClickGuide from "@m/domains/game/setup/components/tip/RoomSetupTipClickGuide.jsx"
 
+const MAX_PLAYERS_SETUP_TIP = <RoomSetupTipClickGuide placement="inline" />
+
 // 탭 본문 (form = useSetupForm 값), 탭을 바꾸면 scrollKey로 스크롤 맨 위
 export default function SettingsItemList({ activeTab, form }) {
   const isGeneral = activeTab === "general"
 
   return (
-    <SetupSettingsScrollArea scrollKey={activeTab} parchmentStyle={PARCHMENT_STYLE} chrome={<RoomSetupTipClickGuide />}>
+    <SetupSettingsScrollArea scrollKey={activeTab} parchmentStyle={PARCHMENT_STYLE}>
       <SettingList
         look="setup"
         items={isGeneral ? GENERAL_GAME_SETUP : MEETING_GAME_SETUP}
         form={form}
+        stepperLabelAccessoryById={isGeneral ? { "max-players": MAX_PLAYERS_SETUP_TIP } : null}
         after={
           isGeneral ? (
             <RoleComposition look="setup" roleComposition={form.roleComposition} maxPlayers={form.ranges["max-players"]} />

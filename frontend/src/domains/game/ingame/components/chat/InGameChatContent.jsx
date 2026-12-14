@@ -132,6 +132,9 @@ export default function InGameChatContent({
   embeddedPhaseTimerShowResourcesWithoutLabel = false,
   sendBtnShiftClass = null,
   onReportMessage = null,
+  reportButtonClassName = null,
+  reportInlineWrapClassName = null,
+  reportQuoteTrimClassName = null,
 }) {
   const [layoutReady, setLayoutReady] = useState(false)
   const inputWrapRef = useRef(null)
@@ -189,7 +192,14 @@ export default function InGameChatContent({
           />
         ) : null}
         <div className={MSG_LIST_CONTAINER_CLASS} style={listInset} data-chat-interactive>
-          <InGameChatMessageList messages={messages} textFieldWidth={textFieldWidth} onReportMessage={onReportMessage} />
+          <InGameChatMessageList
+            messages={messages}
+            textFieldWidth={textFieldWidth}
+            onReportMessage={onReportMessage}
+            reportButtonClassName={reportButtonClassName}
+            reportInlineWrapClassName={reportInlineWrapClassName}
+            reportQuoteTrimClassName={reportQuoteTrimClassName}
+          />
         </div>
         {hideInputRow ? (
           <div

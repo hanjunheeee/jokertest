@@ -1,5 +1,5 @@
 // 대기방 채팅 클로즈업 여닫기 + 같은 방 사람끼리 말 주고받기 + 남의 말 신고 창
-// PC·모바일 대기방 페이지가 씀, 소켓은 socket/chat.js (서버 backend/socket/matchmaking/room/chat.js), 기기에 안 남김 (들어온 뒤 말만)
+// PC·모바일 대기방 페이지가 씀, 소켓은 socket/chat.js (서버 backend/socket/matchmaking/room/chat.js), 새로고침 뒤 말은 matchingRoomChatMemory(탭 저장소)
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { getSocket, subscribeSocket } from "@/shared/socket/socketClient.js"
 import { useAuthStore } from "@/domains/auth/store/auth.store.js"
@@ -14,8 +14,14 @@ import { ACTION_DISCONNECTED_TEXT } from "@/domains/game/ingame/constants/action
 import { useReportDialog } from "@/domains/report/hooks/useReportDialog.js"
 import { ROOM_REPORT_COPY } from "@/domains/report/constants/reportCopy.js"
 import { useMatchingStore } from "../store/matchingStore.js"
-import { MATCHING_CHAT_CLOSEUP_SEND_BTN_SHIFT_CLASS } from "../constants/matchingChatAssets.js"
+import {
+  MATCHING_CHAT_CLOSEUP_SEND_BTN_SHIFT_CLASS,
+  MATCHING_CHAT_REPORT_BTN_CLASS,
+  MATCHING_CHAT_REPORT_INLINE_WRAP_CLASS,
+  MATCHING_CHAT_REPORT_QUOTE_TRIM_CLASS,
+} from "../constants/matchingChatAssets.js"
 import { onRoomChat, sendRoomChat, sendRoomChatReport } from "../socket/chat.js"
+import { loadMatchingRoomChat, saveMatchingRoomChat } from "../utils/matchingRoomChatMemory.js"
 import { appendRoomChatLine, roomChatSendErrorMessage, toRoomChatLine } from "../utils/roomChatMessages.js"
 
 const NO_ANSWER_MESSAGE = "요청이 응답하지 않습니다. 다시 시도해주세요."
@@ -27,6 +33,8 @@ const reportError = (code) => Object.assign(new Error(code ?? "REPORT_FAILED"), 
 export function useMatchingRoomChatPanel() {
   const isInRoom = useMatchingStore((s) => s.isInRoom)
   const roomId = useMatchingStore((s) => s.roomId)
+  const roomInstanceId = useMatchingStore((s) => s.roomInstanceId)
+  const bootEpoch = useMatchingStore((s) => s.bootEpoch)
   const myUuid = useAuthStore((s) => s.user?.uuid ?? null)
   const socket = useSyncExternalStore(subscribeSocket, getSocket, getSocket)
 
@@ -50,13 +58,35 @@ export function useMatchingRoomChatPanel() {
     if (!isInRoom) setCloseupOpen(false)
   }, [isInRoom])
 
-  // 방이 바뀌면 창·입력·보내기 상태 새로
+  // 방·인스턴스가 바뀌면 창·입력·목록 새로 (같은 방이면 탭 저장소에서 채팅 다시 읽음)
   useEffect(() => {
     setCloseupOpen(false)
     setDraft("")
     setSendState(IDLE)
     sendingRef.current = false
-  }, [roomId])
+    if (!isInRoom || !roomId || !roomInstanceId || !bootEpoch || !myUuid) {
+      setChat({ roomId: null, lines: [] })
+      return
+    }
+    const restored = loadMatchingRoomChat({
+      roomId,
+      roomInstanceId,
+      bootEpoch,
+      authUuid: myUuid,
+    })
+    setChat({ roomId, lines: restored ?? [] })
+  }, [roomId, roomInstanceId, bootEpoch, myUuid, isInRoom])
+
+  // 이 방 채팅을 탭 저장소에 둠 (새로고침해도 이어 보기)
+  const chatLines = chat.roomId === roomId ? chat.lines : []
+  useEffect(() => {
+    if (!isInRoom || !roomId || chat.roomId !== roomId) return
+    if (!roomInstanceId || !bootEpoch || !myUuid) return
+    saveMatchingRoomChat(
+      { roomId, roomInstanceId, bootEpoch, authUuid: myUuid },
+      chatLines,
+    )
+  }, [isInRoom, roomId, roomInstanceId, bootEpoch, myUuid, chat.roomId, chatLines])
 
   // 받기: 지금 방 말만 (옛 방·다른 방 알림은 버림)
   useEffect(() => {
@@ -160,7 +190,7 @@ export function useMatchingRoomChatPanel() {
   }
 
   // 줄마다 신고 상태: 남의 말이면 ready(신고 가능)/done(이 방에서 그 사람 신고함), 내 말은 null
-  const lines = chat.roomId === roomId ? chat.lines : []
+  const lines = chatLines
   const messages = lines.map((line) => {
     if (!report.canReport(line.playerId)) return { ...line, reportState: null }
     return { ...line, reportState: report.isReported(line.playerId) ? "done" : "ready" }
@@ -179,6 +209,9 @@ export function useMatchingRoomChatPanel() {
     truncateDraftOnInput: false,
     showEmbeddedPhaseTimer: false,
     sendBtnShiftClass: MATCHING_CHAT_CLOSEUP_SEND_BTN_SHIFT_CLASS,
+    reportButtonClassName: MATCHING_CHAT_REPORT_BTN_CLASS,
+    reportInlineWrapClassName: MATCHING_CHAT_REPORT_INLINE_WRAP_CLASS,
+    reportQuoteTrimClassName: MATCHING_CHAT_REPORT_QUOTE_TRIM_CLASS,
   }
 
   return {

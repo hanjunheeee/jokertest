@@ -33,15 +33,27 @@ export const ROOM_SETUP_TIP_TITLE_TEXT_POPOVER_CLASS =
 
 export const ROOM_SETUP_TIP_TRIGGER_LABEL = "방 설정 도움말"
 
-// 설정 목록 영역 좌측 상단 (PC)
+// 설정 목록 영역 좌측 상단 (PC, 옛 자리 — 모바일 chrome만)
 export const ROOM_SETUP_TIP_ANCHOR_PC_CLASS =
   "pointer-events-none absolute z-30 top-[clamp(0.35rem,1.2vh,0.75rem)] left-[clamp(0.15rem,0.65vw,0.45rem)]"
+
+// '최대 플레이어 수' 제목 옆 (PC·모바일)
+export const ROOM_SETUP_TIP_ANCHOR_INLINE_CLASS =
+  "relative z-30 inline-flex shrink-0 items-center"
+
+export const ROOM_SETUP_TIP_ANCHOR_INLINE_PC_CLASS = ROOM_SETUP_TIP_ANCHOR_INLINE_CLASS
 
 export const ROOM_SETUP_TIP_ANCHOR_MOBILE_CLASS =
   "pointer-events-none absolute z-30 top-[clamp(0.35rem,1.2vh,0.75rem)] left-[clamp(0.35rem,3.5vw,0.85rem)] land:left-[clamp(0.45rem,2.5vw,0.7rem)]"
 
 export const ROOM_SETUP_TIP_BUTTON_CLASS =
   "pointer-events-auto block h-auto w-[clamp(2rem,3.2vw,2.65rem)] select-none transition-transform duration-200 ease-out hover:scale-[1.08] active:scale-[0.95]"
+
+// 제목 옆 인라인 tip (목록 모서리보다 조금 작게, PC·모바일)
+export const ROOM_SETUP_TIP_BUTTON_INLINE_CLASS =
+  "pointer-events-auto block h-auto w-[clamp(1.62rem,2.55vw,2.1rem)] select-none transition-transform duration-200 ease-out hover:scale-[1.08] active:scale-[0.95]"
+
+export const ROOM_SETUP_TIP_BUTTON_INLINE_PC_CLASS = ROOM_SETUP_TIP_BUTTON_INLINE_CLASS
 
 export const ROOM_SETUP_TIP_BUTTON_IMG_CLASS = "block h-auto w-full"
 

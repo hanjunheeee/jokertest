@@ -17,7 +17,11 @@ const { useFakeSocket, signIn, resetAll, roomOf, flush, HOLD } = await import(".
 
 MotionGlobalConfig.skipAnimations = true
 const h = React.createElement
-test.afterEach(() => { cleanup(); resetAll() })
+test.afterEach(() => {
+  cleanup()
+  resetAll()
+  try { window.sessionStorage.removeItem("mmc:matching:room-chat") } catch { /* 막힌 저장소 */ }
+})
 
 // 서버처럼 uuid 모양 (신고 단추는 uuid일 때만)
 const ROOM = "6f1c2d3e-0000-4000-8000-0000000a0801"
@@ -141,6 +145,19 @@ test("A01-F-805 신고 거절: DUPLICATE_REPORT → 이미 신고 글 + 신고�
   assert.match(await reportOnce(), /이미/)
   await showChat()
   assert.ok(screen.getByRole("button", { name: "사람2 말 신고됨" }).disabled)
+})
+
+test("A01-F-809 새로고침: 탭 저장소에 둔 말이 다시 붙음", async () => {
+  const socket = await openRoom()
+  await hear(socket, line(1, { text: "새로고침 전 말" }))
+  assert.equal(rows().length, 1)
+  cleanup()
+
+  render(h(Harness))
+  useMatchingStore.getState().setRoom(roomOf({ n: 2, uuids: [ME, YOU], roomId: ROOM }))
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "채팅 열기" })) })
+  assert.equal(rows().length, 1)
+  assert.ok(rows()[0].includes("새로고침 전 말"))
 })
 
 test("A01-F-806 방이 바뀜(판 끝나고 새 방): 옛 방 말 사라짐, 옛 방에서 보낸 말의 늦은 답·옛 방 방송은 새 방 목록을 안 건드림", async () => {

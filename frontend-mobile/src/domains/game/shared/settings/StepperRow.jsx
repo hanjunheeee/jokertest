@@ -19,14 +19,16 @@ function withCurrent(options, value) {
 }
 
 // 숫자 고르기 줄
-export default function StepperRow({ look, label, description, value, min, max, step = 1, unit, onChange }) {
+export default function StepperRow({
+  look, label, description, value, min, max, step = 1, unit, onChange, labelAccessory = null,
+}) {
   const options = useMemo(() => withCurrent(buildOptions(min, max, step), value), [min, max, step, value])
   const labels = useMemo(() => options.map((o) => (unit ? `${o}${unit}` : o)), [options, unit])
   const index = Math.max(0, options.indexOf(value))
   const stepper = SETTING_LOOKS[look].stepper
 
   return (
-    <SettingRow look={look} label={label} description={description}>
+    <SettingRow look={look} label={label} description={description} labelAccessory={labelAccessory}>
       <Stepper
         look={stepper}
         options={labels}

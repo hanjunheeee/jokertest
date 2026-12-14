@@ -3,21 +3,24 @@
 import { SETTING_LOOKS } from "./settingLooks.js"
 
 // 제목·설명 글
-function RowText({ look, label, description }) {
+function RowText({ look, label, description, labelAccessory = null }) {
   return (
     <div className="min-w-[9rem] flex-1">
-      <p className={look.title}>{label}</p>
+      <div className="flex flex-wrap items-center gap-x-[0.35rem] gap-y-0">
+        <p className={look.title}>{label}</p>
+        {labelAccessory}
+      </div>
       {description ? <p className={look.desc}>{description}</p> : null}
     </div>
   )
 }
 
 // 설정 줄 하나 (look 이름: setup)
-export default function SettingRow({ look: lookName, label, description, children }) {
+export default function SettingRow({ look: lookName, label, description, labelAccessory = null, children }) {
   const look = SETTING_LOOKS[lookName]
   return (
     <div className={look.row} data-setup-row>
-      <RowText look={look} label={label} description={description} />
+      <RowText look={look} label={label} description={description} labelAccessory={labelAccessory} />
       {look.controlWrap ? <div className={look.controlWrap}>{children}</div> : children}
     </div>
   )

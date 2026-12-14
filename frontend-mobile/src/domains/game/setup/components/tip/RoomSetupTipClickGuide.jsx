@@ -4,9 +4,11 @@ import { getInGameParchmentModalVariant } from "@/domains/game/ingame/constants/
 import { PARCHMENT_CONFIRM_LABEL } from "@/domains/game/ingame/constants/parchment/ingameParchmentConfirmButton.js"
 import RoomSetupTipTitle from "@/domains/game/setup/components/tip/RoomSetupTipTitle.jsx"
 import {
+  ROOM_SETUP_TIP_ANCHOR_INLINE_CLASS,
   ROOM_SETUP_TIP_ANCHOR_MOBILE_CLASS,
   ROOM_SETUP_TIP_BODY_CLASS,
   ROOM_SETUP_TIP_BUTTON_CLASS,
+  ROOM_SETUP_TIP_BUTTON_INLINE_CLASS,
   ROOM_SETUP_TIP_BUTTON_IMG_CLASS,
   ROOM_SETUP_TIP_BUTTON_SRC,
   ROOM_SETUP_TIP_TRIGGER_LABEL,
@@ -18,7 +20,11 @@ import SheetPortal from "@m/shared/ui/sheet/SheetPortal.jsx"
 
 const VARIANT = getInGameParchmentModalVariant("roomSetupTip")
 
-export default function RoomSetupTipClickGuide() {
+export default function RoomSetupTipClickGuide({ placement = "corner" } = {}) {
+  const anchorClass =
+    placement === "inline" ? ROOM_SETUP_TIP_ANCHOR_INLINE_CLASS : ROOM_SETUP_TIP_ANCHOR_MOBILE_CLASS
+  const buttonClass =
+    placement === "inline" ? ROOM_SETUP_TIP_BUTTON_INLINE_CLASS : ROOM_SETUP_TIP_BUTTON_CLASS
   const [open, setOpen] = useState(false)
   const confirmRef = useRef(null)
 
@@ -31,10 +37,10 @@ export default function RoomSetupTipClickGuide() {
 
   return (
     <>
-      <div className={ROOM_SETUP_TIP_ANCHOR_MOBILE_CLASS}>
+      <div className={anchorClass}>
         <button
           type="button"
-          className={ROOM_SETUP_TIP_BUTTON_CLASS}
+          className={buttonClass}
           aria-label={ROOM_SETUP_TIP_TRIGGER_LABEL}
           aria-expanded={open}
           data-testid="room-setup-tip-trigger"

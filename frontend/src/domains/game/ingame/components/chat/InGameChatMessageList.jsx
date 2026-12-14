@@ -20,6 +20,9 @@ export default function InGameChatMessageList({
   textFieldWidth = 0,
   className = "",
   onReportMessage = null,
+  reportButtonClassName = null,
+  reportInlineWrapClassName = null,
+  reportQuoteTrimClassName = null,
 }) {
   const scrollRef = useRef(null)
   useDragScroll(scrollRef)
@@ -73,6 +76,9 @@ export default function InGameChatMessageList({
               channel={message.channel ?? null}
               reportState={onReportMessage ? message.reportState ?? null : null}
               onReport={onReportMessage ? () => onReportMessage(message) : null}
+              reportButtonClassName={reportButtonClassName}
+              reportInlineWrapClassName={reportInlineWrapClassName}
+              reportQuoteTrimClassName={reportQuoteTrimClassName}
             />
           ))}
         </ul>

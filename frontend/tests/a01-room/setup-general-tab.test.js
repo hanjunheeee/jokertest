@@ -164,10 +164,13 @@ test("A01-F-128 역할 구성 칸 → 귀족 수 안내 글 (정원 − 지정�
   assert.equal(bodyText().includes("게임 시작 시점의 실제 참가 인원"), false)
 })
 
-test("A01-F-129 설정 목록 좌측 상단 tip → hover 시 옆 양피지 대제목 '[tip]'", () => {
+test("A01-F-129 '최대 플레이어 수' 옆 tip → hover 시 옆 양피지 대제목 '[tip]'", () => {
   renderPanel()
+  assert.ok(bodyText().includes("최대 플레이어 수"))
   const trigger = screen.getByTestId("room-setup-tip-trigger")
   assert.ok(trigger, "퀘스천마크 단추 없음")
+  const titleRow = trigger.closest("[data-setup-row]")
+  assert.ok(titleRow?.textContent.includes("최대 플레이어 수"), "tip이 최대 플레이어 수 줄에 없음")
   const host = trigger.parentElement
   fireEvent.mouseEnter(host)
   const popover = screen.getByTestId("room-setup-tip-popover")

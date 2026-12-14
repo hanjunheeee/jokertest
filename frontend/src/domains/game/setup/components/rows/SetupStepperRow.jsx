@@ -28,6 +28,7 @@ export default function SetupStepperRow({
   step = 1,
   unit,
   onChange,
+  labelAccessory = null,
 }) {
   // 고를 숫자 목록·보여 줄 글자(단위 붙임)
   const options = useMemo(() => buildOptions(min, max, step), [min, max, step])
@@ -41,7 +42,10 @@ export default function SetupStepperRow({
   return (
     <div className={SETUP_ROW_CLASS} data-setup-row>
       <div className="min-w-0 flex-1">
-        <p className={SETUP_TITLE_CLASS}>{label}</p>
+        <div className="flex flex-wrap items-center gap-x-[0.35rem] gap-y-0">
+          <p className={SETUP_TITLE_CLASS}>{label}</p>
+          {labelAccessory}
+        </div>
         {description ? <p className={SETUP_DESC_CLASS}>{description}</p> : null}
       </div>
 

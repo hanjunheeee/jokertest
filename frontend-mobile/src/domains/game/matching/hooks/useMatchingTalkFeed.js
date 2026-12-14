@@ -1,12 +1,14 @@
 // 대기방 카톡형 채팅 목록: 방 인원·내 uuid로 말풍선 묶음
 import { useCallback, useMemo } from "react"
 import { useAuthStore } from "@/domains/auth/store/auth.store.js"
+import { useEconomyStore } from "@/domains/economy/store/economy.store.js"
 import { useMatchingStore } from "@/domains/game/matching/store/matchingStore.js"
-import { INGAME_PLAYER_STATUS } from "@/domains/game/shared/constants/ingamePlayerStatus.js"
+import { buildMatchingTalkPlayer } from "@/domains/game/matching/utils/buildMatchingTalkPlayer.js"
 import { buildTalkFeed } from "@m/domains/game/ingame/utils/talk/buildTalkFeed.js"
 
 export function useMatchingTalkFeed(messages = []) {
   const myUuid = useAuthStore((s) => s.user?.uuid ?? null)
+  const loadout = useEconomyStore((s) => s.loadout)
   const roomPlayers = useMatchingStore((s) => s.players ?? [])
 
   const nameOf = useCallback(
@@ -17,25 +19,17 @@ export function useMatchingTalkFeed(messages = []) {
   const getPlayerById = useCallback(
     (id) => {
       const seated = roomPlayers.find((player) => player?.uuid === id)
-      if (!seated) return null
-      return {
-        id: seated.uuid,
-        nickname: seated.nickname ?? "",
-        status: INGAME_PLAYER_STATUS.ALIVE,
-      }
+      return buildMatchingTalkPlayer(seated, { myUuid, loadout })
     },
-    [roomPlayers],
+    [roomPlayers, myUuid, loadout],
   )
 
   const sessionPlayers = useMemo(
     () => roomPlayers
       .filter((player) => player?.uuid)
-      .map((player) => ({
-        id: player.uuid,
-        nickname: player.nickname ?? "",
-        status: INGAME_PLAYER_STATUS.ALIVE,
-      })),
-    [roomPlayers],
+      .map((player) => buildMatchingTalkPlayer(player, { myUuid, loadout }))
+      .filter(Boolean),
+    [roomPlayers, myUuid, loadout],
   )
 
   const lines = useMemo(

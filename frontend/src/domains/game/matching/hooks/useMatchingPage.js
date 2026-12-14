@@ -208,12 +208,16 @@ export function useMatchingPage() {
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  // 뒤로: 방 나가기 알리고 방 지운 뒤 목록으로
+  // 뒤로: 방장은 방 삭제와 같음(양피지 확인·delete_room), 참가자는 나가기
   const handleBack = useCallback(() => {
+    if (isHost) {
+      void deleteRoom()
+      return
+    }
     useMatchingStore.getState().suppressRoomRecover()
     leaveRoom()
     exitToMultiplay({ reason: "user_back", silent: true })
-  }, [exitToMultiplay])
+  }, [isHost, deleteRoom, exitToMultiplay])
 
   // 준비 누르면 지금과 반대로 요청
   const toggleReady = () => setReady(!isReady)

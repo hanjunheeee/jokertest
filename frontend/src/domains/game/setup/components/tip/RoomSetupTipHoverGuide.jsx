@@ -4,9 +4,11 @@ import InGameParchmentPanelBase from "@/domains/game/ingame/components/parchment
 import PublicAsset from "@/shared/ui/PublicAsset.jsx"
 import RoomSetupTipTitle from "./RoomSetupTipTitle.jsx"
 import {
+  ROOM_SETUP_TIP_ANCHOR_INLINE_CLASS,
   ROOM_SETUP_TIP_ANCHOR_PC_CLASS,
   ROOM_SETUP_TIP_BODY_CLASS,
   ROOM_SETUP_TIP_BUTTON_CLASS,
+  ROOM_SETUP_TIP_BUTTON_INLINE_CLASS,
   ROOM_SETUP_TIP_BUTTON_IMG_CLASS,
   ROOM_SETUP_TIP_BUTTON_SRC,
   ROOM_SETUP_TIP_POPOVER_PANEL_CLASS,
@@ -15,14 +17,18 @@ import {
   ROOM_SETUP_TIP_TRIGGER_LABEL,
 } from "../../constants/roomSetupTipLayout.js"
 
-export default function RoomSetupTipHoverGuide() {
+export default function RoomSetupTipHoverGuide({ placement = "corner" } = {}) {
+  const anchorClass =
+    placement === "inline" ? ROOM_SETUP_TIP_ANCHOR_INLINE_CLASS : ROOM_SETUP_TIP_ANCHOR_PC_CLASS
+  const buttonClass =
+    placement === "inline" ? ROOM_SETUP_TIP_BUTTON_INLINE_CLASS : ROOM_SETUP_TIP_BUTTON_CLASS
   const [open, setOpen] = useState(false)
   const show = useCallback(() => setOpen(true), [])
   const hide = useCallback(() => setOpen(false), [])
 
   return (
     <div
-      className={ROOM_SETUP_TIP_ANCHOR_PC_CLASS}
+      className={anchorClass}
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocus={show}
@@ -33,7 +39,7 @@ export default function RoomSetupTipHoverGuide() {
     >
       <button
         type="button"
-        className={ROOM_SETUP_TIP_BUTTON_CLASS}
+        className={buttonClass}
         aria-label={ROOM_SETUP_TIP_TRIGGER_LABEL}
         aria-expanded={open}
         data-testid="room-setup-tip-trigger"
