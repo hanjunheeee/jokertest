@@ -26,7 +26,7 @@ const SELVES = [
 // 칸마다 기대 (목록 기대값 그대로) → 시험 이름에 붙일 글
 function expectedLabel(phase, self) {
     if (phase.id === 'REVEAL') return '입력칸 꺼짐 + 까닭 글 보임 + 받은 봇 0';
-    if (self.dead) return '죽은 봇만 받음 + "죽은 사람끼리" 보임';
+    if (self.dead) return '죽은 봇만 받음 + "죽은 사람끼리" 표시 없음';
     if (phase.id !== 'NIGHT') return '봇 전원 받음';
     if (self.role === 'CITIZEN') return '입력칸 없음 + 까닭 글 보임 + 받은 봇 0';
     return '같은 직업 봇만 받음';
@@ -103,7 +103,7 @@ async function checkNightRole({ t, page, mates, others }) {
     expect(k.whoSaw(others, text), '다른 직업 봇이 받음').toEqual([]);
 }
 
-// 죽은 사람: "죽은 사람끼리"가 읽히고, 보낸 글은 죽은 봇만 받음 (산 봇은 못 받음)
+// 죽은 사람: "죽은 사람끼리" 표시는 없고(2026-12-03 화면 개편에서 없앰, 2026-12-18 사용자 확인), 보낸 글은 죽은 봇만 받음 (산 봇은 못 받음)
 async function checkDead({ t, page, deadBot }) {
     await c.readyToChat(page, { timeoutMs: 60_000 });
     await expect(c.deadBadge(page)).toHaveCount(0);

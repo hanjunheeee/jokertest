@@ -123,26 +123,18 @@ async function roomSize(hostUuid) {
 // ── 대기방 화면 ────────────────────────────────────────
 
 /**
- * 자리 준비 글들 (자리 차례 = 들어온 차례), PC·모바일 같은 모양: 자리 칸(div) 안 실루엣 그림 옆 글
- * 단추 안 글("준비완료" 단추)은 div 바로 밑이 아니라 안 잡힘
+ * 자리 준비 상태들 (자리 차례 = 들어온 차례), PC·모바일 같은 부품(matching/components/MatchingParticipantSeat.jsx)
+ * 2026-12-03 화면 개편으로 자리 밑 "준비완료"/"대기중" 글이 빠지고 실루엣 그림(alt "닉네임, 준비 완료한 참가자"/"…, 준비 전 참가자")과 data-ready만 남음
+ * → 준비한 자리 = R("준비완료"), 아니면 W("대기중") 목록으로 바꿔 견줌 (시험 글은 예전 모양 그대로 씀)
  */
-const seatBadges = (page) => page.locator('xpath=//div[img]/span[normalize-space(.)="준비완료" or normalize-space(.)="대기중"]');
-
-// 모바일(상대 화면) 자리: 이름·글 없이 실루엣 그림만, 준비한 자리 칸에만 data-ready (frontend-mobile matching/components/slots/SlotGrid.jsx)
-// 자리 칸 = 매칭 틀 안내 글 바로 다음 칸의 줄들 안 그림 칸
-const PHONE_SLOTS = 'xpath=//p[normalize-space(.)="무도회 속에 숨어든 광대를 찾아 떠나시겠습니까?"]/following-sibling::div[1]/div/div[img]';
+const seatBadges = (page) => ui.seats(page);
 const isPhone = (page) => page.url().startsWith(E2E.mobileUrl);
-/** 모바일 자리 칸들을 PC 자리 글 목록 모양으로 (준비 = "준비완료", 아니면 "대기중") */
-const phoneSeatTexts = (page) => page.locator(PHONE_SLOTS)
-    .evaluateAll((els) => els.map((el) => (el.hasAttribute('data-ready') ? '준비완료' : '대기중')));
+/** 자리 칸들을 자리 글 목록 모양으로 (준비 = "준비완료", 아니면 "대기중") */
+const seatTexts = (page) => ui.seatStates(page).then((list) => list.map((v) => (v === 'ready' ? R : W)));
 
-/** 자리 글이 그 차례대로 보일 때까지 → expectSeats(page, seats(R, 4, W)), 모바일은 실루엣 준비 표시로 봄 */
+/** 자리 준비 상태가 그 차례대로 될 때까지 → expectSeats(page, seats(R, 4, W)) (PC·모바일 같음) */
 async function expectSeats(page, list, { timeout = 15_000 } = {}) {
-    if (isPhone(page)) {
-        await expect.poll(() => phoneSeatTexts(page), { timeout, message: '자리 준비 표시 (모바일 실루엣)' }).toEqual(list);
-        return;
-    }
-    await expect(seatBadges(page)).toHaveText(list, { timeout });
+    await expect.poll(() => seatTexts(page), { timeout, message: '자리 준비 표시 (실루엣 data-ready)' }).toEqual(list);
 }
 
 /** 파티 인원 글 */

@@ -7,7 +7,8 @@ const kit = require('../mobile/_a05a-kit');
 
 const { night, uuidOf, nickOf } = kit;
 
-// 광대·의사·경비원 사람 3명 (8명 자동 구성, 봇 5명은 시민): 광대가 경비원을 노리고 경비원은 광대를 조사
+// 광대·의사·경비원 사람 3명 (8명 직접{광대1·의사1·경비원1}, 봇 5명은 시민): 광대가 경비원을 노리고 경비원은 광대를 조사
+// 2026-12-05 추천 구성(8명 광대2·의사2·마녀1)이면 안 내는 광대·의사 봇이 남아 "다 냄"이 안 됨 → 옛 8명 구성을 직접 구성
 for (const c of [
     { no: 'A05-H-009', saved: true, name: '의사도 경비원을 보호', outcome: '경비원 화면에 결과 창, 낮에 경비원 삶', tag: ' @smoke' },
     { no: 'A05-H-010', saved: false, name: '의사는 딴 사람을 보호', outcome: '경비원 화면에 결과 창 없음, 경비원 사망', tag: '' },
@@ -17,7 +18,9 @@ for (const c of [
         const joker = user;
         const doctor = await players.add();
         const guard = await players.add();
-        const g = await kit.seat(table, { humans: [joker, doctor, guard], bots: 5, humanRoles: ['JOKER', 'DOCTOR', 'GUARD'] });
+        const g = await kit.seat(table, {
+            humans: [joker, doctor, guard], bots: 5, humanRoles: ['JOKER', 'DOCTOR', 'GUARD'], settings: night.custom({ JOKER: 1, DOCTOR: 1, GUARD: 1 }),
+        });
         const [citizen] = g.bots.CITIZEN;
         await kit.toNight(g.t, 1);
         await kit.playNight(g.t, {

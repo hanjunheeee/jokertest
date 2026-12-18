@@ -72,7 +72,8 @@ test('A10-H-002 [버그 4] 사람 3 + 봇 2, 방장 A 다른 브라우저 로그
     const a = user;
     const b = await players.add();
     const c = await players.add();
-    const room = await createRoomUi(a, {});
+    // 2026-12-05 정원이 다 차야 시작 → 정원 5 (사람 3 + 봇 2, A가 빠진 뒤 새 봇 하나로 다시 5명)
+    const room = await createRoomUi(a, { maxPlayers: 5 });
     await ui.joinRoomByCodeUi(b.page, room.roomCode);
     await ui.joinRoomByCodeUi(c.page, room.roomCode);
     const firstBots = await bots.spawn(2);

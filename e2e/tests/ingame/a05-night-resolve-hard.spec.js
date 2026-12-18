@@ -2,18 +2,19 @@
 
 // 밤 판정 시험(어려움): 광대가 노린 사람이 밤이 끝나기 전에 스스로 나가면 그 밤엔 아무도 안 죽음
 // 목록 시험목록/A05a-밤-차례-능력.md A05-H-027 — 쓰는 동안엔 안 돌림: npx playwright test --list tests/ingame/a05-night-resolve-hard.spec.js
-const { test, expect } = require('../../helpers/fixtures');
+const { test, expect, ui } = require('../../helpers/fixtures');
 const kit = require('../mobile/_a05a-kit');
 
 const { night, uuidOf, nickOf } = kit;
 
-// 판 화면 "게임 나가기" → 브라우저 확인 창 받기 → 판 화면을 떠날 때까지
+// 판 화면 "게임 나가기" → 확인 창 받기 → 판 화면을 떠날 때까지
+// 2026-12 확인 창이 양피지 창으로 바뀜 (window.confirm 아님) → ui.answerConfirm 으로 "확인"
 async function leaveGameUi(page) {
-    page.once('dialog', (dialog) => { dialog.accept().catch(() => {}); });
     await expect(async () => {
         await kit.clearBlockers(page);
         await page.getByRole('button', { name: '게임 나가기', exact: true }).click({ timeout: 1500 });
     }).toPass({ timeout: 30_000 });
+    expect(await ui.answerConfirm(page), '나가기 확인 창 글').toContain('게임에서 나가시겠습니까?');
     await expect(page).not.toHaveURL(/\/ingame/, { timeout: 20_000 });
 }
 

@@ -4,6 +4,7 @@
 // 목록 A08-판끝-같은방.md 번호 A08-H-016 (판은 광대 봇 밤 암살로 탈주 없이 끝냄, 180초는 손잡이 closeResults로)
 const { test, expect } = require('../../helpers/fixtures');
 const { e2e } = require('../../helpers/internal');
+const { customRoleSettings } = require('../../helpers/game');
 const {
     U, openHumans, rolesFor, expectRoles, killByNight, allAtResult, pressReturn, botReturn, expectParty, startByBot,
 } = require('./_a08-hard-kit');
@@ -15,7 +16,8 @@ test('A08-H-016 5명 판(사람 3 + 봇 2): ㄷ은 결과 화면 그대로, ㄱ�
     const t = await table.setup({
         humans: [a, b, c],
         bots: 2,
-        settings: { jokerCount: 2 },
+        // 2026-12-05 추천 구성: 5명은 광대 1·의사 1 → 광대 2·귀족 3으로 방장이 조정한 방
+        settings: customRoleSettings({ JOKER: 2 }),
         roles: ({ bots: list }) => rolesFor([a, b, c], [c, list[0]]),
     });
     const [host, victim] = t.bots;

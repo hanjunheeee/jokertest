@@ -19,7 +19,7 @@ test('A01-H-011 같은 계정 두 탭에서 거의 같이 "게임 만들기" →
     const [probe] = await bots.spawn(1);
     const tab1 = user.page;
     const tab2 = await user.context.newPage();
-    for (const p of [tab1, tab2]) p.on('dialog', (d) => { d.accept().catch(() => {}); });
+    for (const p of [tab1, tab2]) ui.autoAnswerConfirms(p);
     await K.openSetupPage(tab1);
     await K.openSetupPage(tab2);
     // 먼저 붙은 탭은 밀려나 안내 창이 덮을 수 있음 → 덮개를 지나 단추를 바로 누름 (두 탭 거의 같은 때)
@@ -28,8 +28,9 @@ test('A01-H-011 같은 계정 두 탭에서 거의 같이 "게임 만들기" →
     const room = await K.waitRoom(K.U(user));
     await expect.poll(async () => (await K.listedTitled(probe, K.titleOf(user))).length).toBe(1);
     // 방에 묶인 탭은 그 방(정원 10에 1명)을 보임, 아닌 탭은 대기방이 아님
+    // "앉은 수/정원" 글은 화면에서 빠짐 (2026-12-03) → 화면 "파티 인원 1명" + 서버 정원 10
     for (const p of [tab1, tab2]) {
-        if (/\/game-matching/.test(p.url())) await expect(K.capacity(p)).toHaveText('1/10');
+        if (/\/game-matching/.test(p.url())) await K.expectCapacity(p, K.U(user), 1, 10);
     }
     expect(room.players).toHaveLength(1);
     const listed = await K.listedTitled(probe, K.titleOf(user));
@@ -61,10 +62,8 @@ test('A01-H-015 사람 2 + 봇 5 = 7명 판에서 A 처형돼 죽음 → A 판 �
     const t = await table.setup({
         humans: [A, B],
         bots: 5,
-        roles: ({ humans, bots: list }) => ({
-            [K.U(humans[0])]: 'CITIZEN', [K.U(humans[1])]: 'CITIZEN',
-            [K.U(list[0])]: 'JOKER', [K.U(list[1])]: 'DOCTOR', [K.U(list[2])]: 'CITIZEN', [K.U(list[3])]: 'CITIZEN', [K.U(list[4])]: 'CITIZEN',
-        }),
+        // 2026-12-05 추천 구성: 7명 광1 의1 경1 마1 귀3 → 사람 둘 귀족, 봇이 특수 직업
+        roles: ({ humans, bots: list }) => K.autoRoles(humans, list),
     });
     const s = await t.state();
     expect(s.players).toHaveLength(7);

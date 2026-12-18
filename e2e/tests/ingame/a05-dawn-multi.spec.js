@@ -146,11 +146,14 @@ async function openGame(table, humans, { n, counts, roles, extra = {} }) {
 async function openHumanGame(humans, { jokers, roles }) {
     for (const h of humans) await watch(h.page);
     const [host, ...guests] = humans;
+    // 2026-12-05 추천 구성(5명 의사 1)이 미리 들어감 → 정한 직업대로 방장이 역할 줄을 맞춤 (예: 광대1·시민4면 의사 0)
+    const custom = Object.fromEntries(SPECIAL.map((r) => [r, roles.filter((x) => x === r).length]));
+    expect(custom.JOKER, '광대 수와 정한 직업').toBe(jokers);
     const t = await hostGame({
         host,
         guests,
         botList: [],
-        settings: { code: true, maxPlayers: 5, jokers },
+        settings: { code: true, maxPlayers: 5, custom },
         roles: Object.fromEntries(humans.map((h, i) => [h.account.uuid, roles[i]])),
     });
     return settleRoles(t, humans, roles, {});
@@ -285,6 +288,12 @@ async function finishShow(page) {
     }).toPass({ timeout: 30_000 });
 }
 
+/** 광대가 건너뛴 밤 뒤 "아무 일도" 글 창을 닫음 — 개인 결과 창은 낮 시작 글 창이 닫힌 뒤에 뜸 (화면 InGamePage hold: dawnReportPending) */
+async function closeQuietReport(page) {
+    await expect(savedLine(page)).toBeVisible({ timeout: 20_000 });
+    await finishShow(page);
+}
+
 /** 재판 뒤 화면 치우기: 추방 연출이 끝나고(막히면 건너뛰기) 안내 창이 다 닫힐 때까지 */
 async function clearStage(page) {
     await expect(async () => {
@@ -298,12 +307,17 @@ async function clearStage(page) {
 
 /** 판 화면 왼쪽 위 "게임 나가기" → 확인 창 "확인" → 판 화면을 떠남 */
 async function leaveGame(page) {
-    await expect(async () => {
-        await night.closeNotices(page);
-        page.once('dialog', (dialog) => { dialog.accept().catch(() => {}); });
-        await page.getByRole('button', { name: '게임 나가기' }).first().click({ timeout: 1500 });
-        await expect(page).not.toHaveURL(/\/ingame/, { timeout: 3000 });
-    }).toPass({ timeout: 25_000 });
+    // 2026-12 확인 창이 양피지 창으로 바뀜 (window.confirm 아님) → 뒤에서 계속 "확인"을 누름
+    const confirms = ui.autoAnswerConfirms(page);
+    try {
+        await expect(async () => {
+            await night.closeNotices(page);
+            if (/\/ingame/.test(page.url())) await page.getByRole('button', { name: '게임 나가기' }).first().click({ timeout: 1500 });
+            await expect(page).not.toHaveURL(/\/ingame/, { timeout: 3000 });
+        }).toPass({ timeout: 25_000 });
+    } finally {
+        confirms.stop();
+    }
 }
 
 /**
@@ -402,6 +416,8 @@ test('A05-H-505 경비원 조사 — 사람 3 (8명): 경비원 화면에만 조
             await each([target, citizen], (h) => expectQuietNight(h.page));
         },
     });
+    // 2026-11-26 개인 결과 창은 낮 시작 글 창("아무 일도")을 닫은 뒤에 뜸 → 경비원 화면 글 창부터 닫음
+    await closeQuietReport(guard.page);
     await expectReadable(privateResult(guard.page).getByText(investigateText(target.account.nickname, '귀족'), { exact: true }), { timeout: 20_000 });
     for (const h of [target, citizen]) {
         // 광대가 건너뛴 밤 → 낮 시작 "아무 일도" 글 창 (조사 이야기는 없음)
@@ -442,6 +458,8 @@ test('A05-H-506 마녀사냥꾼 확인 — 사람 2 (10명, 둘째 밤): 마녀�
             await settled(g, 'WITCH_HUNTER', 2);
         },
     });
+    // 2026-11-26 개인 결과 창은 낮 시작 글 창("아무 일도")을 닫은 뒤에 뜸 → 마녀사냥꾼 화면 글 창부터 닫음
+    await closeQuietReport(hunter.page);
     await expectReadable(privateResult(hunter.page).getByText(confirmText(executed.account.nickname, '귀족'), { exact: true }), { timeout: 20_000 });
     // 확인당한 죽은 사람 화면: 결과 창·영상·글 창 기록이 없음
     expect((await g.t.state()).dayIndex).toBe(3);

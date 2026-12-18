@@ -5,10 +5,12 @@
 const { expect } = require('@playwright/test');
 const { e2e } = require('../../helpers/internal');
 const { E2E } = require('../../helpers/env');
-const { Table } = require('../../helpers/game');
+const { Table, customRoleSettings } = require('../../helpers/game');
+const { recommendedCounts } = require('../../helpers/roles');
 const ui = require('../../helpers/ui');
 const {
     hostGame, createRoomUi, botsJoinAndReady, waitResult, finishGame, closeReveals, stepperRow, stepperValue, setStepper, selectTab,
+    fillSettings, botUpdateSettings,
 } = require('../room/roomHelpers');
 const N = require('../ingame/b-night/_night');
 const { expectReadable } = require('../../helpers/visible');
@@ -94,12 +96,30 @@ async function findJokerBot(t, botList, { not = null } = {}) {
 }
 
 /**
+ * "광대 1·사람은 모두 시민" 판 방 설정 (2026-12-05 추천 구성: 8명부터 광대 2·5~7명은 귀족 자리가 사람 수보다 적을 수 있음)
+ * 추천 구성 그대로 되면 {} (자동 방 그대로), 아니면 방장이 조정한 구성: 광대 1 + 귀족이 사람 수만큼 남게 마녀→경비원→의사 차례로 줄임
+ * @example oneJokerSettings(8, 2) // customRoleSettings({ JOKER: 1, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 }) — 귀족 3
+ */
+function oneJokerSettings(n, humanCount) {
+    const c = recommendedCounts(n);
+    if (c.JOKER === 1 && c.CITIZEN >= humanCount) return {};
+    const counts = { JOKER: 1, DOCTOR: c.DOCTOR, GUARD: c.GUARD, WITCH_HUNTER: c.WITCH_HUNTER };
+    const citizens = () => n - Object.values(counts).reduce((a, b) => a + b, 0);
+    for (const role of ['WITCH_HUNTER', 'GUARD', 'DOCTOR']) {
+        while (counts[role] > 0 && citizens() < humanCount) counts[role] -= 1;
+    }
+    return customRoleSettings(counts);
+}
+
+/**
  * 봇 방장 판 차리기 (광대 1): 사람은 시민, 광대는 맨 뒤 봇 (방장 봇 = 맨 앞 봇은 판 끝까지 남게 광대로 안 둠)
+ * 2026-12-05 추천 구성: 광대 1·사람 모두 시민이 안 되는 인원이면 방장이 구성을 조정한 방으로 (oneJokerSettings, 구성을 직접 준 시험은 그대로)
  * @returns {Promise<{ t:any, joker:any, host:any }>} joker = 광대 봇(서버 값으로 다시 찾음), host = 방장 봇
  */
 async function seatTable(table, humans, botCount, settings = {}) {
+    const roleSettings = settings.roleCompositionMode || (settings.jokerCount ?? 1) !== 1 ? {} : oneJokerSettings(humans.length + botCount, humans.length);
     const t = await table.setup({
-        humans, bots: botCount, settings,
+        humans, bots: botCount, settings: { ...roleSettings, ...settings },
         roles: ({ bots }) => rolesFor(humans, [bots.at(-1)]),
     });
     const host = t.bots[0];
@@ -115,7 +135,10 @@ async function seatTable(table, humans, botCount, settings = {}) {
 async function seatHosted(bots, host, guests, botCount, settings = {}) {
     const botList = await bots.spawn(botCount);
     const roles = rolesFor([host, ...guests], [botList.at(-1)]);
-    const t = await hostGame({ host, guests, botList, roles, settings });
+    // 2026-12-05 추천 구성: 광대 1·사람 모두 시민이 되게 설정 화면 역할 줄을 맞춤 (hostGame 은 광대 줄만 1로 둠)
+    const fit = oneJokerSettings(1 + guests.length + botCount, 1 + guests.length);
+    const custom = settings.custom ?? fit.roleCounts;
+    const t = await hostGame({ host, guests, botList, roles, settings: { ...(custom ? { custom } : {}), ...settings } });
     const joker = await findJokerBot(t, botList);
     return { t, joker, botList };
 }
@@ -209,16 +232,19 @@ async function voteOutWithHumans(t, joker, voters) {
  * 연출·안내 창이 단추를 가리고 있으면 닫으면서 눌릴 때까지 다시 누름
  */
 async function leaveGameUi(page) {
-    const accept = (dialog) => { dialog.accept().catch(() => {}); };
-    page.on('dialog', accept);
+    // 2026-12 확인 창이 양피지 창 → 공용 autoAnswerConfirms 로 답함 (옛 page.on('dialog') 로는 창이 안 잡힘)
+    const answers = ui.autoAnswerConfirms(page, { accept: true });
     try {
         await expect(async () => {
+            if (!/\/ingame/.test(page.url())) return;
             await ui.closeOverlays(page, { keepWatching: false });
+            if (await ui.confirmBox(page).isVisible().catch(() => false)) throw new Error('확인 창 답하는 중');
             await page.getByRole('button', { name: '게임 나가기', exact: true }).click({ timeout: 2000 });
+            await expect(page).not.toHaveURL(/\/ingame/, { timeout: 3000 });
         }).toPass({ timeout: 30_000 });
         await expect(page).not.toHaveURL(/\/ingame/, { timeout: 15_000 });
     } finally {
-        page.off('dialog', accept);
+        answers.stop();
     }
 }
 
@@ -342,13 +368,22 @@ function createRoomOnPhone(person) {
     return openPhoneRoom(person);
 }
 
-/** 폰 설정 화면에서 방 만들기 (oneJoker면 광대 칸을 1로 맞춤 — 처음 값이 이미 1이라 지금은 안 바뀜, 예전 처음 값 2 때 쓰던 것) */
-async function openPhoneRoom(person, { oneJoker = false } = {}) {
+/**
+ * 폰 설정 화면에서 방 만들기 (oneJoker면 광대 칸을 1로 맞춤)
+ * 2026-12-05 정원이 다 차야 시작·정원 바꾸면 추천 구성으로 다시 채움 → maxPlayers 먼저, 그다음 역할 줄(custom {JOKER..} 또는 광대 1)
+ */
+async function openPhoneRoom(person, { oneJoker = false, maxPlayers = null, custom = null } = {}) {
     const page = person.page;
     await page.goto('/game-setup');
-    if (oneJoker) {
+    if (oneJoker || maxPlayers !== null || custom) {
         await selectTab(page, '일반');
-        await setStepper(page, '광대 인원', 1);
+        if (maxPlayers !== null) await setStepper(page, '최대 플레이어 수', maxPlayers);
+        // 줄이는 것 먼저 (합이 정원을 넘는 중간 상태를 피함)
+        const want = { ...(oneJoker ? { JOKER: 1 } : {}), ...(custom ?? {}) };
+        const now = {};
+        for (const role of Object.keys(want)) now[role] = parseInt(await stepperValue(page, `${ui.ROLE_LABELS[role]} 인원`), 10);
+        const order = Object.keys(want).sort((a, b) => (want[a] - now[a]) - (want[b] - now[b]));
+        for (const role of order) await setStepper(page, `${ui.ROLE_LABELS[role]} 인원`, want[role]);
     }
     const make = page.getByRole('button', { name: '게임 만들기' });
     await expect(make).toBeEnabled();
@@ -379,6 +414,59 @@ async function readyBots(botList, room) {
         const reply = await bot.setReady(room.roomId, room.settingsVersion);
         expect(reply?.ok, `봇 준비 답 ${JSON.stringify(reply)}`).toBe(true);
     }
+}
+
+/**
+ * 정원 n명 방의 역할 수: 지금 방 역할 수에서 시작해 roles(미리 정할 직업 표)가 다 들어가게 맞춤
+ * 광대 = 표의 광대 수(최소 1), 특수 직업은 표에 있는 수 이상, 귀족이 표의 귀족 수만큼 남게 마녀→경비원→의사 차례로 줄임
+ * @example fitCounts(5, { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 0 }, { a: 'CITIZEN', b: 'CITIZEN', c: 'CITIZEN', bot: 'JOKER' }) // { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 }
+ */
+function fitCounts(n, current = {}, roles = {}) {
+    const want = { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, CITIZEN: 0 };
+    for (const role of Object.values(roles)) want[role] = (want[role] ?? 0) + 1;
+    const counts = {
+        JOKER: Math.max(1, want.JOKER),
+        DOCTOR: Math.max(current.DOCTOR ?? 0, want.DOCTOR),
+        GUARD: Math.max(current.GUARD ?? 0, want.GUARD),
+        WITCH_HUNTER: Math.max(current.WITCH_HUNTER ?? 0, want.WITCH_HUNTER),
+    };
+    const citizens = () => n - Object.values(counts).reduce((a, b) => a + b, 0);
+    for (const role of ['WITCH_HUNTER', 'GUARD', 'DOCTOR']) {
+        while (counts[role] > want[role] && citizens() < want.CITIZEN) counts[role] -= 1;
+    }
+    return counts;
+}
+
+/**
+ * 방장 봇이 정원을 n명으로 줄임 (2026-12-05 정원이 다 차야 시작 — 모자라면 방장이 정원을 줄임), 역할 수는 fitCounts로 맞춤
+ * roles = 다음 판에 미리 정할 직업 표 → 서버 방 값
+ */
+async function shrinkRoomByBot(hostBot, n, roles = {}) {
+    const live = await e2e.roomOf(U(hostBot));
+    const roleCounts = fitCounts(n, live?.settings?.roleCounts ?? {}, roles);
+    // botUpdateSettings 는 accessType 을 안 주면 공개('open')로 바꿈 → 지금 값 그대로 넘김
+    const keep = live?.settings?.accessType ? { accessType: live.settings.accessType } : {};
+    const reply = await botUpdateSettings(hostBot, { ...keep, maxPlayers: n, jokerCount: roleCounts.JOKER, roleCompositionMode: 'custom', roleCounts });
+    expect(reply?.ok, `정원 ${n}명으로 줄이기 답 ${JSON.stringify(reply)}`).toBe(true);
+    let room = null;
+    await expect.poll(async () => { room = await e2e.roomOf(U(hostBot)); return room?.settings?.maxPlayers; }, { message: '서버 방 정원' }).toBe(n);
+    return room;
+}
+
+/** 사람 방장이 설정 창에서 정원을 n명으로 줄이고 저장 (역할 줄은 fitCounts로 맞춤) → 서버 방 값 */
+async function shrinkRoomByHuman(host, n, roles = {}) {
+    const page = host.page;
+    const live = await e2e.roomOf(U(host));
+    const custom = fitCounts(n, live?.settings?.roleCounts ?? {}, roles);
+    await page.getByRole('button', { name: '방 설정 변경' }).click();
+    await fillSettings(page, { maxPlayers: n, custom });
+    await page.getByRole('button', { name: '설정 저장' }).click();
+    let room = null;
+    await expect.poll(async () => { room = await e2e.roomOf(U(host)); return room?.settings?.maxPlayers; }, { message: '서버 방 정원' }).toBe(n);
+    await expect(page.getByRole('dialog', { name: '방 설정 변경' })).toHaveCount(0);
+    const dismiss = page.getByRole('button', { name: '설정 저장 결과 안내 닫기' });
+    if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
+    return room;
 }
 
 /**
@@ -417,12 +505,16 @@ async function startByBot(hostBot, humans, botList, roles = null) {
 }
 
 /**
- * 폰 사람 방장 판 차리기 (폰 화면으로 정원 10·자동 구성·광대 1 방 만듦): 손님은 코드로 입장, 사람은 시민·광대는 맨 뒤 봇
+ * 폰 사람 방장 판 차리기 (폰 화면으로 광대 1 방 만듦): 손님은 코드로 입장, 사람은 시민·광대는 맨 뒤 봇
+ * 2026-12-05 정원이 다 차야 시작 → 정원 = 판 인원 (옛 정원 10 그대로면 시작이 꺼짐), 역할은 광대 1·사람 모두 시민이 되게 (oneJokerSettings)
  * @returns {Promise<{ t:any, joker:any, botList:any[] }>} joker = 광대 봇(서버 값으로 다시 찾음)
  */
 async function seatPhoneHosted(bots, host, guests, botCount) {
-    const room = await openPhoneRoom(host, { oneJoker: true });
+    const total = 1 + guests.length + botCount;
+    const fit = oneJokerSettings(total, 1 + guests.length);
+    const room = await openPhoneRoom(host, { oneJoker: true, maxPlayers: total, custom: fit.roleCounts ?? null });
     expect(room.settings?.jokerCount, '방 광대 수').toBe(1);
+    expect(room.settings?.maxPlayers, '방 정원 = 판 인원').toBe(total);
     for (const g of guests) await ui.joinRoomByCodeUi(g.page, room.roomCode);
     const botList = await bots.spawn(botCount);
     await botsJoinAndReady(botList, U(host), room.roomCode);
@@ -441,21 +533,11 @@ async function seatPhoneHosted(bots, host, guests, botCount) {
 
 /**
  * "게임시작"이 인원 모자람으로 막혔는지 (PC·폰 같은 표시): 단추가 미리 꺼져 있고 까닭 글이 읽힘, 막힘 창은 안 뜸
- * 결정(2026-11-16 낮 셋째 5번): 4명 이하면 누르기 전에 꺼 두고 까닭 글 → 부르기 전에 단추를 누르지 않음 (꺼진 단추는 눌림을 기다리다 시간 초과)
+ * 결정(2026-12-05 정원이 다 차야 시작): 인원 < 정원이면 누르기 전에 꺼 두고 까닭 글 → 부르기 전에 단추를 누르지 않음 (꺼진 단추는 눌림을 기다리다 시간 초과)
+ * 2026-12-17 모바일도 같은 표시 (frontend-mobile matching/components/actions/ActionBar.jsx — 옛 "눌러야 막힘 창" 갈래 뺌)
  * count를 주면 글의 "지금 N명"까지 맞춰 봄
  */
 async function expectStartBlocked(page, { count = null } = {}) {
-    // 모바일(상대 화면)은 "게임시작"을 미리 안 끔 → 누르면 서버 거절 글이 막힘 창에 뜸, 확인으로 닫음 (판·방은 그대로)
-    if (page.url().startsWith(E2E.mobileUrl)) {
-        await startButton(page).click();
-        const alert = blockedDialog(page).getByRole('alert');
-        // 인원 수를 알면 인원 모자람 글, 모르면 인원·준비 거절 글 중 하나
-        await expect(alert).toHaveText(count === null ? new RegExp(`^(${TEXT.minPlayers}|아직 준비하지 않은 참가자가 있습니다\\.)$`) : TEXT.minPlayers);
-        await expectReadable(alert);
-        await blockedDialog(page).getByRole('button', { name: '확인' }).click();
-        await expect(blockedDialog(page)).toHaveCount(0);
-        return;
-    }
     await expect(startButton(page)).toBeDisabled();
     const reason = startLockedReason(page);
     await expect(reason).toHaveText(count === null ? TEXT.startLocked : new RegExp(`^정원 \\d+명이 모두 모여야 시작할 수 있습니다\\. \\(지금 ${count}명\\)$`));
@@ -558,4 +640,5 @@ module.exports = {
     leaveGameUi, closeAdIfShown, allAtResult, pressReturn, pressLobby, leaveToLobby, botReturn, botToLobby, seatsOf, expectParty, expectRoomCodeShown,
     typeRoomCode, codeEntryAlert, createRoomOnPhone, createRoomAny, readyHumans, readyBots, startByHuman, startByBot, seatPhoneHosted, expectStartBlocked,
     readRoomSettings, closesAtOf, secondsLeft, sleepUntil, gateSocket,
+    oneJokerSettings, fitCounts, shrinkRoomByBot, shrinkRoomByHuman,
 };

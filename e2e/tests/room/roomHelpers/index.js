@@ -8,12 +8,12 @@ const {
     openSetup, stepperRow, stepperValue, setStepper, setChoice, setCheck, selectTab, fillSettings, waitRoom, createRoomUi, ROLE_LABEL,
 } = require('./setupScreen');
 const {
-    expectPartyCount, readySilhouettes, blockedDialog, botsJoinAndReady, hostGame, botUpdateSettings, findRoomRow, openRoomList,
+    expectPartyCount, readySilhouettes, blockedDialog, botsJoinAndReady, hostGame, botUpdateSettings, expectCapacity, findRoomRow, openRoomList,
 } = require('./waitingRoom');
 const { finishGame, waitResult, closeReveals, playToResult, resultRow } = require('./result');
 
 module.exports = {
     sleep, openSetup, stepperRow, stepperValue, setStepper, setChoice, setCheck, selectTab, fillSettings, waitRoom, createRoomUi,
     expectPartyCount, readySilhouettes, blockedDialog, botsJoinAndReady, hostGame, finishGame, waitResult, closeReveals,
-    playToResult, resultRow, findRoomRow, openRoomList, makeFriends, ROLE_LABEL, botUpdateSettings,
+    playToResult, resultRow, findRoomRow, openRoomList, makeFriends, ROLE_LABEL, botUpdateSettings, expectCapacity,
 };

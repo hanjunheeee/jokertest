@@ -283,7 +283,7 @@ module.exports = [
             const s2 = await t.state();
             s.state.victim = t.bots.find((b) => b !== joker && b !== tr.long && A.playerOf(s2, U(b))?.alive);
             s.note('폰 판 2일 낮 투표 — 나는 1일 밤에 죽어 관전 중, 설정 시트를 열어 둠');
-            s.note(`보여 줄 때 봇들이 ${s.state.victim.nickname}을 재판에 세움 → 설정 시트(겹 창)가 닫히고, 채팅방 위에 "죽은 사람끼리" 표시가 보여야 함`);
+            s.note(`보여 줄 때 봇들이 ${s.state.victim.nickname}을 재판에 세움 → 설정 시트(겹 창)가 닫히고, 채팅방 위에 "죽은 사람끼리" 표시는 없어야 함 (모든 배치에서 없음, 2026-12-18 사용자 결정)`);
         },
         async show(s) {
             const { t, me } = s.state.phone;
@@ -293,7 +293,7 @@ module.exports = [
             await K.sleep(500);
             const sheetOpen = await settingsSheet(page).isVisible().catch(() => false);
             const band = await m.talk.deadBanner(page).isVisible().catch(() => false);
-            s.note(`도구 확인: 설정 시트 ${sheetOpen ? '남음 (이상)' : '닫힘'}, 재판 채팅 "죽은 사람끼리" ${band ? '보임' : '안 보임 (이상)'}`);
+            s.note(`도구 확인: 설정 시트 ${sheetOpen ? '남음 (이상)' : '닫힘'}, 재판 채팅 "죽은 사람끼리" ${band ? '보임 (이상)' : '안 보임'}`);
         },
         still: (s) => A.trial.win(s.main).isVisible(),
     },

@@ -544,19 +544,47 @@ async function reconnect(p, { awayMs = 3_000 } = {}) {
     return page;
 }
 
-/** 대기방에서 나가기 (PC 왼쪽 아래 "뒤로", 모바일은 화면 뒤로 가기) → 방 목록 */
-async function leaveWaitingRoom(p) {
-    const accept = (d) => { d.accept().catch(() => {}); };
-    p.page.on('dialog', accept);
-    try {
-        const back = p.page.getByRole('button', { name: '멀티플레이 선택으로 돌아가기' });
-        if (await back.isVisible().catch(() => false)) await back.click();
-        else await p.page.evaluate(() => window.history.back());
-        await expect(p.page).not.toHaveURL(/\/game-matching/, { timeout: 15_000 });
-    } finally {
-        p.page.off('dialog', accept);
+// 방장 "뒤로" 확인 창 글 (frontend matching/constants/roomMessages.js, room/_a01b-kick-kit TEXT.deleteConfirm 과 같음)
+const DELETE_CONFIRM = '방을 삭제하면 모든 참가자가 나가게 됩니다.\n삭제하시겠습니까?';
+// 대기방 끊김 자리 남김 (backend ROOM_RECONNECT_GRACE_MS 15초, room/_a01b-kick-kit ROOM_GRACE_MS)
+const ROOM_GRACE_MS = 15_000;
+
+/** 대기방 "뒤로" 단추 (PC 왼쪽 아래 "멀티플레이 선택으로 돌아가기", 모바일 아래 줄 "대기방에서 뒤로") */
+function waitingBackButton(p) {
+    return p.page.getByRole('button', { name: isMobilePlat(p.plat) ? '대기방에서 뒤로' : '멀티플레이 선택으로 돌아가기' });
+}
+
+/**
+ * 방장이 대기방 "뒤로" → 방 삭제 확인 창 (2026-12 사용자 결정: 방장 "뒤로" = 방 삭제, room A01-E-628)
+ * accept=false면 취소 → 대기방·방 그대로, true면 확인 → 방 목록·방 없어짐 → 창 글
+ */
+async function hostBackAsksDelete(p, { accept = false } = {}) {
+    const roomBefore = await e2e.roomOf(U(p));
+    const asked = ui.answerConfirm(p.page, { accept, timeout: 30_000 });
+    await waitingBackButton(p).click();
+    const text = await asked;
+    expect(text, '방장 "뒤로" 확인 창 글').toBe(DELETE_CONFIRM);
+    if (accept) {
+        await expect(p.page).toHaveURL(/\/multiplay/, { timeout: 15_000 });
+        await expect.poll(() => e2e.roomOf(U(p))).toBeNull();
+    } else {
+        await expect(p.page).toHaveURL(/\/game-matching/);
+        expect((await e2e.roomOf(U(p)))?.roomId, '취소면 방 그대로').toBe(roomBefore?.roomId);
+        expect((await e2e.roomOf(U(p)))?.hostUuid, '취소면 방장 그대로').toBe(U(p));
     }
-    await expect.poll(() => e2e.roomOf(U(p))).toBeNull();
+    return text;
+}
+
+/**
+ * 대기방에서 연결이 끊겨 빠짐 (탭 닫음 → 15초 자리 남김 지나 방에서 빠짐) — 방장이면 먼저 들어온 사람이 방장 (room A01-H-507과 같은 길)
+ * 탭을 닫으므로 p.page는 더 못 씀, 다시 쓰려면 p.context.newPage()
+ */
+async function dropFromWaitingRoom(p, { other }) {
+    await p.page.close();
+    await expect.poll(async () => (await e2e.roomOf(U(other)))?.players?.some((x) => x.uuid === U(p)) ?? false, {
+        message: `끊긴 사람이 ${ROOM_GRACE_MS / 1000}초 뒤 방에서 빠짐`,
+        timeout: ROOM_GRACE_MS + 15_000,
+    }).toBe(false);
 }
 
 /** 사망 후 선택 창이 뜨면 "관전 계속하기" (사진을 찍으려면 shot) */
@@ -588,7 +616,8 @@ module.exports.sayInTrial = sayInTrial;
 module.exports.expectTrialChat = expectTrialChat;
 module.exports.leaveGame = leaveGame;
 module.exports.reconnect = reconnect;
-module.exports.leaveWaitingRoom = leaveWaitingRoom;
+module.exports.hostBackAsksDelete = hostBackAsksDelete;
+module.exports.dropFromWaitingRoom = dropFromWaitingRoom;
 module.exports.keepWatching = keepWatching;
 module.exports.atResult = atResult;
 module.exports.S9 = S9;

@@ -4,6 +4,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import { createRequire } from "node:module"
+import { fileURLToPath } from "node:url"
 
 const require = createRequire(import.meta.url)
 const backendCatalog = require("../../../backend/services/economy/catalog.js")
@@ -19,7 +20,8 @@ const { INVITED_GUESTS_JOB_CATALOG } = await import("../../src/domains/library/c
 const { INVITED_GUESTS_JOB_CHALLENGES } = await import("../../src/domains/library/content/invitedGuests/jobChallenges.js")
 
 const OLD_WORDS = /주치의|치료/
-const PUBLIC_DIR = new URL("../../public", import.meta.url).pathname
+// URL.pathname은 Windows에서 "/D:/…"가 되어 파일을 못 찾음 → fileURLToPath
+const PUBLIC_DIR = fileURLToPath(new URL("../../public", import.meta.url))
 const FORBIDDEN_RECORDS_MD = new URL("../../src/domains/library/content/forbiddenRecords/기억의서고-금지된기록-스크립트.md", import.meta.url)
 
 // 화면 경로 → 실제 public 파일이 있는지 (경로는 NFD로 들고 있어 그대로 이어 붙임)

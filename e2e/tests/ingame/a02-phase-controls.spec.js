@@ -3,6 +3,7 @@
 // 역할 확인 단계 조작 브라우저 시험 (PC) — 채팅 막힘·이모티콘 안 됨(낮에만)·투표/준비 단추 없음·확인 뒤 판 안 가려짐·첫 낮 뒤 창 다시 안 뜸·역할 확인 중 나감
 // 목록 A02-판시작-역할.md 번호 A02-E-089~097 — 10초 안에 볼 것은 판이 열리자마자, E-095는 20초를 진짜로 지켜봄
 const { test, expect } = require('../../helpers/fixtures');
+const { recommendedSpecials } = require('../../helpers/roles');
 const { expectReadable } = require('../../helpers/visible');
 const { sleep } = require('../../helpers/wait');
 const night = require('./b-night/_night');
@@ -14,14 +15,14 @@ const dayNotice = (page) => page.getByRole('dialog', { name: '단계 전환 안�
 // 기본 지급 이모티콘 (frontend store/constants/storeItems.js BASIC_EMOTICONS)
 const HELLO = { id: 'emoji-basic-hello', name: '안녕' };
 
-// 자동 구성대로 직업 고정, 사람은 시민 → 봇 줄 예: 6명 ['JOKER','DOCTOR','CITIZEN','CITIZEN','CITIZEN']
+// 자동(추천) 구성대로 직업 고정, 사람은 시민 → 봇 줄 예: 6명 ['JOKER','DOCTOR','GUARD','CITIZEN','CITIZEN']
 function autoBotRoles(n) {
-    const special = ['JOKER', ...(n >= 6 ? ['DOCTOR'] : []), ...(n >= 8 ? ['GUARD'] : []), ...(n >= 10 ? ['WITCH_HUNTER'] : [])];
+    const special = recommendedSpecials(n);
     return [...special, ...Array(n - 1 - special.length).fill('CITIZEN')];
 }
 
-async function openTable(table, user, n, botRoles = autoBotRoles(n)) {
-    return night.setup(table, { humans: [user], bots: n - 1, humanRoles: ['CITIZEN'], botRoles });
+async function openTable(table, user, n, botRoles = autoBotRoles(n), settings = {}) {
+    return night.setup(table, { humans: [user], bots: n - 1, settings, humanRoles: ['CITIZEN'], botRoles });
 }
 
 // 역할 창 확인 눌러 닫기 (판 화면을 보려고)
@@ -167,7 +168,8 @@ test('A02-E-096 6명 역할 확인 중, 봇 시민 1명 나감 → 그 카드 �
 test('A02-E-097 5명 J1C4(사람 시민) 역할 확인 중, 광대 봇 나감 → 결과 화면 시민 승 @game', async ({ user, table }) => {
     const page = user.page;
     const roles = ['JOKER', 'CITIZEN', 'CITIZEN', 'CITIZEN'];
-    const t = await openTable(table, user, 5, roles);
+    // 2026-12-05 추천 구성: 5명 자동은 의사 1 → J1C4는 방장 직접 구성
+    const t = await openTable(table, user, 5, roles, night.custom({ JOKER: 1 }));
     const joker = t.bots[0];
     await expect(revealDialog(page)).toBeVisible({ timeout: 20_000 });
     const reply = await joker.request('leave_game_session', { gameId: t.gameId });

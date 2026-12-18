@@ -6,7 +6,7 @@ const { expect } = require('@playwright/test');
 const { E2E } = require('../../helpers/env');
 const ui = require('../../helpers/ui');
 const { e2e } = require('../../helpers/internal');
-const { Table } = require('../../helpers/game');
+const { Table, customRoleSettings } = require('../../helpers/game');
 const { sleep } = require('../../helpers/wait');
 const { expectReadable } = require('../../helpers/visible');
 const { pickPlayer } = require('../mobile/_talk');
@@ -34,11 +34,17 @@ const LATE_VOTE_TEXTS = Object.freeze(['재판이 끝나 투표할 수 없습니
 // (frontend-mobile overlays/tribunal/TribunalTalkPresentation.jsx·TribunalSheet.jsx, talk/TalkList.jsx)
 const MOBILE_TRIAL = '[data-ingame-tribunal-presentation], [data-testid="tribunal-presentation-open"], [data-testid="tribunal-presentation-sheet"]';
 const trialSheet = (page) => page.getByTestId('tribunal-presentation-sheet');
+// 모바일 넓은 배치(폰 가로·태블릿)는 카톡형 시트·"최후의 변론" 단추가 없고 전면 재판 창(TribunalOverlay)에 단추·카드가 있음
+// (frontend-mobile hooks/chat/useWideChat.js 기준 글 그대로, InGamePage가 wide면 TalkLayout 대신 WideLayout + TribunalGate)
+const MOBILE_WIDE_QUERY = '(orientation: landscape) and (max-height: 540px) and (min-width: 560px), (min-width: 48rem)';
+const isMobileWide = async (page) => isMobile(page) && page.evaluate((q) => window.matchMedia(q).matches, MOBILE_WIDE_QUERY);
+// 모바일 재판 단추·안내 글 자리: 세로면 시트, 가로면 전면 재판 창 (보이는 쪽만 있음)
+const mobileTrialScope = (page) => trialSheet(page).or(page.locator('[data-ingame-tribunal-presentation]'));
 
 // 고르개: PC·모바일 둘 다 같은 표시(data-*)·이름을 씀 (모바일 재판 창은 연출·"최후의 변론" 단추·시트 중 하나라도 있으면 열린 것)
 const trial = {
     win: (page) => (isMobile(page) ? page.locator(MOBILE_TRIAL).first() : page.locator('[data-ingame-tribunal-presentation]')),
-    button: (page, vote) => (isMobile(page) ? trialSheet(page) : page).getByRole('button', { name: VOTE_LABEL[vote], exact: true }),
+    button: (page, vote) => (isMobile(page) ? mobileTrialScope(page) : page).getByRole('button', { name: VOTE_LABEL[vote], exact: true }),
     done: (page) => page.getByText(TEXT.done, { exact: true }),
     defendantNotice: (page) => page.getByText(TEXT.defendant, { exact: true }),
     deadNotice: (page) => page.getByText(TEXT.dead, { exact: true }),
@@ -46,8 +52,8 @@ const trial = {
     // 재판 채팅 칸: PC는 역할 없는 칸이라 이름표(aria-label)로 찾음
     chat: (page) => page.locator('[aria-label="최후의 반론 채팅"]'),
     chatLog: (page) => trial.chat(page).getByRole('log', { name: '채팅 내역' }),
-    // 피고 카드: 모바일은 재판 시트 안 카드 표시, PC는 재판 창 안 플레이어 카드
-    card: (page) => (isMobile(page) ? trialSheet(page).locator('[data-tribunal-defendant]') : trial.win(page).locator('[data-ingame-player-nickname]').first()),
+    // 피고 카드: 모바일은 재판 시트(가로 폰은 전면 재판 창) 안 카드 표시 중 보이는 것, PC는 재판 창 안 플레이어 카드
+    card: (page) => (isMobile(page) ? page.locator('[data-tribunal-defendant]').filter({ visible: true }).first() : trial.win(page).locator('[data-ingame-player-nickname]').first()),
     expulsion: (page) => page.locator('[data-ingame-tribunal-expulsion]'),
     expelText: (nickname) => `[${nickname}]님이 가면무도회에서 추방당하셨습니다.`,
     nightNotice: (page) => page.getByRole('dialog', { name: '단계 전환 안내' }).filter({ hasText: TEXT.night }),
@@ -67,6 +73,8 @@ const trial = {
  */
 async function openTrial(page, { timeout = 25000 } = {}) {
     if (!isMobile(page)) return;
+    // 가로 폰은 전면 재판 창에 다 있어 열 시트가 없음
+    if (await isMobileWide(page)) return;
     const sheet = trialSheet(page);
     await expect(async () => {
         if (!(await sheet.isVisible().catch(() => false))) {
@@ -159,10 +167,32 @@ async function expectRoles(t, presets) {
 // 시간 규칙을 보는 시험은 settings로 그 값만 덮어씀 (예: { tribunalTime: 15 })
 const ROOMY_TIMES = Object.freeze({ dayDiscussionTime: 150, dayVoteTime: 90, tribunalTime: 120, nightActionTime: 120 });
 
-/** 판 차리고 사람 모두 역할 확인 창 닫기 → Table (roles는 꼭 줌, 단계 시간은 넉넉하게) */
+/**
+ * 미리 정한 역할로 방 직접 구성 칸 만들기 (정한 것만 특수 직업, 나머지는 시민)
+ * 2026-12-05 추천 구성: 구성을 안 정하면 정원 추천 구성(8명부터 광대 2 등)이 들어가 "광대 하나뿐"·"시민 넷" 같은 정한 판이 안 됨 → 방장이 구성을 정한 방으로
+ * @example customOf({ a: 'JOKER', b: 'CITIZEN', c: 'GUARD' }) // { JOKER: 1, DOCTOR: 0, GUARD: 1, WITCH_HUNTER: 0 }
+ */
+function customOf(presets, { minJokers = 1 } = {}) {
+    const counts = { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0 };
+    for (const role of Object.values(presets)) if (role in counts) counts[role] += 1;
+    counts.JOKER = Math.max(counts.JOKER, minJokers);
+    return counts;
+}
+
+/** 봇 방장 판 설정에 직접 구성 넣기: settings에 구성이 없으면 정한 역할대로 (광대 수는 settings.jokerCount와 큰 쪽) */
+function withPresetComposition(settings, roles, { humans, bots }) {
+    if (settings.roleCompositionMode || !roles) return settings;
+    // 역할 함수는 봇 계정이 생기기 전이라 가짜 봇으로 셈 (구성 수만 필요)
+    const fakeBots = Array.from({ length: bots }, (_, i) => ({ account: { uuid: `__bot${i}` }, index: i + 1 }));
+    const presets = typeof roles === 'function' ? roles({ humans, bots: fakeBots }) : roles;
+    const counts = customOf(presets, { minJokers: settings.jokerCount ?? 1 });
+    return { ...settings, ...customRoleSettings(counts) };
+}
+
+/** 판 차리고 사람 모두 역할 확인 창 닫기 → Table (roles는 꼭 줌, 단계 시간은 넉넉하게, 구성은 정한 역할대로) */
 async function openTable(table, { humans, bots, settings = {}, roles }) {
     for (const h of humans) await pinTimebar(h.page);
-    const t = await table.setup({ humans, bots, settings: { ...ROOMY_TIMES, ...settings }, roles });
+    const t = await table.setup({ humans, bots, settings: withPresetComposition({ ...ROOMY_TIMES, ...settings }, roles, { humans, bots }), roles });
     await expectRoles(t, typeof roles === 'function' ? roles({ humans, bots: t.bots }) : roles);
     await Promise.all(humans.map((h) => ui.readRoleReveal(h.page)));
     return t;
@@ -474,27 +504,25 @@ async function keepWatching(page) {
 }
 
 /**
- * 판에서 나가기 (산 사람): 재판 중엔 위 줄 "게임 나가기"가 잠겨 있어 브라우저 뒤로 가기로 나가기 확인 창을 띄움 (확인 창 = window.confirm)
+ * 판에서 나가기 (산 사람): 재판 중엔 위 줄 "게임 나가기"가 잠겨 있어 브라우저 뒤로 가기로 나가기 확인 창을 띄움
  * 같은 나가기 요청(requestExit)을 탐 — frontend hooks/useInGameExit.js
+ * 확인 창은 이제 PC·모바일 둘 다 양피지 창 (ui.answerConfirm이 옛 브라우저 창도 받음)
  */
 async function leaveByBack(page) {
-    page.once('dialog', (dialog) => { dialog.accept().catch(() => {}); });
+    const answered = ui.answerConfirm(page);
     await page.evaluate(() => window.history.back());
+    await answered;
     await expect(page).not.toHaveURL(/\/ingame/, { timeout: 15000 });
 }
 
-/** 사망 후 선택 창의 "게임 나가기" → 확인 창 수락 → 판 화면을 벗어남 */
+/** 사망 후 선택 창의 "게임 나가기" → 확인 창(양피지) 수락 → 판 화면을 벗어남 */
 async function leaveFromDeadChoice(page) {
     const dialog = trial.deadChoice(page);
     await calm(page, () => expect(dialog).toBeVisible({ timeout: 1000 }), { keepWatching: false, timeout: 45000 });
-    page.once('dialog', (d) => { d.accept().catch(() => {}); });
+    const answered = ui.answerConfirm(page);
     await dialog.getByRole('button', { name: '게임 나가기' }).click();
-    // 모바일은 합친 뒤 확인 창이 양피지 확인 창(alertdialog "확인")으로 뜸 (PC는 위 브라우저 확인 창) → 뜨면 확인
-    const parchment = page.getByRole('alertdialog', { name: '확인', exact: true });
-    await expect(async () => {
-        if (await parchment.isVisible().catch(() => false)) await parchment.getByRole('button', { name: '확인', exact: true }).click({ timeout: 1000 });
-        await expect(page).not.toHaveURL(/\/ingame/, { timeout: 1000 });
-    }).toPass({ timeout: 15000 });
+    await answered;
+    await expect(page).not.toHaveURL(/\/ingame/, { timeout: 15000 });
 }
 
 /** 화면으로 새 방 만들기 (기본 설정) → 서버 방 요약 — PC·모바일 같은 주소·단추 */
@@ -556,8 +584,8 @@ async function sayInTrial(page, text) {
 const uniq = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 7)}`;
 
 module.exports = {
-    uuidOf, nickOf, isMobile, readable, pinTimebar, VOTE_LABEL, TEXT, LATE_VOTE_TEXTS, trial, slot, waitState, playerOf, aliveUuids, livingHumans, votersOf,
-    openTrial, calm, plainRoles, expectRoles, ROOMY_TIMES, openTable, afterStart, toVote, dayVoteUi, botsDayVote, toTribunal, startTrial, botsTribunal, pressVote, endTribunal,
+    uuidOf, nickOf, isMobile, isMobileWide, readable, pinTimebar, VOTE_LABEL, TEXT, LATE_VOTE_TEXTS, trial, slot, waitState, playerOf, aliveUuids, livingHumans, votersOf,
+    openTrial, calm, plainRoles, customOf, expectRoles, ROOMY_TIMES, openTable, afterStart, toVote, dayVoteUi, botsDayVote, toTribunal, startTrial, botsTribunal, pressVote, endTribunal,
     expectButtonsReadable, expectCardReadable, waitExpelText, expectExpelReadable, expectNoticeReadable, expectSettleShown, expectNoSettle, closedAt, sleepUntil, TOLERANCE_MS, expectNear,
     tribunalDeadline, clockSeconds, socketLog, repliesOf, expectVoteAccepted, socketGate, navigationType, expectResult, dawnReport, passDawn, keepWatching,
     leaveByBack, leaveFromDeadChoice, createRoomFromLobby, reopen, startNextGame, sayInTrial, uniq, sleep,

@@ -50,7 +50,7 @@ const fillPath = (route, values) => route.fullPath.replace(/:(\w+)/g, (all, name
 
 // 로그인·DB 없이 막힘만 볼 때 쓰는 아무 값 (모양만 맞춤)
 const dummyValues = () => ({
-    uuid: crypto.randomUUID(), gameId: crypto.randomUUID(), orderId: 'ord-dummy', productId: 'dummy-product', id: 1, banId: 1,
+    uuid: crypto.randomUUID(), gameId: crypto.randomUUID(), roomId: crypto.randomUUID(), orderId: 'ord-dummy', productId: 'dummy-product', id: 1, banId: 1,
 });
 
 module.exports = { READ_METHODS, listAdminRoutes, fillPath, dummyValues };

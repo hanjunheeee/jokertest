@@ -51,10 +51,10 @@ async function createUser(label) {
     return uuid;
 }
 
-test('견본-1 마이그레이션 35개가 다 올라가고 판 골드 값 첫 줄이 있음', async (t) => {
+test('견본-1 마이그레이션 36개가 다 올라가고 판 골드 값 첫 줄이 있음', async (t) => {
     if (noDb(t)) return;
     const rows = await migrationRunner.getStatus({ sequelize: db.sequelize, migrations: MIGRATIONS });
-    assert.equal(rows.length, 35);
+    assert.equal(rows.length, 36);
     assert.deepEqual(rows.filter((r) => r.status !== 'applied').map((r) => r.name), []);
     const [settings] = await db.sequelize.query('SELECT COUNT(*) AS n FROM game_settings');
     assert.ok(Number(settings[0].n) >= 1);

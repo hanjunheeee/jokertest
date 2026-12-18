@@ -13,7 +13,8 @@ const returnButton = (page) => page.getByRole('button', { name: '대기방으로
 const lobbyButton = (page) => page.getByRole('button', { name: '로비로', exact: true });
 const closeTimer = (page) => page.getByTestId('result-close-timer');
 const secondsLeft = async (page) => Number(await closeTimer(page).getAttribute('data-seconds-left'));
-const seats = (page) => page.getByRole('img', { name: /^(준비 완료한 참가자|준비 전 참가자)$/ });
+// 2026-12-03 대기방 개편: 자리 그림 alt 가 "닉네임, 준비 완료한 참가자" 꼴 → 자리 칸(data-testid)으로 셈
+const seats = (page) => page.locator('[data-testid="matching-participant-seat"]');
 
 /**
  * 봇 방장 판(사람 1 + 봇 total-1) → 봇 표로 광대 봇 처형 → 시민 승 → 결과 화면
@@ -40,16 +41,11 @@ async function playToResult({ user, table, total }) {
 }
 
 // "로비로" 누르고 뜬 확인 창에 답함 (accept: 확인 / 취소) → 창 글
+// 2026-12 확인 창이 양피지 창(appConfirm) → 공용 ui.answerConfirm 로 답함 (옛 page.once('dialog') 로는 안 잡힘)
 async function pressLobby(page, { accept }) {
-    let seen = null;
-    page.once('dialog', (dialog) => {
-        seen = { type: dialog.type(), message: dialog.message() };
-        (accept ? dialog.accept() : dialog.dismiss()).catch(() => {});
-    });
+    const asked = ui.answerConfirm(page, { accept });
     await lobbyButton(page).click();
-    await expect.poll(() => seen, { message: '"로비로" 확인 창' }).not.toBeNull();
-    expect(seen.type).toBe('confirm');
-    return seen.message;
+    return asked;
 }
 
 // 봇이 "대기방으로" (return_to_room)
@@ -162,12 +158,10 @@ test('A08-E-046 5명 판 결과 화면: 브라우저 뒤로 가기 → 같은 �
     await playToResult({ user, table, total: 5 });
     const page = user.page;
 
-    const opened = page.waitForEvent('dialog', { timeout: 15_000 });
+    // 2026-12 확인 창이 양피지 창 → ui.answerConfirm 으로 취소
+    const opened = ui.answerConfirm(page, { accept: false, timeout: 15_000 });
     await page.evaluate(() => window.history.back());
-    const dialog = await opened;
-    expect(dialog.type()).toBe('confirm');
-    expect(dialog.message()).toBe(LOBBY_CONFIRM);
-    await dialog.dismiss();
+    expect(await opened).toBe(LOBBY_CONFIRM);
 
     // 취소했으니 결과 화면 그대로
     await expect(page).toHaveURL(/\/gameresult/);

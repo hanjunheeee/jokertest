@@ -25,7 +25,8 @@ async function openReveal(page) {
 
 // 번호 · 짝 직업 · 인원 · 방 설정 (PC 줄 A02-E-074~081과 같은 짝)
 const CASES = [
-    { no: 'A02-E-163', role: 'JOKER', n: 5, settings: { jokerCount: 2 } },
+    // 2026-12-05 추천 구성: 자동 구성은 광대 수(jokerCount)를 안 받음 → 광대 2는 방장이 정한 구성(custom)으로
+    { no: 'A02-E-163', role: 'JOKER', n: 5, settings: customRoleSettings({ JOKER: 2 }) },
     { no: 'A02-E-164', role: 'DOCTOR', n: 7, settings: customRoleSettings({ JOKER: 1, DOCTOR: 2 }) },
     { no: 'A02-E-165', role: 'GUARD', n: 8, settings: customRoleSettings({ JOKER: 1, GUARD: 2 }) },
     { no: 'A02-E-166', role: 'WITCH_HUNTER', n: 10, settings: customRoleSettings({ JOKER: 1, WITCH_HUNTER: 2 }) },

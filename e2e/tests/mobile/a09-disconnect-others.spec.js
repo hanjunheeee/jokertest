@@ -7,7 +7,7 @@ const { expectReadable } = require('../../helpers/visible');
 const { customRoleSettings } = require('../../helpers/game');
 const { waitResult } = require('../room/roomHelpers');
 const { watchSocket } = require('../ingame/c-chat/_lib');
-const { talk, clearOverlays, openRoster, closeRoster, rosterRowOf, expectPlayerStatus } = require('./_talk');
+const { talk, clearOverlays, openRoster, closeRoster, rosterRowOf, deathBadgeOf, expectPlayerStatus } = require('./_talk');
 const K = require('../ingame/_a09-simple-kit');
 
 const ROLE_WORDS = Object.values(ui.ROLE_LABELS);
@@ -90,7 +90,8 @@ test('A09-E-060 모바일 8명 판, 봇 60초(손잡이) 탈락 → 목록 줄 �
     await expectPlayerStatus(page, doctor.nickname, '사망');
     // 그 줄 글에 직업 없음
     await openRoster(page);
-    await expectReadable(rosterRowOf(page, doctor.nickname).getByText('사망', { exact: true }), { method: 'pixels' });
+    // 2026-12 목록 줄: 죽은 줄은 "사망" 글 대신 사망 배지 그림 (그림이라 대비는 안 셈)
+    await expectReadable(deathBadgeOf(page, doctor.nickname), { contrast: false });
     const slotText = await rosterRowOf(page, doctor.nickname).innerText();
     for (const word of ROLE_WORDS) expect(slotText, `줄 글에 "${word}"`).not.toContain(word);
     await closeRoster(page);
@@ -116,7 +117,9 @@ test('A09-E-064 모바일 6명 판, 광대 봇 60초(손잡이) 탈락 → 시�
 test('A09-E-110 모바일 8명 판, 봇 2명이 끊기면 목록 두 줄마다 "연결 끊김" @game', async ({ user, table }) => {
     const page = user.page;
     const t = await seatAtDay(table, user, { n: 8 });
-    const dropped = K.botsOf(t, await t.state(), 'CITIZEN').slice(0, 2);
+    // 2026-12-05 추천 구성: 8명 자동은 귀족 2(사람 1·봇 1)뿐 → 광대 아닌 봇 둘을 고름 (광대 2라 둘이 빠져도 승부 안 남)
+    const first = await t.state();
+    const dropped = t.bots.filter((b) => first.players.find((p) => p.uuid === K.U(b))?.role !== 'JOKER').slice(0, 2);
     expect(dropped).toHaveLength(2);
     for (const bot of dropped) K.dropBot(bot);
     for (const bot of dropped) await expectDropped(page, bot.nickname);

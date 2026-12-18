@@ -12,7 +12,8 @@ const { closeReveals, waitResult, waitRoom, botsJoinAndReady, openRoomList, find
 const N = require('../ingame/b-night/_night');
 
 const U = (x) => x.account.uuid;
-const seats = (page) => page.getByRole('img', { name: /^(준비 완료한 참가자|준비 전 참가자)$/ });
+// 2026-12-03 대기방 개편: 자리 그림 alt 가 "닉네임, 준비 완료한 참가자" 꼴 → 자리 칸(data-testid)으로 셈
+const seats = (page) => page.locator('[data-testid="matching-participant-seat"]');
 const startButton = (page) => page.getByRole('button', { name: '게임시작' });
 // 입장 거절 글: 판 중(조각) / 방 없음(화면 글 그대로 — 없어진 방 코드는 없는 코드와 같은 답 ROOM_CODE_MISMATCH, "이미 끝난 게임" 글 아님)
 const STARTED_TEXT = '이미 게임이 시작된 방';
@@ -76,8 +77,8 @@ async function botKick(hostBot, targetUuid) {
     expect(reply?.ok, `추방 답 ${JSON.stringify(reply)}`).toBe(true);
 }
 
-// 나가기 확인 창이 뜨면 "확인"
-const acceptDialog = (dialog) => { dialog.accept().catch(() => {}); };
+// 나가기 확인 창이 뜨면 "확인" — 2026-12 확인 창이 양피지 창 → 공용 ui.autoAnswerConfirms 로 뒤에서 답함 (옛 page.on('dialog') 로는 안 잡힘)
+const acceptConfirms = (page) => ui.autoAnswerConfirms(page, { accept: true });
 
 // 코드 넣고 "참여하기" → 뜬 알림 글 (PC는 입장 거절 글을 브라우저 알림 창으로 띄움)
 async function enterCodeForAlert(page, roomCode) {
@@ -196,14 +197,14 @@ test('A08-E-043 6명 판: 사람이 판 중 산 채로 나감 → 봇 판 끝 �
     await t.advanceUntil('DAY');
 
     // 산 채로 "게임 나가기" → 확인 창에서 확인 (안내 창이 가리고 있으면 닫고 다시)
-    page.on('dialog', acceptDialog);
+    const answers = acceptConfirms(page);
     await expect(async () => {
         if (!/\/ingame/.test(page.url())) return;
         await ui.closeOverlays(page, { keepWatching: false });
         await page.getByRole('button', { name: '게임 나가기', exact: true }).click({ timeout: 2000 });
         await expect(page).not.toHaveURL(/\/ingame/, { timeout: 5000 });
     }).toPass({ timeout: 40_000 });
-    page.off('dialog', acceptDialog);
+    answers.stop();
     await expect.poll(async () => (await t.player(U(user)))?.isParticipating, { message: '서버에서 사람이 판에서 빠짐' }).toBe(false);
 
     // 광대 봇이 나가 시민 승으로 판 끝
@@ -238,14 +239,14 @@ test('A08-E-044 7명 판: 사람이 처형된 뒤 나감 → 봇 판 끝 → 그
     // (처형 영상이 끝나야 창이 뜨고, 단계 안내 창이 가리면 닫고 다시)
     const deadChoice = page.getByRole('dialog', { name: '사망 후 선택' });
     await expect(deadChoice).toBeVisible({ timeout: 60_000 });
-    page.on('dialog', acceptDialog);
+    const answers = acceptConfirms(page);
     await expect(async () => {
         if (!/\/ingame/.test(page.url())) return;
         await ui.closeOverlays(page, { keepWatching: false, names: ['단계 전환 안내', '밤 역할 안내', '알림'] });
         await deadChoice.getByRole('button', { name: '게임 나가기' }).click({ timeout: 3000 });
         await expect(page).not.toHaveURL(/\/ingame/, { timeout: 5000 });
     }).toPass({ timeout: 60_000 });
-    page.off('dialog', acceptDialog);
+    answers.stop();
     await expect.poll(() => e2e.gameOf(me), { message: '서버에서 사람의 판 묶임이 풀림' }).toBeNull();
 
     // 광대 봇이 나가 시민 승으로 판 끝
@@ -266,7 +267,8 @@ test('A08-E-045 5명 판: 판 전에 3번 추방된 사람은 봇 판이 끝난 
     const me = U(user);
     const all = await bots.spawn(5);
     const [host, ...others] = all;
-    const created = await host.createRoom({ maxPlayers: 6 });
+    // 2026-12-05 정원이 다 차야 시작 → 봇 5명 판이라 정원 5 (옛 정원 6이면 MIN_PLAYERS_NOT_MET)
+    const created = await host.createRoom({ maxPlayers: 5 });
 
     // 판 전: 사람이 들어올 때마다 방장 봇이 추방, 3번
     for (let n = 1; n <= 3; n += 1) {

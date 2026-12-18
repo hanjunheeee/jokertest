@@ -26,13 +26,13 @@ test.after(async () => {
 
 const goldRow = async () => (await h.select('SELECT `key`, value_int, updated_by FROM game_settings'));
 
-test('A16-B-111 두 번째 올리기는 아무것도 안 함 (적용 0개, 건너뜀 35줄, 표 50개)', async (t) => {
+test('A16-B-111 두 번째 올리기는 아무것도 안 함 (적용 0개, 건너뜀 36줄, 표 51개)', async (t) => {
     if (noDb(t)) return;
     const logs = [];
     const result = await migrationRunner.applyMigrations({ sequelize: db.sequelize, migrations: MIGRATIONS, logger: (line) => logs.push(line) });
     assert.deepEqual(result.applied, []);
     const skipped = logs.filter((line) => /^skip \S+ \(이미 적용됨\)$/.test(line));
-    assert.equal(skipped.length, 35);
+    assert.equal(skipped.length, 36);
     assert.deepEqual(await h.listTables(), EXPECTED_TABLES);
 });
 
@@ -41,7 +41,7 @@ test('A16-B-112 두 번째 올리기 뒤 이력 줄이 안 늘고 번호·시각
     // 111이 따로 돌았을 때도 두 번째 올리기가 있게 한 번 더
     await migrationRunner.applyMigrations({ sequelize: db.sequelize, migrations: MIGRATIONS });
     const now = await h.historyRows();
-    assert.equal(now.length, 35);
+    assert.equal(now.length, 36);
     const pick = (rows) => rows.map((row) => ({
         id: row.id, name: row.name, checksum: row.checksum,
         started_at: row.started_at.getTime(), finished_at: row.finished_at.getTime(),

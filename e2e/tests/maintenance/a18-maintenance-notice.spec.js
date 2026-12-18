@@ -76,8 +76,9 @@ test('A18-E-013 5명 판 낮(사람 1 + 봇 4) 30분 뒤 예약 → 판 화면 �
         humans: [user],
         bots: 4,
         settings: K.LONG_TIMES,
+        // 2026-12-05 추천 구성: 5명 광1 의1 귀3 (구성에 없는 직업을 정하면 서버가 다른 직업을 줌)
         roles: ({ humans, bots }) => ({
-            [K.U(humans[0])]: 'CITIZEN', [K.U(bots[0])]: 'JOKER', [K.U(bots[1])]: 'CITIZEN', [K.U(bots[2])]: 'CITIZEN', [K.U(bots[3])]: 'CITIZEN',
+            [K.U(humans[0])]: 'CITIZEN', [K.U(bots[0])]: 'JOKER', [K.U(bots[1])]: 'DOCTOR', [K.U(bots[2])]: 'CITIZEN', [K.U(bots[3])]: 'CITIZEN',
         }),
     });
     const start = await t.state();

@@ -177,3 +177,34 @@ test("A01-F-129 '최대 플레이어 수' 옆 tip → hover 시 옆 양피지 �
   assert.ok(popover, "tip 양피지가 안 뜸")
   assert.match(popover.textContent, /\[tip\]/)
 })
+
+// tip 본문에 넣을 정원별 추천 구성 줄 (CLAUDE.md 3절 표를 손으로 옮긴 값 — 추천 표 RECOMMENDED_ROLE_COUNTS가 바뀌면 여기서 걸림)
+const TIP_LINES = [
+  "5명: 광1 의1 귀3",
+  "6명: 광1 의1 경1 귀3",
+  "7명: 광1 의1 경1 마1 귀3",
+  "8명: 광2 의2 경1 마1 귀2",
+  "9명: 광2 의2 경2 마1 귀2",
+  "10명: 광2 의2 경2 마2 귀2",
+]
+
+test("A01-F-129-2 tip 본문 줄 = 정원별 추천 구성 6줄(CLAUDE.md 3절 표), 줄마다 합 = 정원", async () => {
+  const { buildRecommendedRoleLines, ROOM_SETUP_TIP_LEGEND } = await import("../../src/domains/game/setup/constants/roomSetupTipContent.js")
+  const lines = buildRecommendedRoleLines()
+  assert.deepEqual(lines.map((l) => l.text), TIP_LINES)
+  assert.deepEqual(lines.map((l) => l.maxPlayers), [5, 6, 7, 8, 9, 10])
+  for (const { maxPlayers, text } of lines) {
+    const sum = [...text.split(":")[1].matchAll(/\d+/g)].reduce((a, m) => a + Number(m[0]), 0)
+    assert.equal(sum, maxPlayers, `${text} 합이 정원과 다름`)
+  }
+  assert.equal(ROOM_SETUP_TIP_LEGEND, "광 광대 · 의 의사 · 경 경비원 · 마 마녀사냥꾼 · 귀 귀족")
+})
+
+test("A01-F-129-3 tip hover → 본문 칸에 머리 글 '정원별 추천 구성'·6줄·줄임말 풀이가 차례대로", () => {
+  renderPanel()
+  fireEvent.mouseEnter(screen.getByTestId("room-setup-tip-trigger").parentElement)
+  const body = screen.getByTestId("room-setup-tip-popover").querySelector("[data-room-setup-tip-body]")
+  assert.ok(body, "본문 칸 없음")
+  const rows = [...body.querySelectorAll("p")].map((p) => p.textContent)
+  assert.deepEqual(rows, ["정원별 추천 구성", ...TIP_LINES, "광 광대 · 의 의사 · 경 경비원 · 마 마녀사냥꾼 · 귀 귀족"])
+})

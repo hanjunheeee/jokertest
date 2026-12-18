@@ -1,10 +1,9 @@
 'use strict';
 
-// 모바일 채팅방 표(브라우저): 단계 4 × 나 5 칸마다 "죽은 사람끼리" 띠, 글을 받은 봇을 폰 세로 카톡형에서 확인 (모바일 상대 화면엔 밤 띠·밤 시민 닫힘 없음 → 밤 시민은 보내도 봇 0)
-// 목록 A06-E-113~130 (값 18, PC 표 A06-E-001~018과 같은 판) — 쓰는 동안엔 안 돌림: npx playwright test --list tests/mobile/a06-talk-matrix.spec.js
+// 모바일 채팅방 표(브라우저): 단계 4 × 나 5 칸마다 "죽은 사람끼리" 띠 없음(2026-12-03 화면 개편에서 없앰, 2026-12-18 사용자 확인), 글을 받은 봇을 폰 세로 카톡형에서 확인 (모바일 상대 화면엔 밤 띠·밤 시민 닫힘 없음 → 밤 시민은 보내도 봇 0)
+// 목록 A06-E-113~130 (값 18, PC 표 A06-E-001~018과 같은 판) + A06-E-161 (폰 가로 죽은 사람 채팅 칸) — 쓰는 동안엔 안 돌림: npx playwright test --list tests/mobile/a06-talk-matrix.spec.js
 const { test, expect } = require('../../helpers/fixtures');
 const { customRoleSettings } = require('../../helpers/game');
-const { expectReadable } = require('../../helpers/visible');
 const ui = require('../../helpers/ui');
 const day = require('../ingame/a-day/_lib');
 const m = require('./_talk');
@@ -100,14 +99,6 @@ async function ready(page) {
         await m.clearOverlays(page);
         expect(await talk.input(page).evaluate((el) => !el.closest('[inert]'), null, { timeout: 1000 })).toBe(true);
     }).toPass({ timeout: 40000 });
-}
-
-/** 늦게 뜬 안내 창이 가릴 수 있음 → 창을 닫아 가며 진짜 읽히는지 */
-async function readableOnScreen(page, locator) {
-    await expect(async () => {
-        await m.clearOverlays(page);
-        await expectReadable(locator, { timeout: 1500 });
-    }).toPass({ timeout: 45000 });
 }
 
 /** 채팅방에서 말하기 (입력 줄이 풀린 뒤) */
@@ -230,13 +221,13 @@ async function dayCell({ user, table }, cell) {
 }
 
 // 재판 칸: 합친 뒤 세로 카톡형은 재판 창 안 채팅 칸이 없음 → 고발 연출 뒤 채팅방·바닥 입력 줄 그대로 말함 (frontend-mobile talk/TalkLayout.jsx)
-// 규칙은 같게 봄: 산 사람 글은 봇 전원이, 죽은 사람 글은 죽은 봇만 받음, "죽은 사람끼리" 띠는 죽은 사람 채팅방에만
+// 규칙은 같게 봄: 산 사람 글은 봇 전원이, 죽은 사람 글은 죽은 봇만 받음, "죽은 사람끼리" 띠는 산 사람·죽은 사람 채팅방 모두 없음 (2026-12-03 화면 개편에서 없앰, 2026-12-18 사용자 확인)
 async function tribunalCell({ user, table }, cell) {
     if (cell.dead) {
         const { t, deadBot } = await deadGame(table, user, cell.me);
         const page = user.page;
-        // 재판 앞(둘째 낮) 채팅방엔 "죽은 사람끼리" 띠가 읽힘
-        await readableOnScreen(page, talk.deadBanner(page));
+        // 재판 앞(둘째 낮) 죽은 사람 채팅방에도 "죽은 사람끼리" 띠 없음
+        await expect(talk.deadBanner(page)).toHaveCount(0);
         await toTribunal(t, t.bots[t.bots.length - 2].account.uuid);
         await m.waitTrialTalk(page);
         await expect(tribunalChat(page)).toHaveCount(0);
@@ -244,11 +235,9 @@ async function tribunalCell({ user, table }, cell) {
         const text = uniq('죽은반론');
         await say(page, text);
         await expectDeadOnly(t, deadBot, text);
-        // 재판 중 채팅방에도 "죽은 사람끼리" 띠 1개가 읽힘 (결정 2026-11-16 낮 넷째 4번)
-        const banner = talk.chat(page).locator('[data-dead-chat-banner]');
-        await expect(banner).toHaveCount(1);
-        await expect(banner).toHaveText('죽은 사람끼리');
-        await readableOnScreen(page, banner);
+        // 재판 중 죽은 사람 채팅방에도 "죽은 사람끼리" 띠 없음 (옛 결정 2026-11-16 낮 넷째 4번은 12-03 화면 개편으로 바뀜, 2026-12-18 사용자 확인)
+        await expect(talk.chat(page).locator('[data-dead-chat-banner]')).toHaveCount(0);
+        await expect(talk.deadBanner(page)).toHaveCount(0);
         return;
     }
     const t = await aliveGame(table, user, cell.me);
@@ -274,7 +263,8 @@ async function nightCell({ user, table }, cell) {
         const page = user.page;
         await m.toNight(t, page);
         await ready(page);
-        await readableOnScreen(page, talk.deadBanner(page));
+        // "죽은 사람끼리" 띠는 2026-12-03 화면 개편에서 없앰 (2026-12-18 사용자 확인) → 밤 죽은 사람 채팅방에도 띠 없음
+        await expect(talk.deadBanner(page)).toHaveCount(0);
         const text = uniq('죽은밤말');
         await say(page, text);
         await expectDeadOnly(t, deadBot, text);
@@ -284,14 +274,16 @@ async function nightCell({ user, table }, cell) {
     const page = user.page;
     await m.toNight(t, page);
     if (cell.me === 'CITIZEN') {
-        // 모바일(상대 화면)은 밤 시민 입력 줄을 닫지 않음 → 쳐서 보내도 어느 봇에게도 안 감
-        await ready(page);
-        const text = uniq('밤시민');
-        await talk.input(page).fill(text);
-        await talk.input(page).press('Enter');
-        await m.sleep(1000);
+        // 2026-12-03 화면 개편(b0e78a29): 모바일도 밤 시민 입력 줄을 닫고 까닭 글 (Composer.jsx data-night-chat-closed) → 보낼 칸이 없어 봇 0
+        const note = page.locator('[data-night-chat-closed]');
+        await expect(async () => {
+            await m.clearOverlays(page);
+            await expect(note).toBeVisible({ timeout: 1000 });
+        }).toPass({ timeout: 40000 });
+        await expect(note).toHaveText('밤에는 귀족이 채팅을 쓸 수 없습니다');
+        await expect(page.getByRole('textbox', { name: '채팅 입력' })).toHaveCount(0);
         await settle(t);
-        for (const b of t.bots) expect(heardAny(b, text), `봇 ${b.nickname}이 밤 시민 글을 받음`).toBe(false);
+        for (const b of t.bots) expect(b.events.filter((r) => r.event === ROLE_EVT), `봇 ${b.nickname}이 밤 직업 채팅을 받음`).toEqual([]);
         return;
     }
     await ready(page);
@@ -311,9 +303,9 @@ const RUN = { REVEAL: revealCell, DAY: dayCell, TRIBUNAL: tribunalCell, NIGHT: n
 // 칸마다 기대 한 줄 (시험 이름에 붙임)
 function expectation(cell) {
     if (cell.phase === 'REVEAL') return '입장 준비 덮개·엔터를 쳐도 봇 0';
-    if (cell.dead && cell.phase === 'TRIBUNAL') return '재판 앞·재판 중 채팅방에 "죽은 사람끼리" 띠가 읽히고 바닥 입력 줄로 보내면 죽은 봇만 받음';
-    if (cell.dead) return '"죽은 사람끼리" 띠가 읽히고 죽은 봇만 받음';
-    if (cell.phase === 'NIGHT' && cell.me === 'CITIZEN') return '보내도 봇 0';
+    if (cell.dead && cell.phase === 'TRIBUNAL') return '재판 앞·재판 중 채팅방에 "죽은 사람끼리" 띠 없고 바닥 입력 줄로 보내면 죽은 봇만 받음';
+    if (cell.dead) return '"죽은 사람끼리" 띠 없고 죽은 봇만 받음';
+    if (cell.phase === 'NIGHT' && cell.me === 'CITIZEN') return '입력 줄 닫힘 글·봇 0';
     if (cell.phase === 'NIGHT') return '같은 직업 봇만 받음';
     if (cell.phase === 'TRIBUNAL') return '재판 중 채팅방에 "죽은 사람끼리" 띠 없고 바닥 입력 줄로 보내면 봇 전원이 받음';
     return '"죽은 사람끼리" 띠 없이 보내면 봇 전원이 받음';
@@ -329,3 +321,26 @@ for (const cell of CELLS) {
         await RUN[cell.phase]({ user, table }, cell);
     });
 }
+
+// 넓은 배치(폰 가로) 죽은 사람 채팅 칸: 세로 카톡형만 보던 표에 가로 칸 하나 더함
+// "죽은 사람끼리" 표시는 가로·태블릿 채팅 칸에서도 뺌 (2026-12-18 사용자 결정: 모든 배치에서 없음), 죽은 사람 채팅 자체는 그대로
+const LANDSCAPE = { width: 812, height: 375 };
+const wideChat = (page) => page.getByRole('complementary', { name: '채팅' });
+
+test('A06-E-161 폰 가로 죽은 시민 (8명 판 광대 2): 가로 채팅 칸에 "죽은 사람끼리" 표시 없고 입력칸으로 보내면 죽은 봇만 받음 @game', async ({ user, table }) => {
+    test.setTimeout(240_000);
+    const { t, deadBot } = await deadGame(table, user, 'CITIZEN');
+    const page = user.page;
+    await page.setViewportSize(LANDSCAPE);
+    await expect(talk.layout(page)).toHaveCount(0);
+    await expect(wideChat(page)).toBeVisible();
+    await expect(wideChat(page).getByText('죽은 사람끼리', { exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-dead-chat-badge], [data-dead-chat-banner]')).toHaveCount(0);
+
+    await ready(page);
+    const text = uniq('가로죽은말');
+    await talk.input(page).fill(text);
+    await talk.send(page).click();
+    await expect(wideChat(page).getByRole('log', { name: '채팅 내역' })).toContainText(text);
+    await expectDeadOnly(t, deadBot, text);
+});

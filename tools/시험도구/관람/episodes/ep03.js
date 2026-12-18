@@ -85,7 +85,7 @@ module.exports = async function runEp03(ctx) {
     await ctx.act.clearOverlays(gameSlots);
 
     await ctx.check(async () => f1.evaluate(() => {
-        const bands = [...document.querySelectorAll('[data-ingame-nameplate-band]')];
+        const bands = [...document.querySelectorAll('[data-ingame-nameplate-plain]')];
         const chat = document.querySelector('aside[aria-label="채팅"]');
         if (bands.length !== 7 || !chat) return false;
         const cr = chat.getBoundingClientRect();

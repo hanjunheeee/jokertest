@@ -73,8 +73,9 @@ const GUARD_PAIR = customRoleSettings({ JOKER: 1, GUARD: 2 });
 const CASES = [
     { no: 'A02-E-158', role: 'DOCTOR', n: 6, settings: DOCTOR_PAIR, pressable: true },
     { no: 'A02-E-159', role: 'DOCTOR', n: 10, settings: DOCTOR_PAIR, pressable: true },
-    { no: 'A02-E-160', role: 'JOKER', n: 5, settings: { jokerCount: 2 }, pressable: false },
-    { no: 'A02-E-161', role: 'JOKER', n: 10, settings: { jokerCount: 2 }, pressable: false },
+    // 2026-12-05 추천 구성: 자동 구성은 광대 수(jokerCount)를 안 받음 → 광대 2는 방장이 정한 구성(custom)으로
+    { no: 'A02-E-160', role: 'JOKER', n: 5, settings: customRoleSettings({ JOKER: 2 }), pressable: false },
+    { no: 'A02-E-161', role: 'JOKER', n: 10, settings: customRoleSettings({ JOKER: 2 }), pressable: false },
     { no: 'A02-E-162', role: 'GUARD', n: 8, settings: GUARD_PAIR, pressable: true },
 ];
 

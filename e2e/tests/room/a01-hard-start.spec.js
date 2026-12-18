@@ -46,19 +46,20 @@ test('A01-H-005 사람 2 + 봇 3 전원 준비, B 탭 닫음 → 15초 안 시�
     await K.expectStartRejected(A, K.MSG.MIN_PLAYERS);
 });
 
-test('A01-H-007 사람 3 + 봇: 정원 10 광대2·의사2·경비원2·마녀사냥꾼2, 7명 시작 거절 → 봇 1 더 → 8명 시작 → 사람 셋 판 @game @hard @smoke', async ({ user, players, bots }) => {
+// 2026-12-05 정원이 다 차야 시작 → 옛 "정원 10 J2D2G2W2 7명 구성 거절"은 인원 모자람이 먼저 막음(서버 start.js 인원 → 구성 차례, 구성 합 ≤ 정원이라 정원이 차면 구성 거절이 안 남)
+// → 정원 8 J2D2G2W2(귀족 0) 방 7명: 단추 꺼짐 + 까닭 글 → 봇 1 더 → 8명 시작 (규칙 바뀜 목록)
+test('A01-H-007 사람 3 + 봇: 정원 8 광대2·의사2·경비원2·마녀사냥꾼2, 7명은 단추 꺼짐 + 까닭 글 → 봇 1 더 → 8명 시작 → 사람 셋 판 @game @hard @smoke', async ({ user, players, bots }) => {
     test.setTimeout(240_000);
     const A = user;
     const B = await players.add();
     const C = await players.add();
-    const room = await K.createRoomOn(A, { maxPlayers: 10, custom: { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 } });
+    const room = await K.createRoomOn(A, { maxPlayers: 8, custom: { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 } });
     await guestsReady([B, C], room.roomCode);
     const botList = await bots.spawn(5);
     await botsJoinAndReady(botList.slice(0, 4), K.U(A), room.roomCode);
     await K.readyMe(A.page);
-    await startButton(A.page).click();
-    await K.expectStartRejected(A, K.MSG.ROLE_MISMATCH);
-    await K.closeBlocked(A.page);
+    await K.expectStartRejected(A, K.MSG.MIN_PLAYERS);
+    await expect(K.startLockedReason(A.page)).toHaveText(K.startLockedText(7, 8));
 
     await K.botsJoin([botList[4]], room.roomCode);
     await K.botsReady([botList[4]], K.U(A));

@@ -6,6 +6,7 @@ const { test, expect } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
 const { openRoomList, findRoomRow, botUpdateSettings } = require('./roomHelpers');
+const { recommendedCounts } = require('../../helpers/roles');
 const K = require('./_a01a-kit');
 
 /** 봇 방장 방 하나 (+ 들어온 봇 joiners명) → { host, list, room, title } */
@@ -108,14 +109,17 @@ test('A01-E-040 봇 3개가 한꺼번에 방 만듦 → 줄 3개 다 보임', as
     for (const h of hosts) await rowOf(user.page, `${h.nickname}의 방`);
 });
 
-test('A01-E-041 [지금 동작] 봇 방 자동·광대 2·60·60·90 → 줄 요약 "광대 2 / 토론 60초 · 투표 60초 · 밤 90초"', async ({ user, bots }) => {
+// 2026-12-05 구성 하나로 합침: 구성 칸 없이 만든 방(옛 "자동")엔 정원 10 추천 구성이 들어가 줄 요약이 역할 전부 (옛 기대 "광대 2 / …")
+test('A01-E-041 [지금 동작] 봇 방 구성 칸 없이(정원 10 추천 구성)·60·60·90 → 줄 요약 "광대 2 · 의사 2 · 경비원 2 · 마녀사냥꾼 2 / 토론 60초 · 투표 60초 · 밤 90초"', async ({ user, bots }) => {
     // 재판 시간은 안 보냄 → 투표를 따라가 요약에 안 나옴
     const { title } = await botRoom(bots, {
         jokerCount: 2, dayDiscussionTime: 60, dayVoteTime: 60, tribunalTime: undefined, nightActionTime: 90,
     });
+    const c = recommendedCounts(10);
+    const roles = `광대 ${c.JOKER} · 의사 ${c.DOCTOR} · 경비원 ${c.GUARD} · 마녀사냥꾼 ${c.WITCH_HUNTER}`;
     await openRoomList(user.page);
     const row = await rowOf(user.page, title);
-    await expect(row.getByText('광대 2 / 토론 60초 · 투표 60초 · 밤 90초', { exact: true })).toBeVisible();
+    await expect(row.getByText(`${roles} / 토론 60초 · 투표 60초 · 밤 90초`, { exact: true })).toBeVisible();
 });
 
 test('A01-E-042 공개 방 줄 제목·인원 글이 읽힘', async ({ user, bots }) => {

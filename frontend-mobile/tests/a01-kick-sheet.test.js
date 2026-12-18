@@ -1,4 +1,4 @@
-// 모바일 대기방 추방 시험: 방 확인 전 잠금·까닭 글, 줄 단추 한 번에 즉시 추방, 확인 상자 없음, 보내는 중 결과 확인 숨김
+// 모바일 대기방 추방 시험: 방 확인 전 잠금·까닭 글, 줄 단추 한 번에 추방 요청(확인은 앱 양피지 확인 창 몫), 시트 안 확인 상자 없음, 보내는 중 결과 확인 숨김
 // 목록 A01b 모바일 A01-M-501~505 검증용 시험 파일
 import "./helpers/mobileLoader.mjs"
 import { React, render } from "./helpers/dom.mjs"
@@ -55,7 +55,7 @@ test("A01-M-501 방 확인 전 방장: 추방 단추 꺼짐 + kickLockedReason �
     assert.equal(view.container.querySelector('[data-testid="kick-locked-reason"]'), null)
 })
 
-test("A01-M-502 [버그 7] 줄의 '추방' 한 번 = 바로 보냄, 보내는 중에도 kick-confirm 확인 칸·'취소' 없음", () => {
+test("A01-M-502 [버그 7] 줄의 '추방' 한 번 = 추방 요청 1번(확인 창은 훅이 띄움), 시트 안엔 보내는 중에도 kick-confirm 확인 칸·'취소' 없음", () => {
     const { page } = kickPage({ kickPendingTarget: TARGETS[1], kickStatus: "SENDING", isKicking: true })
     view = render(React.createElement(KickSheet, { page }))
     const dialog = document.querySelector('[data-testid="kick-sheet"]')
@@ -68,7 +68,8 @@ test("A01-M-502 [버그 7] 줄의 '추방' 한 번 = 바로 보냄, 보내는 �
     const rowKick = buttonsNamed("추방", dialog)
     assert.equal(rowKick.length, 4, "대상 4명 줄의 추방 단추 수가 다름")
     click(rowKick[1])
-    assert.deepEqual(fresh.sent, ["다"], "한 번 눌렀는데 보낸 대상이 다름")
+    assert.deepEqual(fresh.sent, ["다"], "한 번 눌렀는데 요청한 대상이 다름")
+    assert.match(textOf(dialog), /추방을 누르면 한 번 더 확인한 뒤 내보냅니다\./)
 })
 
 test("A01-M-503 [버그 7] 실패 + ALREADY_LEFT → kick-error '이미 방에서 나간 참가자입니다.'", () => {

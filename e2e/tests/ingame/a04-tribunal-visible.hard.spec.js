@@ -20,8 +20,11 @@ test('A04-H-030 같은 재판을 PC 1280·PC 1920·폰 세로·폰 가로 네 �
     await phone.page.setViewportSize({ width: 375, height: 812 });
     await phoneWide.page.setViewportSize({ width: 812, height: 375 });
     for (const p of people) {
-        // 창이 자리 잡은 모양(카드가 줄고 채팅이 열림)에서 봄
-        await expect(trial.win(p.page)).toHaveAttribute('data-ingame-tribunal-layout', 'split', { timeout: 10000 });
+        // PC·가로 폰(전면 재판 창): 창이 자리 잡은 모양(카드가 줄고 채팅이 열림)에서 봄
+        // 세로 폰(12-03 세로 카톡형): 고발 연출은 잠깐 뒤 사라지고 단추·카드는 "최후의 변론" 시트에만 있음 → 아래 도우미가 시트를 열고 봄
+        if (!A.isMobile(p.page) || await A.isMobileWide(p.page)) {
+            await expect(trial.win(p.page)).toHaveAttribute('data-ingame-tribunal-layout', 'split', { timeout: 10000 });
+        }
         await A.expectCardReadable(p.page, d.nickname);
         await A.expectButtonsReadable(p.page);
     }

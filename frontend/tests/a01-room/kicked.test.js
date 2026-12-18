@@ -1,5 +1,5 @@
 // 화면 상태·부품 시험: 쫓겨난 사람 화면 — 내가 쫓겨나면 방 비우고 방 목록으로, 남·옛 회차 알림은 무시, 남은 사람 화면에서 자리 빠짐
-// 목록 A01-F-553~555·727~728 (docs/게임_의도_2026-11-15/시험목록/A01b-입장-준비-추방-초대.md), 돌리기: node --experimental-test-module-mocks --test tests/a01-room/kicked.test.js
+// 목록 A01-F-553~555·727~728·728-2~728-5 (docs/게임_의도_2026-11-15/시험목록/A01b-입장-준비-추방-초대.md), 돌리기: node --experimental-test-module-mocks --test tests/a01-room/kicked.test.js
 import test from "node:test"
 import assert from "node:assert/strict"
 import { dom } from "../helpers/domSetup.mjs"
@@ -12,6 +12,9 @@ const { default: GameMatchingPage } = await import("../../src/domains/game/match
 const { default: MultiplayEntryPage } = await import("../../src/domains/game/mode/pages/MultiplayEntryPage.jsx")
 const { useMatchingStore } = await import("../../src/domains/game/matching/store/matchingStore.js")
 const { ROOM_MESSAGES } = await import("../../src/domains/game/matching/constants/roomMessages.js")
+const { createRoomHandlers } = await import("../../src/domains/game/ingame/hooks/sessionEvents/roomHandlers.js")
+const { useInGameStore } = await import("../../src/domains/game/ingame/store/ingameStore.js")
+const { useAuthStore } = await import("../../src/domains/auth/store/auth.store.js")
 const { useFakeSocket, signIn, resetAll, roomOf, installDialogs, installFakeFetch, flush } = await import("./a01b-helpers.mjs")
 
 const h = React.createElement
@@ -125,4 +128,52 @@ test("A01-F-729 남은 사람 대기방: player_left_room → 자리 수 줄음"
   })
   assert.equal(screen.getAllByAltText(/참가자$/).length, 4)
   assert.ok(screen.getByLabelText("파티 인원 4명"))
+})
+
+// roomHandlers.roomKicked 손잡이 직접 (화면 없이): 안내 글·방 비움·이동 조건
+// 안내 글은 방 비우기(resetAll)로 안 지워져 시험마다 먼저 지움
+function kickHandler() {
+  useMatchingStore.getState().dismissMatchingLobbyNotice()
+  const moves = []
+  const { roomKicked } = createRoomHandlers({}, (to, options) => moves.push({ to, replace: options?.replace === true }))
+  return { roomKicked, moves }
+}
+
+test("A01-F-728-2 roomKicked{나, 지금 방} → 로비 안내 글 = ROOM_KICKED, 방 비움, /multiplay로 replace 이동 1번", () => {
+  seatGuest()
+  const { roomKicked, moves } = kickHandler()
+  roomKicked(kickedPayload())
+  assert.equal(useMatchingStore.getState().matchingLobbyNotice, ROOM_MESSAGES.ROOM_KICKED)
+  assert.equal(useMatchingStore.getState().isInRoom, false)
+  assert.deepEqual(moves, [{ to: "/multiplay", replace: true }])
+})
+
+test("A01-F-728-3 roomKicked{나} 인데 판 id가 있음 → 안내 글·방 비움은 하되 이동 안 함 (판 화면 그대로)", () => {
+  seatGuest()
+  useInGameStore.setState({ gameId: "g-1" })
+  const { roomKicked, moves } = kickHandler()
+  roomKicked(kickedPayload())
+  assert.equal(useMatchingStore.getState().matchingLobbyNotice, ROOM_MESSAGES.ROOM_KICKED)
+  assert.equal(useMatchingStore.getState().isInRoom, false)
+  assert.deepEqual(moves, [])
+})
+
+test("A01-F-728-4 roomKicked 값이 객체 아님·로그아웃 상태 → 아무것도 안 함", () => {
+  seatGuest()
+  const { roomKicked, moves } = kickHandler()
+  for (const bad of [null, "room_kicked", [kickedPayload()], 1]) roomKicked(bad)
+  useAuthStore.getState().logout()
+  roomKicked(kickedPayload())
+  assert.equal(useMatchingStore.getState().isInRoom, true)
+  assert.equal(useMatchingStore.getState().matchingLobbyNotice, null)
+  assert.deepEqual(moves, [])
+})
+
+test("A01-F-728-5 roomKicked{나} 인데 자리 번호가 다름(나갔다 다시 들어온 뒤 옛 추방) → 방 그대로·안내 글 없음", () => {
+  seatGuest()
+  const { roomKicked, moves } = kickHandler()
+  roomKicked(kickedPayload({ targetMembershipId: "m-guest-1-old" }))
+  assert.equal(useMatchingStore.getState().isInRoom, true)
+  assert.equal(useMatchingStore.getState().matchingLobbyNotice, null)
+  assert.deepEqual(moves, [])
 })

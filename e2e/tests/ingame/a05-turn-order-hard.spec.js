@@ -50,15 +50,16 @@ test('A05-H-013 10명 광대·의사·경비원·마녀사냥꾼 사람 4명: �
     for (const h of people) expect(await seenTurns(h.page)).toEqual([...firstNight, ...TURN_ROLES]);
 });
 
-test('A05-H-018 6명 의사 사람이 첫날 처형된 판, 사람 3명 화면: 첫 밤 "의사의 시간입니다"가 뜨고 6~18초 뒤 같은 때 낮으로 @game @hard @realtime', async ({ user, players, table }) => {
+test('A05-H-018 6명 의사 사람이 첫날 처형된 판, 사람 3명 화면: 첫 밤 "의사의 시간입니다"가 뜨고 7~15초 뒤 같은 때 낮으로 @game @hard @realtime', async ({ user, players, table }) => {
     test.setTimeout(300_000);
-    // 밤 30초 판: 다 죽은 직업 차례는 차례 길이의 20~60%(6~18초)를 무작위로 기다림
+    // 밤 30초 판: 다 죽은 직업 차례는 2~10초 무작위 뒤 "고른 척" 5초 알림 → 5초 뒤 넘어감(7~15초, 사용자 결정 2026-12-17)
     const doctor = user;
     const watchers = [await players.add(), await players.add()];
     const g = await kit.seat(table, {
         humans: [doctor, ...watchers], bots: 3, humanRoles: ['DOCTOR', 'CITIZEN', 'CITIZEN'], botRoles: ['JOKER'],
         // 낮 투표는 사람이 화면으로 내서 넉넉히 90초 (손잡이로 넘김), 밤은 30초
-        settings: { nightActionTime: 30, dayVoteTime: 90 }, autoConfirm: false,
+        // 2026-12-05 추천 구성(6명 경비원 1)이면 의사 차례 뒤 경비원 차례가 와 낮이 늦음 → 광대1·의사1 직접 구성
+        settings: night.custom({ JOKER: 1, DOCTOR: 1 }, { nightActionTime: 30, dayVoteTime: 90 }), autoConfirm: false,
     });
     const [joker] = g.bots.JOKER;
 
@@ -93,8 +94,8 @@ test('A05-H-018 6명 의사 사람이 첫날 처형된 판, 사람 3명 화면: 
         await dayMark(h.page, 2).waitFor({ state: 'attached', timeout: 25_000 });
         return Date.now();
     }));
-    expect(Math.min(...dayAt) - Math.max(...openedAt)).toBeGreaterThanOrEqual(6000 - SLACK_MS);
-    expect(Math.max(...dayAt) - Math.min(...openedAt)).toBeLessThanOrEqual(18_000 + SLACK_MS);
+    expect(Math.min(...dayAt) - Math.max(...openedAt)).toBeGreaterThanOrEqual(7000 - SLACK_MS);
+    expect(Math.max(...dayAt) - Math.min(...openedAt)).toBeLessThanOrEqual(15_000 + SLACK_MS);
     // 같은 때: 세 화면 차이가 허용 폭 안
     expect(Math.max(...dayAt) - Math.min(...dayAt)).toBeLessThanOrEqual(SLACK_MS);
 });
@@ -103,7 +104,11 @@ test('A05-H-019 10명 마녀사냥꾼·시민 사람 2명: 처형된 사람이 �
     test.setTimeout(300_000);
     const hunter = user;
     const citizen = await players.add();
-    const g = await kit.seat(table, { humans: [hunter, citizen], bots: 8, humanRoles: ['WITCH_HUNTER', 'CITIZEN'], botRoles: ['JOKER', 'DOCTOR', 'GUARD'] });
+    // 2026-12-05 추천 구성(10명 직업마다 2)이면 안 내는 동료가 생김 → 옛 10명 구성(직업마다 1) 직접 구성
+    const g = await kit.seat(table, {
+        humans: [hunter, citizen], bots: 8, humanRoles: ['WITCH_HUNTER', 'CITIZEN'], botRoles: ['JOKER', 'DOCTOR', 'GUARD'],
+        settings: night.custom({ JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 }),
+    });
     const [executed] = g.bots.CITIZEN;
     await kit.executeByBots(g.t, uuidOf(executed));
 
@@ -132,7 +137,8 @@ test('A05-H-024 6명 광대·시민 사람 2명, 밤 30초: 광대 사람이 안
     const joker = user;
     const citizen = await players.add();
     const g = await kit.seat(table, {
-        humans: [joker, citizen], bots: 4, humanRoles: ['JOKER', 'CITIZEN'], botRoles: ['DOCTOR'], settings: { nightActionTime: 30 }, autoConfirm: false,
+        // 2026-12-05 추천 구성(6명 경비원 1)이면 의사 뒤 경비원 차례가 더 옴 → 광대1·의사1 직접 구성
+        humans: [joker, citizen], bots: 4, humanRoles: ['JOKER', 'CITIZEN'], botRoles: ['DOCTOR'], settings: night.custom({ JOKER: 1, DOCTOR: 1 }, { nightActionTime: 30 }), autoConfirm: false,
     });
     const [doctor] = g.bots.DOCTOR;
     // 낮 투표 마감(아무도 안 냄)을 넘기면 밤 → 여기부터 손잡이 안 씀
@@ -160,7 +166,9 @@ test('A05-H-025 8명 경비원·시민 사람 2명, 밤 30초: 경비원 사람�
     const guard = user;
     const citizen = await players.add();
     const g = await kit.seat(table, {
-        humans: [guard, citizen], bots: 6, humanRoles: ['GUARD', 'CITIZEN'], botRoles: ['JOKER', 'DOCTOR'], settings: { nightActionTime: 30 }, autoConfirm: false,
+        // 2026-12-05 추천 구성(8명 광대2·의사2·마녀1)이면 안 내는 광대·의사가 남음 → 옛 8명 구성(광대1·의사1·경비원1) 직접 구성
+        humans: [guard, citizen], bots: 6, humanRoles: ['GUARD', 'CITIZEN'], botRoles: ['JOKER', 'DOCTOR'],
+        settings: night.custom({ JOKER: 1, DOCTOR: 1, GUARD: 1 }, { nightActionTime: 30 }), autoConfirm: false,
     });
     const [joker] = g.bots.JOKER;
     const [doctor] = g.bots.DOCTOR;

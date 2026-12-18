@@ -43,9 +43,9 @@ async function openGame(table, user, { n, role, settings = {}, pair = false }) {
     return { t, partner };
 }
 
-// 직업마다 짝 판 방 설정 (광대 2는 자동 그대로, 나머지는 직접 지정)
+// 직업마다 짝 판 방 설정 (직접 지정) — 2026-12-05 추천 구성: 자동 구성은 광대 수(jokerCount)를 안 받아 광대 2도 직접 지정
 const PAIR_SETTINGS = {
-    JOKER: { jokerCount: 2 },
+    JOKER: customRoleSettings({ JOKER: 2 }),
     DOCTOR: customRoleSettings({ JOKER: 1, DOCTOR: 2 }),
     GUARD: customRoleSettings({ JOKER: 1, GUARD: 2 }),
     WITCH_HUNTER: customRoleSettings({ JOKER: 1, WITCH_HUNTER: 2 }),
@@ -74,9 +74,10 @@ PAIR_CASES.forEach(([no, role, n], i) => {
 });
 
 // A02-E-147~152 혼자인 직업·시민 → "동료" 글 없음 (자동 구성)
+// 2026-12-05 추천 구성: 10명 자동은 마녀사냥꾼 2명 → 혼자인 마녀사냥꾼은 9명 자동(마녀사냥꾼 1)으로
 const SOLO_CASES = [
     ['A02-E-147', 'JOKER', 5], ['A02-E-148', 'DOCTOR', 6], ['A02-E-149', 'GUARD', 8],
-    ['A02-E-150', 'WITCH_HUNTER', 10], ['A02-E-151', 'CITIZEN', 5], ['A02-E-152', 'CITIZEN', 10],
+    ['A02-E-150', 'WITCH_HUNTER', 9], ['A02-E-151', 'CITIZEN', 5], ['A02-E-152', 'CITIZEN', 10],
 ];
 
 SOLO_CASES.forEach(([no, role, n]) => {

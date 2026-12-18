@@ -10,10 +10,10 @@ const k = require('./_a05a-pc-kit');
 // 내 차례에 카드 다섯 장을 볼 판 차리기 (직업마다) → { t, page, night, cards: 카드 이름 → 사람 }
 // 죽은 사람은 첫날 봇 표로 처형해서 만듦
 const SCENES = {
-    // 7명 광대2 (자동 구성: 광대2·의사1·시민4)
+    // 7명 광대2 (옛 자동 구성: 광대2·의사1·시민4) — 2026-12-05 추천 구성은 7명 광대 1이라 방장이 직접 구성
     JOKER: async (table, user) => {
         const { t, page } = await k.open(table, user, {
-            bots: 6, settings: { jokerCount: 2 }, me: 'JOKER', botRoles: ['JOKER', 'DOCTOR', 'CITIZEN', 'CITIZEN'],
+            bots: 6, settings: n.custom({ JOKER: 2, DOCTOR: 1 }), me: 'JOKER', botRoles: ['JOKER', 'DOCTOR', 'CITIZEN', 'CITIZEN'],
         });
         const [mate, doctor, dead, citizen] = t.bots;
         await k.execute(t, dead);

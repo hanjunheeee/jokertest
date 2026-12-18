@@ -132,10 +132,13 @@ test('A04-H-031 [버그 8] 밤 조사 결과 창이 떠 있던 경비원도 창�
     await N.nightActUi(user.page, t.bots[1].nickname, N.ACTION_LABELS.GUARD);
     await A.toVote(t, 2, { screens: false });
     const result = user.page.getByRole('dialog', { name: '밤 조사 결과' });
-    await expect(result).toBeVisible({ timeout: 20000 });
+    // 아무도 안 죽은 밤이라 "지난밤 아무 일도…"·"낮이 되었습니다" 창이 먼저 뜸 → 그 창만 닫고(결과 창은 안 닫음) 결과 창을 기다림
+    await A.calm(user.page, () => expect(result).toBeVisible({ timeout: 1000 }), { names: ['단계 전환 안내', '밤 역할 안내', '알림'], timeout: 30000 });
     // 결과 창을 안 닫은 채 2일 재판 진입 (봇 표만으로 재판)
     await A.toTribunal(t, d, { humansVote: false });
     await expect(trial.win(b.page)).toBeVisible({ timeout: 15000 });
+    // B 화면도 아무도 안 죽은 밤 뒤 "지난밤 아무 일도…"·"낮이 되었습니다" 창이 단추를 덮고 있음 → 닫고 봄 (openDay와 같음)
+    await A.calm(b.page, () => expect(b.page.getByRole('dialog', { name: '단계 전환 안내' })).toHaveCount(0, { timeout: 1000 }));
     await expectButtonsFor([b]);
     await expect(result).toBeVisible();
     await result.getByRole('button', { name: '확인' }).click();

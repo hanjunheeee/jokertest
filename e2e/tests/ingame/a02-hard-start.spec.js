@@ -7,7 +7,7 @@ const { expectReadable } = require('../../helpers/visible');
 const { customRoleSettings } = require('../../helpers/game');
 const { e2e } = require('../../helpers/internal');
 const { sleep } = require('../../helpers/wait');
-const { ROLE_LABELS, joinRoomByCodeUi, readyUi, gotoLobby } = require('../../helpers/ui');
+const { ROLE_LABELS, joinRoomByCodeUi, readyUi, gotoLobby, autoAnswerConfirms } = require('../../helpers/ui');
 const { createRoomUi, hostGame, botsJoinAndReady, expectPartyCount } = require('../room/roomHelpers');
 const N = require('./b-night/_night');
 
@@ -88,12 +88,14 @@ async function leaveAsDead(page) {
         await N.closeDawnReport(page);
         await expect(dead).toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 45_000 });
-    // 나가기 확인은 브라우저 확인 창(window.confirm)으로 물을 수 있음 → 뜨면 "확인"
-    const accept = (d) => { d.accept().catch(() => {}); };
-    page.once('dialog', accept);
-    await dead.getByRole('button', { name: '게임 나가기' }).click();
-    await expect(page).not.toHaveURL(/\/ingame/, { timeout: 15_000 });
-    page.off('dialog', accept);
+    // 나가기 확인은 양피지 확인 창으로 물을 수 있음 (2026-12, window.confirm 대신) → 뜨면 "확인"
+    const confirms = autoAnswerConfirms(page);
+    try {
+        await dead.getByRole('button', { name: '게임 나가기' }).click();
+        await expect(page).not.toHaveURL(/\/ingame/, { timeout: 15_000 });
+    } finally {
+        confirms.stop();
+    }
     await gotoLobby(page);
 }
 
@@ -101,10 +103,11 @@ test('A02-H-013 사람 5명이 화면으로만 방 만들기·코드 입장·준
     test.setTimeout(240_000);
     const people = await openHumans(players, 5);
     const [host, ...guests] = people;
-    const room = await createRoomUi(host, { jokers: 1 });
+    // 2026-12-05: 정원이 다 차야 시작 → 정원 5, 5명 추천 구성(광1 의1 귀3)대로 직업
+    const room = await createRoomUi(host, { maxPlayers: 5 });
     for (const g of guests) await joinRoomByCodeUi(g.page, room.roomCode);
     await expectPartyCount(host.page, 5);
-    const wanted = Object.fromEntries(people.map((h, i) => [U(h), i === 0 ? 'JOKER' : 'CITIZEN']));
+    const wanted = Object.fromEntries(people.map((h, i) => [U(h), ['JOKER', 'DOCTOR'][i] ?? 'CITIZEN']));
     await e2e.setRoles(wanted, { roomId: room.roomId });
     for (const g of guests) {
         await readyUi(g.page);
@@ -186,7 +189,8 @@ test('A02-H-017 사람 2 + 봇 3 = 5명, 역할 확인 4초에 A 탭 닫음 → 
 test('A02-H-018 사람 2 + 봇 4 = 6명, B 끊긴 채 A 방장 시작 → 거절 글, B 다시 붙은 뒤 시작 됨 @game @hard', async ({ players, bots }) => {
     test.setTimeout(240_000);
     const [a, b] = await openHumans(players, 2);
-    const room = await createRoomUi(a, { jokers: 1 });
+    // 2026-12-05: 정원이 다 차야 시작 → 정원 = 판 인원
+    const room = await createRoomUi(a, { maxPlayers: 6 });
     await joinRoomByCodeUi(b.page, room.roomCode);
     await readyUi(b.page);
     await expect(b.page.getByRole('button', { name: '준비취소' })).toBeVisible();
@@ -228,7 +232,8 @@ test('A02-H-018 사람 2 + 봇 4 = 6명, B 끊긴 채 A 방장 시작 → 거절
 test('A02-H-019 사람 2 + 봇 3 = 5명, A 시작과 B 준비 풀기를 같은 때 → 판 하나 또는 거절 하나, 두 화면 상태 같음 @game @hard', async ({ players, bots }) => {
     test.setTimeout(180_000);
     const [a, b] = await openHumans(players, 2);
-    const room = await createRoomUi(a, { jokers: 1 });
+    // 2026-12-05: 정원이 다 차야 시작 → 정원 = 판 인원
+    const room = await createRoomUi(a, { maxPlayers: 5 });
     await joinRoomByCodeUi(b.page, room.roomCode);
     await readyUi(b.page);
     await expect(b.page.getByRole('button', { name: '준비취소' })).toBeVisible();
@@ -239,14 +244,17 @@ test('A02-H-019 사람 2 + 봇 3 = 5명, A 시작과 B 준비 풀기를 같은 �
     await expect(a.page.getByRole('button', { name: '준비취소' })).toBeVisible();
 
     // 같은 때 누름
-    await Promise.all([
-        a.page.getByRole('button', { name: '게임시작' }).click(),
+    // B 준비 풀기가 먼저 닿으면 A "게임시작"이 미리 꺼져 못 누름 (결정 2026-11-16: 준비 안 한 사람이 있으면 단추를 미리 끔) → 못 누른 것도 "시작 안 됨" 쪽 결과
+    const startButton = a.page.getByRole('button', { name: '게임시작' });
+    const [pressed] = await Promise.all([
+        startButton.click({ timeout: 5_000 }).then(() => true, () => false),
         b.page.getByRole('button', { name: '준비취소' }).click(),
     ]);
 
-    // A 쪽 결과가 날 때까지: 판 화면 또는 거절 창
-    let outcome = 'wait';
-    await expect.poll(async () => {
+    // A 쪽 결과가 날 때까지: 판 화면 또는 거절 창 (못 눌렀으면 단추 꺼짐)
+    let outcome = pressed ? 'wait' : 'locked';
+    if (!pressed) await expect(startButton).toBeDisabled();
+    if (pressed) await expect.poll(async () => {
         if (/\/ingame/.test(a.page.url())) outcome = 'started';
         else if (await blockedDialog(a.page).isVisible().catch(() => false)) outcome = 'blocked';
         return outcome;
@@ -300,7 +308,8 @@ test('A02-H-020 사람 2 + 봇 5 = 7명 판에서 A 죽음 → A 로비로 → B
     expect(old.players.find((p) => p.uuid === U(a))?.isParticipating ?? false, '옛 판에 A 참여 아님').toBe(false);
 
     // B 방장 새 5명 방 (B·A + 새 봇 3)
-    const room = await createRoomUi(b, { jokers: 1 });
+    // 2026-12-05: 정원이 다 차야 시작 → 정원 = 판 인원
+    const room = await createRoomUi(b, { maxPlayers: 5 });
     await joinRoomByCodeUi(a.page, room.roomCode);
     await readyUi(a.page);
     await expect(a.page.getByRole('button', { name: '준비취소' })).toBeVisible();

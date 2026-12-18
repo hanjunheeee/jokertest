@@ -3,6 +3,7 @@
 // 모바일 낮 투표 글이 "사람 눈에 읽히는지" 시험(visible.js — 보임·화면 안·안 가려짐·대비): 현황 결과 글 4·"5초 뒤 마감"·재판 대상 이름·"집계 전"
 // 목록 A03-낮투표.md A03-E-211·213·215·217·219·221·223 (모바일 몫), 돌리지 않고 모임만: npx playwright test --list tests/mobile/a03-readable.spec.js
 const { test, expect } = require('../../helpers/fixtures');
+const { recommendedRoleList } = require('../../helpers/roles');
 const ui = require('../../helpers/ui');
 const { expectReadable } = require('../../helpers/visible');
 const {
@@ -11,15 +12,8 @@ const {
 
 // ── 이 파일 도우미 (공용으로 올릴 후보: 모바일 낮 투표 묶음) ──
 
-// 자동 역할 구성 (광대 1, 6명부터 의사, 8명부터 경비원, 10명부터 마녀사냥꾼, 남는 자리 시민)
-function autoRoles(n) {
-    const list = ['JOKER'];
-    if (n >= 6) list.push('DOCTOR');
-    if (n >= 8) list.push('GUARD');
-    if (n >= 10) list.push('WITCH_HUNTER');
-    while (list.length < n) list.push('CITIZEN');
-    return list;
-}
+// 자동 역할 구성 = 정원별 추천 구성 (2026-12-05 추천 구성: 5명도 의사 1, 6명 경비원, 7명 마녀사냥꾼, 8명부터 광대·의사 2 — helpers/roles.js)
+const autoRoles = (n) => recommendedRoleList(n);
 
 // 봇 직업 차례: 시민 먼저·광대 마지막 → 봇 0·1(X·Y)은 늘 시민이라 재판·퇴장에도 판이 안 끝남
 const BOT_ORDER = ['CITIZEN', 'WITCH_HUNTER', 'GUARD', 'DOCTOR', 'JOKER'];
@@ -152,9 +146,13 @@ async function statusAfterTribunal(t, page) {
 }
 
 // 밤으로 갔으면 밤 안내·차례 안내를 닫고 나서 읽힘 확인 (창이 덮은 동안은 가려짐으로 실패하니 닫히면 다시 봄)
-async function expectReadableAfterNight(page, locator) {
+// 밤 안내가 뜨면 현황 창도 같이 닫힘(겹 창 닫기) → 닫혀 있으면 "투표 현황 열기"로 다시 열고 같은 결과 글인지 봄
+async function expectReadableAfterNight(page, locator, text) {
+    const panel = page.getByRole('dialog', { name: '투표 현황' });
     await expect(async () => {
         await ui.closeOverlays(page, { names: ['단계 전환 안내', '밤 역할 안내', '알림'], keepWatching: false, rounds: 3 });
+        if (!(await panel.isVisible())) await page.getByRole('button', { name: '투표 현황 열기' }).click({ timeout: 2_000 });
+        await expect(locator).toHaveText(text, { timeout: 2_000 });
         await expectReadable(locator, { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
 }
@@ -182,7 +180,7 @@ SHAPES.forEach(({ no, n, label, spec, outcome, extra }) => {
         await expectOutcome(user.page, panel, outcome, names.get(X));
         // 재판이면 재판 동안 현황 창이 닫혀 있음 → 밤에 다시 연 창의 결과 글을 봄
         const shown = outcome === 'TRIBUNAL' ? await statusAfterTribunal(t, user.page) : panel;
-        await expectReadableAfterNight(user.page, shown.getByTestId('vote-status-outcome'));
+        await expectReadableAfterNight(user.page, shown.getByTestId('vote-status-outcome'), OUTCOME_TEXT[outcome]);
     });
 });
 
@@ -209,7 +207,7 @@ test('A03-E-221 모바일 7명 판 현황 재판 대상 닉네임 읽힘 @game',
     // 재판 동안은 현황 창이 닫혀 있음 → 밤에 다시 연 창의 재판 대상 이름을 봄
     const target = (await statusAfterTribunal(t, user.page)).getByTestId('vote-status-tribunal-target');
     await expect(target).toHaveText(names.get(X));
-    await expectReadableAfterNight(user.page, target);
+    await expectReadableAfterNight(user.page, target, names.get(X));
 });
 
 test('A03-E-223 모바일 5명 판 현황 "집계 전" 읽힘 @game', async ({ user, table }) => {

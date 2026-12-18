@@ -63,7 +63,8 @@ PHASES.forEach((p, i) => {
 test('A09-E-045 모바일 10명 판(광대 2), 새로고침 뒤 내 직업 "광대"와 "동료 광대" + 상대 닉네임 그대로 @game', async ({ user, table }) => {
     const page = user.page;
     const me = K.U(user);
-    const t = await K.seat(table, user, { n: 10, role: 'JOKER', settings: { jokerCount: 2 } });
+    // 2026-12-05 추천 구성: 10명 자동 구성이 광대 2 (자동은 jokerCount를 안 받음 → 설정 없이)
+    const t = await K.seat(table, user, { n: 10, role: 'JOKER' });
     const partner = K.botOf(t, await t.state(), 'JOKER');
     await K.toDay(t);
     await expect(talk.phaseLine(page)).toContainText('낮', { timeout: 15_000 });

@@ -179,23 +179,27 @@ async function pinTimebar(page) {
 // PC 시간 바 (단계 글 "[낮-토론과 투표]"·남은 시간은 펼친 바에만 보임)
 const timebar = (page) => page.locator('[aria-label$="일 시간 흐름"]');
 
+// 단계 글·남은 시간 판: 보통은 시간 바 위, 재판 연출 중엔 재판 창 채팅 틀 위
+// 2026-12-11 재판 시간 자리 바뀜 — 재판 중엔 시간 바 위 판이 빠지고 재판 창 안([data-ingame-tribunal-presentation] [data-ingame-phase-timer])에 뜸 (frontend timebar/InGameTimebar.jsx·InGameTribunalPresentationGate.jsx)
+const phaseClock = (page) => page.locator('[data-ingame-tribunal-presentation] [data-ingame-phase-timer]')
+    .or(timebar(page).locator('[data-ingame-phase-timer="timebar-embedded"]')).first();
+
 /**
- * PC: 시간 바 위 명패+타이머 판이 보일 때까지 (이름은 옛 "펼치기" 그대로 둠 — 부르는 곳이 많아서)
- * 합친 뒤 시간 바엔 확대·접기 단추가 없음: 자리가 시간 바면(pinTimebar) 늘 보이고, 재판 연출 중엔 자리와 상관없이 보임 (frontend timebar/InGameTimebar.jsx)
- * locked는 예전 "재판 창이 덮기 전 틈" 자리라 받기만 함 (누를 단추가 없어 할 일이 같음)
+ * PC: 단계 글·남은 시간 판이 보일 때까지 (이름은 옛 "펼치기" 그대로 둠 — 부르는 곳이 많아서)
+ * 합친 뒤 시간 바엔 확대·접기 단추가 없음: 자리가 시간 바면(pinTimebar) 늘 보이고, 재판 연출 중엔 재판 창 안에 보임 (phaseClock)
+ * locked는 재판 창이 판을 덮은 때라 안내 창을 안 건드림
  */
 async function expandBar(page, { locked = false } = {}) {
-    const board = timebar(page).locator('[data-ingame-phase-timer="timebar-embedded"]');
     // 예전처럼 판을 가리는 안내 창은 닫으면서 기다림 (잠긴 화면이면 건드리지 않음)
     await expect(async () => {
         if (!locked) await clear(page);
-        await expect(board).toBeVisible({ timeout: 1000 });
+        await expect(phaseClock(page)).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 20_000 });
 }
 
-/** PC: 펼친 시간 바의 남은 초 ("00:15" → 15) */
+/** PC: 단계 판의 남은 초 ("00:15" → 15) */
 async function barSeconds(page) {
-    const text = await timebar(page).locator('[role="timer"]').innerText();
+    const text = await phaseClock(page).locator('[role="timer"]').innerText();
     const m = /(\d+):(\d+)/.exec(text);
     if (!m) throw new Error(`남은 시간 글을 못 읽음: ${text}`);
     return Number(m[1]) * 60 + Number(m[2]);
@@ -213,27 +217,29 @@ const badgeOf = (page, nickname) => cardOf(page, nickname).locator('img[src*="in
 
 /**
  * 동작이 띄운 확인 창 글 받기 — accept면 확인, 아니면 취소 (그 사이 뜬 알림 창은 닫기만)
- * PC는 브라우저 확인 창(window.confirm), 모바일은 합친 뒤 양피지 확인 창(appConfirm, alertdialog "확인" — frontend-mobile shared/ui/modal/parchment/ParchmentConfirmHost.jsx)
- * 동작에는 "확인 창이 이미 떴는지" 묻는 함수를 넘김 (다시 누르기를 멈출 때 씀)
+ * 2026-12 PC·모바일 둘 다 양피지 확인 창(appConfirm) — PC [data-testid="parchment-confirm"](줄마다 <p>), 모바일 alertdialog "확인"(<p> 하나)
+ * 창 찾기·글 맞춤은 공용 ui.confirmBox·normalizeConfirmText (줄은 \n), 옛 브라우저 확인 창도 받음
+ * 동작에는 "확인 창이 이미 떴는지" 묻는 함수를 넘김 (다시 누르기를 멈출 때 씀 — 그래서 ui.answerConfirm 대신 멈출 수 있는 고리로 씀)
  * @returns {Promise<string>} 확인 창 글
  */
 async function withConfirm(page, action, { accept }) {
     let message = null;
     const onDialog = (dialog) => {
         if (dialog.type() !== 'confirm') { dialog.accept().catch(() => {}); return; }
-        message = dialog.message();
+        if (message !== null) return;
+        message = ui.normalizeConfirmText(dialog.message());
         (accept ? dialog.accept() : dialog.dismiss()).catch(() => {});
     };
     page.on('dialog', onDialog);
-    // 양피지 확인 창: 뜨면 글(줄바꿈 그대로 textContent)을 받고 확인·취소
-    const parchment = page.getByRole('alertdialog', { name: '확인', exact: true });
+    // 2026-12-17 PC 양피지 창도 받게 공용 confirmBox 로 바꿈 (예전엔 모바일 alertdialog 만 봐서 PC 는 "확인 창이 뜸" 실패)
+    const box = ui.confirmBox(page);
     let watching = true;
     const watcher = (async () => {
         while (watching && message === null) {
-            if (await parchment.isVisible().catch(() => false)) {
-                const text = await parchment.locator('p').first().textContent().catch(() => null);
-                const clicked = await parchment.getByRole('button', { name: accept ? '확인' : '취소', exact: true }).click({ timeout: 1000 }).then(() => true, () => false);
-                if (clicked && text !== null) message = text;
+            if (await box.isVisible().catch(() => false)) {
+                const parts = await box.locator('p').allTextContents().catch(() => null);
+                const clicked = await box.getByRole('button', { name: accept ? '확인' : '취소', exact: true }).click({ timeout: 1000 }).then(() => true, () => false);
+                if (clicked && parts !== null) message = ui.normalizeConfirmText(parts.join('\n'));
             }
             await sleep(100);
         }
@@ -400,7 +406,7 @@ async function toCitizenWin(t, page) {
 module.exports = {
     EXIT_ALIVE_LINES, EXIT_DEAD_LINE, EXIT_RESULT_TEXT, FORFEIT_TEXT, COOLDOWN_JUST_NOW, COOLDOWN_FIRST, SLACK_MS, GRACE_MS,
     U, rowOf, roleOf, isUp, seat, botsOf, botOf, toDay, toNight, toVote, clear, botsVote, botsJudge, voteOut, execute,
-    dropBot, returnBot, droppedAt, returnedAt, eliminatedAt, expire, sleepUntil, pinTimebar, timebar, expandBar, barSeconds,
+    dropBot, returnBot, droppedAt, returnedAt, eliminatedAt, expire, sleepUntil, pinTimebar, timebar, phaseClock, expandBar, barSeconds,
     exitButton, deadChoice, leaveNotice, tribunalWindow, cardOf, badgeOf, withConfirm, pressExit, leaveAlive, calm, pastExpulsion, waitDeadChoice, pressDeadExit,
     createRoomOk, createRoomAlert, joinByCodeAlert, pickPublicRoom, enterPicked, noticeText, closeNotice, closeAd, toCitizenWin,
 };

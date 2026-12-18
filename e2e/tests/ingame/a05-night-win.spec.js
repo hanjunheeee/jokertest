@@ -17,7 +17,7 @@ async function expectStillPlaying(t, page, dayIndex) {
 }
 
 test('A05-E-088 5명 광대2 광대 사람: 첫 밤 암살로 2:2 → 결과 화면에 광대 승리가 읽힘 @game @smoke', async ({ user, table }) => {
-    const { t, page } = await k.open(table, user, { bots: 4, settings: { jokerCount: 2 }, me: 'JOKER', botRoles: ['JOKER', 'CITIZEN'] });
+    const { t, page } = await k.open(table, user, { bots: 4, settings: n.custom({ JOKER: 2 }), me: 'JOKER', botRoles: ['JOKER', 'CITIZEN'] }); // 2026-12-05 추천 구성은 5명 광대 1 → 광대2 판은 방장이 직접 구성
     const [mate, victim] = t.bots;
     await k.playNight({ t, page, me: 'JOKER', mates: { JOKER: [[mate, victim]] }, picks: { JOKER: victim } });
     await n.toEnd(t);
@@ -25,7 +25,7 @@ test('A05-E-088 5명 광대2 광대 사람: 첫 밤 암살로 2:2 → 결과 화
 });
 
 test('A05-E-089 5명 광대2 시민 사람: 첫 밤 암살로 판이 끝남 → 결과 화면에 패배가 읽힘 @game', async ({ user, table }) => {
-    const { t, page } = await k.open(table, user, { bots: 4, settings: { jokerCount: 2 }, me: 'CITIZEN', botRoles: ['JOKER', 'JOKER', 'CITIZEN'] });
+    const { t, page } = await k.open(table, user, { bots: 4, settings: n.custom({ JOKER: 2 }), me: 'CITIZEN', botRoles: ['JOKER', 'JOKER', 'CITIZEN'] }); // 2026-12-05 광대2는 직접 구성
     const [joker, mate, victim] = t.bots;
     await k.playNight({ t, page, me: 'CITIZEN', who: { JOKER: joker }, mates: { JOKER: [[mate, victim]] }, picks: { JOKER: victim } });
     await n.toEnd(t);
@@ -59,7 +59,7 @@ test('A05-E-091 7명 광대1 광대 사람 첫 밤 암살: 1:5라 낮으로 계�
 
 test('A05-E-092 6명 광대2 광대 사람: 첫날 시민 처형(2:3) 뒤 둘째 밤 암살로 2:2 → 결과 화면에 광대 승리 @game', async ({ user, table }) => {
     test.setTimeout(180_000);
-    const { t, page } = await k.open(table, user, { bots: 5, settings: { jokerCount: 2 }, me: 'JOKER', botRoles: ['JOKER', 'CITIZEN', 'CITIZEN'] });
+    const { t, page } = await k.open(table, user, { bots: 5, settings: n.custom({ JOKER: 2 }), me: 'JOKER', botRoles: ['JOKER', 'CITIZEN', 'CITIZEN'] }); // 2026-12-05 광대2는 직접 구성
     const [mate, executed, victim] = t.bots;
     await k.execute(t, executed);
     // 첫 밤은 아무도 안 고름 → 둘째 밤에 광대 둘이 같은 시민을 고름
@@ -71,7 +71,8 @@ test('A05-E-092 6명 광대2 광대 사람: 첫날 시민 처형(2:3) 뒤 둘째
 test('A05-E-177 7명 광대1 광대 사람: 처형·암살로 1:2가 된 셋째 밤에 암살 → 1:1 → 결과 화면에 광대 승리 @game', async ({ user, table }) => {
     test.setTimeout(300_000);
     const { t, page } = await k.open(table, user, {
-        bots: 6, me: 'JOKER', botRoles: ['DOCTOR', 'CITIZEN', 'CITIZEN', 'CITIZEN', 'CITIZEN', 'CITIZEN'],
+        // 2026-12-05 추천 구성(7명 경비원·마녀 있음)이면 시민 5가 안 됨 → 광대1·의사1 직접 구성
+        bots: 6, settings: n.custom({ JOKER: 1, DOCTOR: 1 }), me: 'JOKER', botRoles: ['DOCTOR', 'CITIZEN', 'CITIZEN', 'CITIZEN', 'CITIZEN', 'CITIZEN'],
     });
     const [doctor, c1, c2, c3, c4] = t.bots;
     // 첫날: 의사 처형 (1:5) → 첫 밤 암살 (1:4)

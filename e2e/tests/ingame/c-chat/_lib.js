@@ -91,12 +91,13 @@ async function lineColor(page, text) {
     return row.locator('span').last().evaluate((el) => getComputedStyle(el).color);
 }
 
-/** 채팅 한 줄 보낸 사람 이름 칸(띠)의 글자색 (rgb) — 이름만 색을 입고 말은 늘 기본색이라 죽은 사람 줄의 회색은 여기서 봄, 띠가 없으면 시험이 실패함 */
+/** 채팅 한 줄 보낸 사람 이름 칸의 글자색 (rgb) — 이름만 색을 입고 말은 늘 기본색이라 죽은 사람 줄의 회색은 여기서 봄, 이름 칸이 없으면 시험이 실패함 */
 async function nameColor(page, text) {
     const row = chatLog(page).getByRole('listitem').filter({ hasText: text }).first();
     await expect(row).toBeVisible();
-    const band = row.locator('[data-chat-name-band]');
-    await expect(band, '이름 띠 칸').toHaveCount(1);
+    // 이름 띠(data-chat-name-band)가 빠지고 이름 글만 색 입힘 (data-chat-nickname, InGameChatMessageRow)
+    const band = row.locator('[data-chat-nickname]');
+    await expect(band, '이름 칸').toHaveCount(1);
     return band.evaluate((el) => getComputedStyle(el).color);
 }
 
@@ -107,6 +108,17 @@ async function startGame(table, { humans, bots = 4, roles = null, settings = {} 
     const t = await table.setup({ humans, bots, roles, settings });
     await Promise.all(humans.map((h) => ui.readRoleReveal(h.page)));
     return t;
+}
+
+/**
+ * 정한 직업 목록 → 그 구성 그대로의 직접 구성 칸 (customRoleSettings 에 넣음, 시민은 남는 자리)
+ * 2026-12-05 추천 구성: 자동이면 5명도 의사 1 등 서버가 구성을 정해, 구성 밖 직업은 미리 정해도 안 맞음 → 직업을 다 정한 판은 방장이 그 구성으로 정함
+ * @example roleCountsOf(['CITIZEN','JOKER','DOCTOR','CITIZEN','CITIZEN']) // { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 }
+ */
+function roleCountsOf(roles) {
+    const out = { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0 };
+    for (const role of roles) if (role && Object.hasOwn(out, role)) out[role] += 1;
+    return out;
 }
 
 const isDead = (s, uuid) => s.players.find((p) => p.uuid === uuid)?.alive === false;
@@ -217,6 +229,6 @@ const selfCard = (page, nickname) => page.getByRole('button', { name: new RegExp
 
 module.exports = {
     CONFIRM_DIALOGS, dismissOverlays, readyToChat, chatBox, chatLog, sendButton, line, say, expectLine, expectNoText,
-    lineChannel, lineColor, nameColor, deadBadge, startGame, isDead, replan, executeByBots, killAtNight, phaseTo,
+    lineChannel, lineColor, nameColor, deadBadge, startGame, roleCountsOf, isDead, replan, executeByBots, killAtNight, phaseTo,
     botSay, botNightSay, botGot, uniq, addBannedWord, removeBannedWord, watchSocket, card, selfCard, sleep, phaseReady, skipDawnVideo,
 };

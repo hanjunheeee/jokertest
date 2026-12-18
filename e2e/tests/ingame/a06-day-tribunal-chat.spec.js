@@ -152,7 +152,7 @@ test('A06-E-062 무죄 → 밤, 시민 칸 닫힘 (6명 판) → 재판 무죄 �
     await expect(c.chatBox(page)).toHaveCount(0);
 });
 
-test('A06-E-063 사람이 처형되면 바로 죽은 사람 칸 (6명 판) → "죽은 사람끼리"가 보이고 보낸 글은 산 봇 0 @game', async ({ user, table }) => {
+test('A06-E-063 사람이 처형되면 바로 죽은 사람 칸 (6명 판) → "죽은 사람끼리" 표시 없이 보낸 글은 산 봇 0 @game', async ({ user, table }) => {
     test.setTimeout(240_000);
     const t = await dayTable(table, user, 6);
     const page = user.page;

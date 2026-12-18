@@ -7,8 +7,10 @@ const { expect } = require('@playwright/test');
 const { e2e } = require('../../../helpers/internal');
 const { Table } = require('../../../helpers/game');
 const ui = require('../../../helpers/ui');
+const { expectReadable } = require('../../../helpers/visible');
 const { sleep } = require('../../../helpers/wait');
 const { createRoomUi } = require('./setupScreen');
+const { recommendedCounts } = require('../../../helpers/roles');
 
 /** 대기방 파티 인원 글자 기다림 */
 async function expectPartyCount(page, n) {
@@ -59,19 +61,46 @@ async function hostGame({ host, guests = [], botList = [], roles = null, setting
     return t;
 }
 
-/** 봇 방장이 방 설정 바꾸기 (지금 서버 값에 changes 덮어씀) → ack */
+/**
+ * 봇 방장이 방 설정 바꾸기 (지금 서버 값에 changes 덮어씀) → ack
+ * 화면처럼 맞춤 (2026-12-05 구성 하나로 합침): 정원만 바꾸면 역할 줄이 새 정원 추천 구성으로, 광대 수만 바꾸면 역할 줄 광대 칸도 같이
+ * @example botUpdateSettings(host, { maxPlayers: 6 }) // roleCounts = 6명 추천 구성, jokerCount 1
+ */
 async function botUpdateSettings(bot, changes = {}) {
     const live = await e2e.roomOf(bot.uuid);
     const s = live.settings;
+    let roleCounts = s.roleCounts;
+    let { jokerCount } = s;
+    if (changes.roleCounts === undefined && changes.maxPlayers !== undefined && changes.maxPlayers !== s.maxPlayers) {
+        const { CITIZEN, ...specials } = recommendedCounts(changes.maxPlayers);
+        roleCounts = specials;
+        jokerCount = specials.JOKER;
+    }
+    if (changes.roleCounts === undefined && changes.jokerCount !== undefined && roleCounts) {
+        roleCounts = { ...roleCounts, JOKER: changes.jokerCount };
+    }
     const payload = {
         roomId: live.roomId, requestId: crypto.randomUUID(), expectedSettingsVersion: live.settingsVersion,
-        accessType: changes.accessType ?? 'open', maxPlayers: s.maxPlayers, jokerCount: s.jokerCount,
+        accessType: changes.accessType ?? 'open', maxPlayers: s.maxPlayers, jokerCount,
         // 2026-12-05: 구성 방식은 하나(추천 구성에서 조정) → 늘 custom + roleCounts (서버는 auto를 받아도 추천 구성으로 바꿔 저장)
         roleCompositionMode: s.roleCompositionMode ?? 'custom', dayDiscussionTime: s.dayDiscussionTime, dayVoteTime: s.dayVoteTime,
         nightActionTime: s.nightActionTime, ...(s.tribunalTime ? { tribunalTime: s.tribunalTime } : {}),
-        ...(s.roleCounts ? { roleCounts: s.roleCounts } : {}), ...changes,
+        ...(roleCounts ? { roleCounts } : {}), ...changes,
     };
     return bot.request('update_room_settings', payload);
+}
+
+/**
+ * 대기방 인원·정원 확인 — 2026-12-03 화면 개편으로 "앉은 수/정원" 글(matching-party-capacity)이 빠짐
+ * → 인원은 화면 머리말 "파티 인원 N명"(aria-label), 정원은 화면에 없어 서버 방 값으로 봄
+ * @example expectCapacity(page, K.U(user), 5, 8) // 화면 "파티 인원 5명" + 서버 정원 8
+ */
+async function expectCapacity(page, uuid, count, max, { timeout = 15_000 } = {}) {
+    const header = page.locator(`[aria-label="파티 인원 ${count}명"]`);
+    await expect(header).toHaveCount(1, { timeout });
+    // 읽어 주는 글만 있고 숨어 있으면 안 됨 → 화면에 실제로 읽히는지 (A08-E-053과 같음)
+    await expectReadable(header, { timeout });
+    await expect.poll(async () => (await e2e.roomOf(uuid))?.settings?.maxPlayers ?? null, { timeout, message: '서버 정원' }).toBe(max);
 }
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -108,4 +137,4 @@ async function openRoomList(page) {
     await page.goto('/multiplay');
     await expect(page.getByRole('region', { name: '공개 방 목록' })).toBeVisible();
 }
-module.exports = { expectPartyCount, readySilhouettes, blockedDialog, botsJoinAndReady, hostGame, botUpdateSettings, findRoomRow, openRoomList };
+module.exports = { expectPartyCount, readySilhouettes, blockedDialog, botsJoinAndReady, hostGame, botUpdateSettings, expectCapacity, findRoomRow, openRoomList };

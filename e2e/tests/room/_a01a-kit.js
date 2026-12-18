@@ -8,7 +8,8 @@ const { e2e, internal } = require('../../helpers/internal');
 const db = require('../../helpers/db');
 const ui = require('../../helpers/ui');
 const { expectReadable } = require('../../helpers/visible');
-const { botsJoinAndReady, blockedDialog } = require('./roomHelpers');
+const { botsJoinAndReady, blockedDialog, expectCapacity } = require('./roomHelpers');
+const { recommendedCounts } = require('../../helpers/roles');
 
 const U = (x) => x.account.uuid;
 const nick = (x) => x.account.nickname;
@@ -177,9 +178,8 @@ async function createRoomOn(who, o = {}) {
     return waitRoom(U(who));
 }
 
-/** 대기방 "앉은 수/정원" 숫자 (보이는 쪽 글만, 읽어 주는 글은 따로) */
-const capacity = (page) => page.getByTestId('matching-party-capacity').locator('[aria-hidden="true"]');
-/** 대기방 머리 방 이름 */
+// 대기방 "앉은 수/정원" 글은 2026-12-03 화면 개편으로 빠짐 → expectCapacity(page, uuid, 앉은 수, 정원) (roomHelpers/waitingRoom.js: 화면 "파티 인원 N명" + 서버 정원)
+/** 대기방 머리 방 이름 (2026-12-03 화면 개편으로 화면에서 빠짐 — A01-E-025는 없는 기능으로 남김) */
 const roomTitle = (page) => page.getByTestId('matching-room-title');
 
 /** 지금 상황(관리자 통로)의 그 방 줄 → { roomId, code, accessType, playerCount, maxPlayers } */
@@ -250,14 +250,18 @@ async function readyRoom(who, botList, settings = {}, { hostReady = true } = {})
 }
 
 /**
- * 자동 구성대로 직업 고정 (결정 "구성 칸": 광대 수 + 6명부터 의사·8명부터 경비원·10명부터 마녀사냥꾼) → 사람 시민, 봇은 앞부터 특수 직업
- * @example autoRoles([me], [b1..b4], 1) // { me:'CITIZEN', b1:'JOKER', b2..b4:'CITIZEN' }
+ * 방 구성대로 직업 고정 → 사람 시민, 봇은 앞부터 특수 직업 (시민 자리가 사람보다 적으면 남는 특수 직업을 사람에게)
+ * 2026-12-05 추천 구성: 방을 만들면 정원의 추천 구성이 들어감 (helpers/roles.js), jokers는 방장이 광대 칸만 바꾼 값 (판 인원 = 정원)
+ * @example autoRoles([me], [b1..b4], 1) // 5명 광1 의1 → { me:'CITIZEN', b1:'JOKER', b2:'DOCTOR', b3·b4:'CITIZEN' }
  */
 function autoRoles(humans, botList, jokers = 1) {
     const n = humans.length + botList.length;
-    const special = [...Array(jokers).fill('JOKER'), ...(n >= 6 ? ['DOCTOR'] : []), ...(n >= 8 ? ['GUARD'] : []), ...(n >= 10 ? ['WITCH_HUNTER'] : [])];
-    const out = Object.fromEntries(humans.map((h) => [U(h), 'CITIZEN']));
-    botList.forEach((b, i) => { out[U(b)] = special[i] ?? 'CITIZEN'; });
+    const counts = { ...recommendedCounts(n), JOKER: jokers };
+    const specials = ['JOKER', 'DOCTOR', 'GUARD', 'WITCH_HUNTER'].flatMap((r) => Array(counts[r]).fill(r));
+    const citizens = n - specials.length;
+    const out = {};
+    humans.forEach((h, i) => { out[U(h)] = i < citizens ? 'CITIZEN' : specials.pop(); });
+    botList.forEach((b, i) => { out[U(b)] = specials[i] ?? 'CITIZEN'; });
     return out;
 }
 
@@ -350,14 +354,11 @@ async function saveEditor(page) {
 async function createAndDelete(who) {
     const room = await createRoomOn(who);
     const page = who.page;
-    const accept = (dialog) => { dialog.accept().catch(() => {}); };
-    page.on('dialog', accept);
-    try {
-        await page.getByRole('button', { name: '방 삭제하기' }).click();
-        await expect(page).not.toHaveURL(/\/game-matching/, { timeout: 15_000 });
-    } finally {
-        page.off('dialog', accept);
-    }
+    // 2026-12 확인 창이 양피지 창으로 바뀜 (window.confirm 아님) → ui.answerConfirm
+    const asked = ui.answerConfirm(page, { accept: true });
+    await page.getByRole('button', { name: '방 삭제하기' }).click();
+    expect(await asked, '방 삭제 확인 창 글').toBe('방을 삭제하면 모든 참가자가 나가게 됩니다.\n삭제하시겠습니까?');
+    await expect(page).not.toHaveURL(/\/game-matching/, { timeout: 15_000 });
     await expect.poll(() => e2e.roomOf(U(who))).toBeNull();
     return room.roomCode;
 }
@@ -433,7 +434,7 @@ function waitSecondsOf(text) {
 module.exports = {
     U, nick, titleOf, MSG, MIN_START_PLAYERS, startLockedText, startNotReadyText, REMOVED_LABELS, L, EDGES,
     arrow, valueOf, numberOf, setStep, setChoice, setCheck, selectTab, fill, expectEdges, expectNoRemovedFields,
-    openSetupPage, waitRoom, createRoomOn, capacity, roomTitle, liveRoom, listedTitled, openShownCode,
+    openSetupPage, waitRoom, createRoomOn, expectCapacity, roomTitle, liveRoom, listedTitled, openShownCode,
     botsJoin, botsReady, readyMe, readyRoom, autoRoles, expectRolesTaken,
     startLockedReason, expectStartLocked, expectStartRejected, entryNotice, expectEntryNotice, closeBlocked, startedSettings,
     openEditor, saveEditor, createAndDelete, tabTo,

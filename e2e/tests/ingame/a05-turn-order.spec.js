@@ -52,8 +52,9 @@ async function watchNight(t, page, night) {
 // 시민 화면이 본 차례 안내: [번호, 인원, 직접 구성(없으면 자동), 몇 번째 밤, 기대 차례]
 const ALL_FOUR = ['JOKER', 'DOCTOR', 'GUARD', 'WITCH_HUNTER'];
 const WATCH = [
-    ['A05-E-005', 5, null, 1, ['JOKER']],
-    ['A05-E-006', 6, null, 1, ['JOKER', 'DOCTOR']],
+    // 2026-12-05 추천 구성: 5명도 의사 1, 6명 경비원 1
+    ['A05-E-005', 5, null, 1, ['JOKER', 'DOCTOR']],
+    ['A05-E-006', 6, null, 1, ['JOKER', 'DOCTOR', 'GUARD']],
     ['A05-E-007', 8, null, 1, ['JOKER', 'DOCTOR', 'GUARD']],
     ['A05-E-008', 10, null, 2, ALL_FOUR],
     ['A05-E-151', 10, { JOKER: 2, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 }, 2, ALL_FOUR],

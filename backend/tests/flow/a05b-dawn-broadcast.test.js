@@ -62,7 +62,7 @@ function setupGame(t, { id, n, jokerCount, roleCounts, turnSec = 30, clock = gf.
     return ctx;
 }
 
-// 밤 시작: 지금 날짜 그대로 밤으로 + 밤 차례 순서를 가짜 시계로 (빈 차례 무작위 = 차례 길이의 40%)
+// 밤 시작: 지금 날짜 그대로 밤으로 + 밤 차례 순서를 가짜 시계로 (빈 차례 고른 척 무작위 0.5 = 열린 뒤 6초)
 function startNight(ctx) {
     ctx.nightStart = ctx.log.length;
     gf.toNight(ctx.s);
@@ -98,15 +98,16 @@ function openTurn(ctx) {
     return null;
 }
 
-// 열린 차례를 마감까지 보냄: 5초 알림이 왔으면 당긴 마감, 산 사람 없는 차례는 길이의 40%, 나머지는 원래 마감
+// 열린 차례를 마감까지 보냄: 5초 알림이 왔으면 당긴 마감, 나머지는 원래 마감
+// 산 사람 없는 차례는 고른 척 때(열린 뒤 6초, 무작위 0.5)까지 먼저 보내 5초 알림을 받은 뒤 당긴 마감 (사용자 결정 2026-12-17)
 function closeOpenTurn(ctx) {
     const p = openTurn(ctx);
     assert.ok(p, '열린 밤 차례 없음');
-    const settled = seen(ctx, 'phase_settle_started', { phase: 'NIGHT', dayIndex: p.dayIndex, role: p.role }).at(-1);
+    const settledOf = () => seen(ctx, 'phase_settle_started', { phase: 'NIGHT', dayIndex: p.dayIndex, role: p.role }).at(-1);
     const empty = core.getAliveActorUuidsForRole(ctx.s, p.role).length === 0;
-    let at = p.deadline;
-    if (settled) at = settled.payload.deadline;
-    else if (empty) at = p.deadline - ctx.turnMs + Math.floor(ctx.turnMs * 0.4);
+    if (!settledOf() && empty) ctx.clock.advance(Math.max(0, p.deadline - ctx.turnMs + 6_000 - ctx.clock.now()));
+    const settled = settledOf();
+    const at = settled ? settled.payload.deadline : p.deadline;
     ctx.clock.advance(Math.max(0, at - ctx.clock.now()));
 }
 

@@ -15,7 +15,8 @@ const cards = (page) => page.locator('xpath=//*[@data-ingame-player-nickname][no
 const revealDialog = (page) => page.getByRole('dialog', { name: '내 역할 보기' });
 const dayNotice = (page) => page.getByRole('dialog', { name: '단계 전환 안내' }).filter({ hasText: '낮이 되었습니다' });
 // 펼친 시간 바의 단계 글 ("[낮-토론과 투표]" 같은 모양)
-const phaseLabel = (page) => K.timebar(page).getByText(/^\[.+-.+\]$/).first();
+// 2026-12-11 재판 중엔 단계 글이 재판 창 안 → 시간 바·재판 창 둘 다 보는 K.phaseClock
+const phaseLabel = (page) => K.phaseClock(page).getByText(/^\[.+-.+\]$/).first();
 
 // 새로고침 → 판 화면 그대로, 카드가 다 그려질 때까지
 async function reloadIngame(page, n) {

@@ -4,6 +4,7 @@
 // 목록 A02-판시작-역할.md 번호 A02-E-171~176 (사파리도: E-174), 조작은 판이 아직 역할 확인 단계일 때만 뜻이 있어 그때인지 서버 값으로 확인
 const { test, expect } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
+const { customRoleSettings } = require('../../helpers/game');
 const { closeOverlays } = require('../../helpers/ui');
 const { talk, toDay, overflowX, useWideBoard } = require('./_talk');
 
@@ -85,7 +86,8 @@ WIDTHS.forEach((w) => {
         const t = await table.setup({
             humans: [user],
             bots: 6,
-            settings: { jokerCount: 2 },
+            // 2026-12-05 추천 구성: 자동 구성은 광대 수(jokerCount)를 안 받음 → 광대 2는 방장이 정한 구성(custom)으로
+            settings: customRoleSettings({ JOKER: 2 }),
             roles: ({ bots }) => ({ [me]: 'JOKER', [bots[0].account.uuid]: 'JOKER' }),
         });
         const s = await t.state();

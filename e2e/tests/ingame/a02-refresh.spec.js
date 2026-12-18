@@ -3,6 +3,7 @@
 // 새로고침 뒤 동료 브라우저 시험 (PC) — 1일 낮·1일 밤에 새로고침해도 "내 역할 보기" 창에 "동료 ○○" + 상대 닉네임 그대로, 역할 확인 중 새로고침은 지금 동작대로
 // 목록 A02-판시작-역할.md 번호 A02-E-074~082 — 1일 낮·밤까지는 손잡이로 감, E-082는 10초를 진짜로 기다림
 const { test, expect, ui } = require('../../helpers/fixtures');
+const { recommendedCounts } = require('../../helpers/roles');
 const { expectReadable } = require('../../helpers/visible');
 const { sleep } = require('../../helpers/wait');
 const night = require('./b-night/_night');
@@ -14,13 +15,12 @@ const dayNotice = (page) => page.getByRole('dialog', { name: '단계 전환 안�
 const SLACK_MS = 1500;
 
 /**
- * 직업 수 구성 (결정 "구성 칸": 자동은 6명부터 의사·8명부터 경비원·10명부터 마녀사냥꾼, 직접은 준 것만, 남는 자리 시민)
- * @example countsOf(6) // { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0, CITIZEN: 4 }
+ * 직업 수 구성 (2026-12-05 자동은 정원별 추천 구성 helpers/roles.js, 직접은 준 것만, 남는 자리 시민)
+ * @example countsOf(6) // { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 0, CITIZEN: 3 }
  */
-function countsOf(n, { jokers = 1, custom = null } = {}) {
-    const c = custom
-        ? { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, ...custom }
-        : { JOKER: jokers, DOCTOR: n >= 6 ? 1 : 0, GUARD: n >= 8 ? 1 : 0, WITCH_HUNTER: n >= 10 ? 1 : 0 };
+function countsOf(n, { custom = null } = {}) {
+    if (!custom) return recommendedCounts(n);
+    const c = { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, ...custom };
     c.CITIZEN = n - c.JOKER - c.DOCTOR - c.GUARD - c.WITCH_HUNTER;
     return c;
 }
@@ -32,9 +32,9 @@ function botRolesFor(counts, humanRole) {
     return order.flatMap((role) => Array(left[role]).fill(role));
 }
 
-async function openTable(table, user, { n, role, jokers = 1, custom = null }) {
-    const counts = countsOf(n, { jokers, custom });
-    const settings = custom ? night.custom(custom) : { jokerCount: jokers };
+async function openTable(table, user, { n, role, custom = null }) {
+    const counts = countsOf(n, { custom });
+    const settings = custom ? night.custom(custom) : {};
     return night.setup(table, { humans: [user], bots: n - 1, settings, humanRoles: [role], botRoles: botRolesFor(counts, role) });
 }
 
@@ -58,9 +58,10 @@ async function reloadAndReopen(page, n) {
     return dialog;
 }
 
-// 같은 직업 2명 판 (A02-E-074~081): 광대 5명(자동·광대 2) / 의사 7명(J1D2) / 경비원 8명(J1G2) / 마녀사냥꾼 10명(J1W2)
+// 같은 직업 2명 판 (A02-E-074~081): 광대 5명(J2D1) / 의사 7명(J1D2) / 경비원 8명(J1G2) / 마녀사냥꾼 10명(J1W2)
+// 2026-12-05 추천 구성: 자동 방은 광대 수를 안 받음(5명 추천 J1D1) → 광대 2는 추천 구성에서 광대만 2로 직접 구성
 const PAIRS = [
-    { role: 'JOKER', n: 5, jokers: 2, code: '자동·광대 2' },
+    { role: 'JOKER', n: 5, custom: { JOKER: 2, DOCTOR: 1 }, code: 'J2D1' },
     { role: 'DOCTOR', n: 7, custom: { JOKER: 1, DOCTOR: 2 }, code: 'J1D2' },
     { role: 'GUARD', n: 8, custom: { JOKER: 1, GUARD: 2 }, code: 'J1G2' },
     { role: 'WITCH_HUNTER', n: 10, custom: { JOKER: 1, WITCH_HUNTER: 2 }, code: 'J1W2' },

@@ -34,7 +34,8 @@ test('A04-H-006 사람만 5명 판: 피고 뺀 넷이 다 누르면 다섯 화�
     // 봇이 없어 방장(사람)이 화면으로 방을 만듦, 두 번째 사람이 광대
     const roles = Object.fromEntries(people.map((p, i) => [A.uuidOf(p), i === 1 ? 'JOKER' : 'CITIZEN']));
     for (const p of people) await A.pinTimebar(p.page);
-    const t = await hostGame({ host: user, guests, roles, settings: { maxPlayers: 5, vote: 90, tribunal: 120 } });
+    // 2026-12-05 추천 구성: 5명 자동은 의사 1이 들어감 → 정한 역할대로(광대·시민만) 방장이 구성을 정함
+    const t = await hostGame({ host: user, guests, roles, settings: { maxPlayers: 5, custom: A.customOf(roles), vote: 90, tribunal: 120 } });
     await A.afterStart(t, roles);
     await A.toVote(t, 1);
     await A.toTribunal(t, defendant);

@@ -22,6 +22,9 @@ test('A10-H-023 폰 손님 B(방 목록으로 들어옴) 브라우저 뒤로 →
     await K.enterPicked(b.page).click();
     await expect(b.page).toHaveURL(/\/game-matching/, { timeout: 15_000 });
     await H.expectParty(a.page, 5);
+    // B 대기방 화면이 실제로 그려진 뒤 뒤로 (주소만 바뀌고 화면 그리기 전 20ms 만에 누르면 대기방 화면·뒤로 막기가 아직 없어 방 목록 화면이 그대로 남고 자리도 남음
+    //  — 2026-12-18 한 번 그렇게 실패, 고칠 거리로 보고함: 시험 뜻은 "대기방에 있는 손님의 뒤로 가기")
+    await H.expectParty(b.page, 5);
 
     await b.page.goBack();
     await expect(b.page).toHaveURL(/\/multiplay/);

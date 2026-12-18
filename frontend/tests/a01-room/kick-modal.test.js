@@ -47,7 +47,7 @@ function assertReadableColors(el, label) {
   assert.equal(el.closest("[aria-hidden='true']"), null)
 }
 
-test("A01-F-604 [버그 7] 대상 줄 \"추방\" 클릭 1번 → 보내기 함수 1번(그 대상), 창에 \"취소\" 단추 0개·확인 칸 0개", () => {
+test("A01-F-604 [버그 7] 대상 줄 \"추방\" 클릭 1번 → 추방 요청 함수 1번(그 대상), 창 안엔 \"취소\" 단추·확인 칸 0개 (확인은 앱 확인 창 appConfirm 몫)", () => {
   const { kicked } = draw()
   fireEvent.click(kickButtons()[1])
   assert.equal(kicked.length, 1)
@@ -58,9 +58,10 @@ test("A01-F-604 [버그 7] 대상 줄 \"추방\" 클릭 1번 → 보내기 함�
   assert.doesNotMatch(dialog().textContent, /추방하시겠습니까/)
 })
 
-test("A01-F-605 창 안내 글 \"추방을 누르면 확인 없이 바로 내보냅니다.\"", () => {
+test("A01-F-605 창 안내 글 \"추방을 누르면 한 번 더 확인한 뒤 내보냅니다.\"", () => {
   draw()
-  assert.ok(within(dialog()).getByText("추방을 누르면 확인 없이 바로 내보냅니다."))
+  assert.ok(within(dialog()).getByText("추방을 누르면 한 번 더 확인한 뒤 내보냅니다."))
+  assert.equal(within(dialog()).queryByText(/확인 없이/), null)
 })
 
 test("A01-F-606 제목 \"플레이어 추방\", 소제목 \"추방할 플레이어를 선택하세요.\"", () => {

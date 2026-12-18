@@ -6,12 +6,14 @@ const { test, expect, ui } = require('../../helpers/fixtures');
 const { e2e } = require('../../helpers/internal');
 const { closeReveals, waitResult, waitRoom } = require('../room/roomHelpers');
 const N = require('../ingame/b-night/_night');
+const { shrinkRoomByBot } = require('./_a08-hard-kit');
 
 const U = (x) => x.account.uuid;
 const returnButton = (page) => page.getByRole('button', { name: '대기방으로' });
 // 대기방 자리 그림 (사람 자리만 — "방장 자리" 칸은 안 셈)
-const seats = (page) => page.getByRole('img', { name: /^(준비 완료한 참가자|준비 전 참가자)$/ });
-const readySeats = (page) => page.getByRole('img', { name: '준비 완료한 참가자' });
+// 2026-12-03 대기방 개편: 자리 그림 alt 가 "닉네임, 준비 완료한 참가자" 꼴 → 자리 칸(data-testid)으로 셈
+const seats = (page) => page.locator('[data-testid="matching-participant-seat"]');
+const readySeats = (page) => page.locator('[data-testid="matching-participant-seat"][data-ready]');
 
 /**
  * 봇 방장 판(사람 1 + 봇 total-1) → 봇 표로 광대 봇 처형 → 시민 승 → 결과 화면
@@ -70,7 +72,7 @@ async function shownRoomCode(page) {
     return code;
 }
 
-test('A08-E-041 6명 판: 봇 1은 결과 화면 그대로, 사람 + 봇 4가 대기방으로·준비 → 명단 5명, 시작 됨 @game @smoke', async ({ user, table }) => {
+test('A08-E-041 6명 판: 봇 1은 결과 화면 그대로, 사람 + 봇 4가 대기방으로·준비 → 명단 5명, 방장 봇이 정원 5로 줄여 시작 됨 @game @smoke', async ({ user, table }) => {
     test.setTimeout(180_000);
     const { t, host, others } = await playToResult({ user, table, total: 6 });
     const page = user.page;
@@ -80,6 +82,9 @@ test('A08-E-041 6명 판: 봇 1은 결과 화면 그대로, 사람 + 봇 4가 �
     const returning = [host, ...rest];
     let room = null;
     for (const bot of returning) room = await botBack(bot, t.gameId);
+    // 2026-12-05 정원이 다 차야 시작 → 머무는 봇 몫만큼 방장 봇이 정원을 6 → 5로 줄임 (규칙 바뀜)
+    const roles = { [me]: 'CITIZEN', [U(rest.at(-1))]: 'JOKER' };
+    room = await shrinkRoomByBot(host, 5, roles);
     for (const bot of returning) await bot.setReady(room.roomId, room.settingsVersion);
 
     await backToRoom(page);
@@ -92,7 +97,7 @@ test('A08-E-041 6명 판: 봇 1은 결과 화면 그대로, 사람 + 봇 4가 �
     expect(seated.players.map((p) => p.uuid)).not.toContain(U(stayer));
 
     // 머무는 사람이 시작을 막지 않음: 방장 봇이 시작 → 사람 화면이 판으로
-    await e2e.setRoles({ [me]: 'CITIZEN', [U(rest.at(-1))]: 'JOKER' }, { roomId: room.roomId });
+    await e2e.setRoles(roles, { roomId: room.roomId });
     const started = await host.startGame(room.roomId, room.settingsVersion);
     await expect(page).toHaveURL(/\/ingame/, { timeout: 20_000 });
     const second = await e2e.game(started.gameId);
@@ -162,9 +167,10 @@ test('A08-E-068 [버그 3] 5명 판: 사람은 "로비로", 봇 4는 대기방�
     const page = user.page;
     const me = U(user);
 
-    // 사람 "로비로" → 확인
-    page.once('dialog', (dialog) => { dialog.accept().catch(() => {}); });
+    // 사람 "로비로" → 확인 (2026-12 확인 창이 양피지 창 → 공용 ui.answerConfirm)
+    const asked = ui.answerConfirm(page, { accept: true });
     await page.getByRole('button', { name: '로비로', exact: true }).click();
+    expect(await asked, '"로비로" 확인 창').toBe('로비로 나가시겠습니까?');
     await expect(page).toHaveURL(/\/lobby/, { timeout: 15_000 });
     for (const bot of [host, ...others]) await botBack(bot, t.gameId);
 

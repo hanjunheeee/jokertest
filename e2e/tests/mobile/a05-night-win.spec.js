@@ -9,7 +9,8 @@ const { talk } = require('./_talk');
 const { night, uuidOf, nickOf } = kit;
 
 test('A05-E-148 모바일 5명 광대2 광대 사람: 첫 밤 암살로 2:2 → 결과 화면에 승리·"광대 진영 승리" 보임 @game @smoke', async ({ user, table }) => {
-    const g = await kit.seat(table, { humans: [user], bots: 4, humanRoles: ['JOKER'], botRoles: ['JOKER'], settings: { jokerCount: 2 } });
+    // 2026-12-05 추천 구성: 자동 구성은 광대 수(jokerCount)를 안 받음 → 광대 2는 방장이 정한 구성(custom)으로
+    const g = await kit.seat(table, { humans: [user], bots: 4, humanRoles: ['JOKER'], botRoles: ['JOKER'], settings: night.custom({ JOKER: 2 }) });
     const [ally] = g.bots.JOKER;
     const [victim] = g.bots.CITIZEN;
     await kit.toNight(g.t, 1);

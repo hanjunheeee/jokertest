@@ -6,22 +6,17 @@ const { test, expect } = require('../../helpers/fixtures');
 const a = require('./a-day/_lib');
 const c = require('./c-chat/_lib');
 const k = require('./_a06-simple-kit');
-
-// 자동 구성에서 인원마다 있는 직업 (목록 머리말: 6명부터 의사·8명부터 경비원·10명부터 마녀사냥꾼, 광대는 늘 1)
-function specialRolesFor(size) {
-    const roles = ['JOKER'];
-    if (size >= 6) roles.push('DOCTOR');
-    if (size >= 8) roles.push('GUARD');
-    if (size >= 10) roles.push('WITCH_HUNTER');
-    return roles;
-}
+// 2026-12-05 추천 구성: 자동 구성 = 정원별 추천 구성 (5명 광1 의1 … 8명부터 광대 2), 옛 표(6명부터 의사·광대 늘 1) 대신 씀
+const { recommendedSpecials } = require('../../helpers/roles');
 
 [5, 6, 7, 8, 9, 10].forEach((size, i) => {
     const id = `A06-E-${String(37 + i).padStart(3, '0')}`;
     const smoke = size === 5 ? ' @smoke' : '';
-    const specials = specialRolesFor(size);
+    // 직업 칸 하나에 봇 하나 (같은 직업 둘이면 봇도 둘)
+    const specials = recommendedSpecials(size);
+    const kinds = new Set(specials).size;
 
-    test(`${id} 자동 구성 ${size}명 판: 직업 봇(${specials.length}개 직업)이 다 밤 채팅 → 시민 칸 0줄 + 까닭 글 보임 @game${smoke}`, async ({ user, table }) => {
+    test(`${id} 자동 구성 ${size}명 판: 직업 봇(${kinds}개 직업)이 다 밤 채팅 → 시민 칸 0줄 + 까닭 글 보임 @game${smoke}`, async ({ user, table }) => {
         if (size >= 8) test.setTimeout(240_000);
         // 판 차리기 전에 걸어야 화면 소켓이 받은 알림이 다 적힘
         const frames = c.watchSocket(user.page);
@@ -38,7 +33,7 @@ function specialRolesFor(size) {
         await expect(k.closedNote(page)).toHaveText(k.CLOSED_TEXT);
         await expect(c.chatBox(page)).toHaveCount(0);
 
-        // 판에 있는 직업 봇이 하나씩 밤 채팅 (혼자인 직업이라 자기만 받음 = 글이 진짜 나감)
+        // 판에 있는 직업 봇이 하나씩 밤 채팅 (자기도 받음 = 글이 진짜 나감, 같은 직업 동료도 받음)
         const texts = [];
         for (let b = 0; b < specials.length; b += 1) {
             const text = c.uniq(`${specials[b]}밤말`);

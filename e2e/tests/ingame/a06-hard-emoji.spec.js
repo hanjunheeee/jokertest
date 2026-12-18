@@ -25,13 +25,14 @@ const bubbleOf = (page, emoji) => page.locator(`[data-ingame-emoji-bubble="${emo
 
 /**
  * 판 차리기: 사람 여럿 + 봇, 직업을 전부 정하고 서버 값으로 한 번 확인 → 역할 확인 창 닫음
- * counts를 주면 직접 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 자동 구성
+ * counts를 주면 그 직접 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 정한 직업 그대로 센 직접 구성
  */
 async function seat(table, humans, { humanRoles, botRoles, counts = null }) {
     const t = await table.setup({
         humans,
         bots: botRoles.length,
-        settings: counts ? customRoleSettings(counts, SLOW) : { ...SLOW },
+        // 2026-12-05 추천 구성: 자동이면 5명도 의사 1 등이라 정한 직업이 안 맞음 → 정한 직업 그대로 방장이 구성
+        settings: customRoleSettings(counts ?? c.roleCountsOf([...humanRoles, ...botRoles]), SLOW),
         roles: ({ bots }) => ({
             ...Object.fromEntries(humans.map((h, i) => [h.account.uuid, humanRoles[i]])),
             ...Object.fromEntries(bots.map((b, i) => [b.account.uuid, botRoles[i]])),
@@ -122,7 +123,14 @@ test('A06-H-018 역할 확인 중 두 사람 이모티콘 (사람 2 + 봇 4 = 6�
     });
 
     // 역할 확인 창을 닫은 뒤에도 10초가 끝날 때까지는 역할 확인 단계 (손잡이로 안 넘김): 내 카드를 우클릭해도 팔레트가 안 뜸
-    await Promise.all([one, two].map((p) => night.cardButton(p.page, nick(p)).click({ button: 'right' })));
+    // 역할 확인 동안은 입장 준비 덮개(data-ingame-entry-preparing)가 판을 덮음 → 덮개가 있는지 따로 봄
+    await Promise.all([one, two].map((p) => expect(p.page.locator('[data-ingame-entry-preparing]'), '역할 확인 중 입장 준비 덮개').toBeVisible()));
+    // 덮개가 누름을 받아 버리면 카드가 우클릭을 무시하는지는 못 봄 → 카드에 우클릭(누름·contextmenu)을 직접 보내도 팔레트가 안 떠야 함
+    await Promise.all([one, two].map(async (p) => {
+        const card = night.cardButton(p.page, nick(p));
+        await card.dispatchEvent('mousedown', { button: 2, buttons: 2 });
+        await card.dispatchEvent('contextmenu', { button: 2 });
+    }));
     await Promise.all([one, two].map((p) => expect(palette(p.page)).toHaveCount(0)));
     // 봇이 서버로 바로 보내도 거절됨
     const reply = await t.bots[1].request('send_emoji', { gameId: t.gameId, itemId: EMOJI.hello.id });

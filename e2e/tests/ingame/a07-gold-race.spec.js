@@ -5,10 +5,11 @@
 const crypto = require('node:crypto');
 const { test, expect, E2E } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
-const { Table } = require('../../helpers/game');
+const { Table, customRoleSettings } = require('../../helpers/game');
 const { e2e } = require('../../helpers/internal');
 const { query } = require('../../helpers/db');
-const { readyUi } = require('../../helpers/ui');
+const ui = require('../../helpers/ui');
+const { readyUi } = ui;
 const { createAdmin, loginAsAdmin } = require('../../helpers/adminAccounts');
 const { hostGame, expectPartyCount, resultRow, closeReveals } = require('../room/roomHelpers');
 const { wallet, grant, owned } = require('../store/store-tools');
@@ -67,7 +68,8 @@ async function endByJokerLeaving(t, jokerBot) {
 // 사람 5명 판 차리기: 첫 사람이 방장, 앞 둘이 광대 → { t, roles }
 async function startFive(people) {
     const roles = Object.fromEntries(people.map((h, i) => [U(h), i < 2 ? 'JOKER' : 'CITIZEN']));
-    const t = await hostGame({ host: people[0], guests: people.slice(1), roles, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명 자동은 의사 1 → 시험 뜻(광대 N·나머지 귀족)대로 방장이 역할 줄을 맞춤
+    const t = await hostGame({ host: people[0], guests: people.slice(1), roles, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     expectRoles(await t.state(), roles);
     return { t, roles };
 }
@@ -106,8 +108,10 @@ async function toResult(page, { timeout = 60_000 } = {}) {
 // 결과 화면 "로비로" → 브라우저 확인 창 수락 → 로비
 async function lobbyFromResult(page) {
     await toResult(page);
-    page.once('dialog', (dialog) => { dialog.accept().catch(() => {}); });
+    // 2026-12 확인 창이 양피지 창이라 ui.answerConfirm (옛 브라우저 창도 받음)
+    const asked = ui.answerConfirm(page);
     await page.getByRole('button', { name: '로비로', exact: true }).click();
+    await asked;
     await expect(page).toHaveURL(/\/lobby/, { timeout: 15_000 });
 }
 
@@ -328,7 +332,8 @@ test('A07-H-037 사람 3 + 봇 5 = 8명 판 끝나자마자 셋 다 "로비로" 
     const humanRoles = Object.fromEntries(people.map((h) => [U(h), 'CITIZEN']));
     const before = [];
     for (const h of people) before.push(await goldOf(U(h)));
-    const t = await table.setup({ humans: people, bots: 5, settings: PACE, roles: ({ bots }) => ({ [U(bots[0])]: 'JOKER', ...humanRoles }) });
+    // 2026-12-05 추천 구성: 8명 자동은 광대 2 → 하나뿐인 광대가 나가 판이 끝나게 옛 구성(광대 1·의사 1·경비원 1)을 방장이 정함
+    const t = await table.setup({ humans: people, bots: 5, settings: customRoleSettings({ JOKER: 1, DOCTOR: 1, GUARD: 1 }, PACE), roles: ({ bots }) => ({ [U(bots[0])]: 'JOKER', ...humanRoles }) });
     expectRoles(await t.state(), { [U(t.bots[0])]: 'JOKER', ...humanRoles });
     await closeReveals(people.map((h) => h.page));
 

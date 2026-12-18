@@ -90,7 +90,9 @@ test('A04-E-084 PC 8명 판 재판 중 시간 바 → 행동 줄에 "재판 판�
     await K.openTribunal(t, uuidOf(t.bots[2]));
     await K.expectTribunal(user.page);
     const bar = K.timebar(user.page);
-    await expect(bar).toContainText(TEXT.TRIBUNAL_BAR);
+    // 2026-12 재판 중 단계 글은 재판 창 채팅 틀 위 타이머 판에 뜸 (시간 바엔 없음) — 거기도 행동 단추 없음
+    await expect(K.tribunalClock(user.page)).toContainText(TEXT.TRIBUNAL_BAR);
+    for (const name of ['재판 판정', '낮 집계', '밤 종료']) await expect(K.tribunalClock(user.page).getByText(name)).toHaveCount(0);
     for (const name of ['재판 판정', '낮 집계', '밤 종료']) {
         await expect(user.page.getByRole('button', { name })).toHaveCount(0);
         await expect(bar.getByText(name)).toHaveCount(0);

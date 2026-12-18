@@ -3,6 +3,7 @@
 // 낮 투표 결과 표 브라우저 시험 (PC) — 5~10명 판 × 결과 4(몰표·두 명 동점·1표 나머지 기권·전원 기권), 사람도 봇과 같이 냄
 // 목록 A03-낮투표.md 번호 A03-E-001~024 — 다 낸 뒤 5초는 손잡이 없이 진짜로 기다림(짧아서), 재판이면 재판 창, 밤이면 밤 안내 + 현황 창 결과 글
 const { test, expect, ui } = require('../../helpers/fixtures');
+const { recommendedSpecials } = require('../../helpers/roles');
 const { expectReadable } = require('../../helpers/visible');
 const L = require('./a-day/_lib');
 
@@ -19,9 +20,10 @@ const U = (x) => x.account.uuid;
 // uuid → 닉네임 (사람·봇 둘 다 account에 있음)
 const nickOf = (t, uuid) => [...t.bots, ...t.humans].find((x) => U(x) === uuid).account.nickname;
 
-// 자동 구성대로 직업 고정: 사람 시민, 둘째 봇 광대, 그다음 봇부터 의사(6명~)·경비원(8명~)·마녀사냥꾼(10명), 나머지 시민
+// 자동 구성대로 직업 고정: 사람 시민, 첫 봇 시민, 둘째 봇부터 추천 구성 특수 직업 차례(광대→의사→경비원→마녀사냥꾼, 2026-12-05 helpers/roles.js), 나머지 시민
+// → 8~10명은 셋째 봇(X)도 광대 (광대 2)
 function rolesFor(n) {
-    const special = ['JOKER', ...(n >= 6 ? ['DOCTOR'] : []), ...(n >= 8 ? ['GUARD'] : []), ...(n >= 10 ? ['WITCH_HUNTER'] : [])];
+    const special = recommendedSpecials(n);
     return ({ humans, bots }) => {
         const out = {};
         for (const h of humans) out[U(h)] = 'CITIZEN';

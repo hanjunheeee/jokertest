@@ -146,6 +146,8 @@ const tribunal = (page) => page.getByRole('dialog', { name: '재판', exact: tru
 const guilty = (page) => tribunal(page).getByRole('button', { name: TEXT.GUILTY, exact: true });
 const notGuilty = (page) => tribunal(page).getByRole('button', { name: TEXT.NOT_GUILTY, exact: true });
 const tribunalCard = (page, nickname) => tribunal(page).locator(`[data-ingame-player-nickname="${nickname}"]`);
+/** 카드 이름 글 칸 (판 카드·재판 카드 같은 부품) */
+const nameplate = (card) => card.locator('[data-ingame-nameplate-plain]');
 const tribunalChatLog = (page) => tribunal(page).getByRole('log', { name: '채팅 내역' });
 const tribunalChatBox = (page) => tribunal(page).getByRole('textbox', { name: '채팅 입력' });
 const voteError = (page) => page.locator('[data-ingame-tribunal-vote-error]');
@@ -153,7 +155,10 @@ const expulsion = (page) => page.locator('[data-ingame-tribunal-expulsion]');
 const phaseNotice = (page) => page.getByRole('dialog', { name: '단계 전환 안내', exact: true });
 const deadChoice = (page) => page.getByRole('dialog', { name: '사망 후 선택' });
 const timebar = (page) => page.getByLabel(/^제 \d+일 시간 흐름$/);
-const barTimer = (page) => timebar(page).getByRole('timer');
+// 2026-12 재판 시간 자리 바뀜: 재판 연출 중엔 시간 바 위 명패+타이머가 빠지고 재판 창 채팅 틀 위(data-ingame-phase-timer="chat-embedded")에 단계 글·남은 시간이 뜸 (frontend timebar/InGameTimebar.jsx·InGameTribunalPresentationGate.jsx)
+const tribunalClock = (page) => tribunal(page).locator('[data-ingame-phase-timer]');
+// 남은 시간: 재판 창이 떠 있으면 재판 창 것, 아니면 시간 바 것
+const barTimer = (page) => tribunalClock(page).getByRole('timer').or(timebar(page).getByRole('timer')).first();
 const cardMenu = (page) => page.getByRole('menu', { name: '플레이어 행동' });
 
 // ───────── "읽힘" 확인 (helpers/visible.js) ─────────
@@ -199,7 +204,8 @@ async function expectNotice(page, text) {
 async function expectDefendantCard(page, nickname, { name = false } = {}) {
     const card = tribunalCard(page, nickname);
     await readable(card, { contrast: false });
-    if (name) await readable(card.locator('p > span'), { uncovered: false });
+    // 이름표는 이제 띠 없는 글 칸 하나 (<p data-ingame-nameplate-plain>, 안에 span 없음 — InGamePlayerNameplate.jsx)
+    if (name) await readable(nameplate(card), { uncovered: false });
 }
 
 /** 유죄·무죄 누르기 → 완료 글까지 */
@@ -276,10 +282,10 @@ async function expandBar(page) {
     await expect(timebar(page).locator('[data-ingame-phase-timer="timebar-embedded"]')).toBeVisible();
 }
 
-/** 시간 바 "[5초 뒤 마감]"이 읽히고 남은 시간이 5초 이하 (재판 중 시간 바는 잠긴 판 화면 안이라 가려짐 검사는 뺌, 재판 중엔 바가 늘 펼쳐져 있음) */
+/** 재판 창 단계 타이머 "[5초 뒤 마감]"이 읽히고 남은 시간이 5초 이하 (2026-12 재판 중 단계 글·타이머 자리가 시간 바 → 재판 창 채팅 틀 위로 옮김, 글 칸은 누름 통과라 가려짐 검사는 뺌) */
 async function expectSettleShown(page) {
-    await readable(timebar(page).getByText(TEXT.SETTLE, { exact: true }), { uncovered: false, timeout: 4000 });
-    await expect(barTimer(page)).toHaveText(/^00:0[0-5]$/);
+    await readable(tribunalClock(page).getByText(TEXT.SETTLE, { exact: true }), { uncovered: false, timeout: 4000 });
+    await expect(tribunalClock(page).getByRole('timer')).toHaveText(/^00:0[0-5]$/);
 }
 
 /** 남은 시간 글("00:15") → 초 */
@@ -319,11 +325,14 @@ async function watchScreen(page) {
             lastExpel = expelKey;
             const bar = document.querySelector('[aria-label$="시간 흐름"]');
             if (bar) {
+                // 2026-12 재판 중엔 단계 글·타이머가 재판 창 채팅 틀 위에 뜸 → 그쪽을 먼저 읽고, 없으면 시간 바 것
+                const panel = document.querySelector('[data-ingame-tribunal-presentation] [data-ingame-phase-timer]')
+                    ?? bar.querySelector('[data-ingame-phase-timer]');
                 const row = {
                     at: now,
                     day: bar.getAttribute('aria-label'),
-                    label: bar.querySelector('p')?.textContent ?? null,
-                    clock: bar.querySelector('[role="timer"]')?.textContent ?? null,
+                    label: panel?.querySelector('p')?.textContent ?? null,
+                    clock: panel?.querySelector('[role="timer"]')?.textContent ?? null,
                 };
                 const key = `${row.day}|${row.label}|${row.clock}`;
                 if (key !== lastBar) rec.bar.push(row);
@@ -430,7 +439,7 @@ module.exports = {
     TEXT, LONG_TIMES, uuidOf, nickOf, sleep, sleepUntil, pinTimebar, seat, hostBot, toFirstDay, toVote, liveBots, openTribunal,
     botVerdict, botsVerdict, closeTribunal, toDayOf,
     tribunal, guilty, notGuilty, tribunalCard, tribunalChatLog, tribunalChatBox, voteError, expulsion, phaseNotice, deadChoice,
-    timebar, barTimer, cardMenu,
+    timebar, tribunalClock, barTimer, cardMenu, nameplate,
     readable, expectTribunal, expectButtonReadable, expectVoteButtons, expectNoVoteButtons, expectNotice, expectDefendantCard, press, calm,
     expectExpelled, passExpulsion, expectNightNotice, watchAsDead, killHumanAtNight,
     expandBar, expectSettleShown, clockSeconds, watchScreen, readScreen, firstTribunalBar,

@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const { test, expect, ui } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
-const { Table } = require('../../helpers/game');
+const { Table, customRoleSettings } = require('../../helpers/game');
 const { closeReveals, waitResult, waitRoom, botsJoinAndReady } = require('../room/roomHelpers');
 const N = require('../ingame/b-night/_night');
 
@@ -148,14 +148,11 @@ async function botKick(hostBot, targetUuid) {
 }
 
 // "로비로" 누르고 확인 창에서 "확인"
+// 2026-12 확인 창이 양피지 창(appConfirm) → 공용 ui.answerConfirm 로 답함 (옛 page.once('dialog') 로는 안 잡힘)
 async function confirmLobby(page) {
-    let message = null;
-    page.once('dialog', (dialog) => {
-        message = dialog.message();
-        dialog.accept().catch(() => {});
-    });
+    const asked = ui.answerConfirm(page, { accept: true });
     await lobbyButton(page).click();
-    await expect.poll(() => message, { message: '"로비로" 확인 창' }).not.toBeNull();
+    expect(await asked, '"로비로" 확인 창').toBe('로비로 나가시겠습니까?');
 }
 
 // 코드 넣고 "참여하기" → 뜬 알림 글 (PC는 입장 거절 글을 브라우저 알림 창으로 띄움)
@@ -253,7 +250,8 @@ test('A08-E-028 8명 판: 판 전 2번 추방 + 판 뒤 대기방에서 1번 추
     const me = U(user);
     const all = await bots.spawn(7);
     const [host, ...others] = all;
-    const created = await host.createRoom({ maxPlayers: 8 });
+    // 2026-12-05 추천 구성: 8명은 광대 2 → 광대 봇 하나 처형으로 판이 끝나게 방장이 광대 1로 조정한 방 (나머지 추천 구성 그대로)
+    const created = await host.createRoom({ maxPlayers: 8, ...customRoleSettings({ JOKER: 1, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 }) });
 
     // 판 전: 방장 봇이 사람을 2번 추방 (그때마다 사람은 코드로 다시 들어옴 — 2번까지는 들어와짐)
     for (let n = 1; n <= 2; n += 1) {

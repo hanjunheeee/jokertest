@@ -130,7 +130,8 @@ test('A09-E-063 PC 5명 판, 광대 봇 60초(손잡이) 탈락 → 시민 승 �
 test('A09-E-065 PC 6명 판(광대 2), 시민 봇 60초(손잡이) 탈락으로 2:2 → 광대 승 결과 화면 @game', async ({ user, table }) => {
     test.setTimeout(180_000);
     const page = user.page;
-    const t = await K.seat(table, user, { n: 6, settings: { jokerCount: 2 } });
+    // 2026-12-05 추천 구성: 자동 방은 jokerCount 를 안 봄 → 방장이 광대 2로 조정한 방 (옛 자동 구성 광대 2·의사 1·시민 3과 같게)
+    const t = await K.seat(table, user, { n: 6, settings: customRoleSettings({ JOKER: 2, DOCTOR: 1 }) });
     const s0 = await t.state();
     expect(K.botsOf(t, s0, 'JOKER'), '광대 봇 2명').toHaveLength(2);
     const [first, second] = K.botsOf(t, s0, 'CITIZEN');
@@ -182,7 +183,9 @@ test('A09-E-106 PC 8명 판, 보호를 고른 의사 봇이 60초(손잡이) 탈
 test('A09-E-109 PC 10명 판, 봇 3명이 끊기면 배지마다 보임 @game', async ({ user, table }) => {
     const page = user.page;
     const t = await K.seat(table, user, { n: 10 });
-    const dropped = K.botsOf(t, await t.state(), 'CITIZEN').slice(0, 3);
+    // 2026-12-05 추천 구성: 10명은 귀족 2(나 포함)라 귀족 봇이 1명뿐 → 광대 아닌 봇 3명
+    const s0 = await t.state();
+    const dropped = t.bots.filter((b) => K.roleOf(s0, K.U(b)) !== 'JOKER').slice(0, 3);
     expect(dropped).toHaveLength(3);
     await K.toDay(t);
     await K.clear(page);

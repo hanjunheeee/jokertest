@@ -19,6 +19,15 @@ const BASIC_EMOJI = Object.freeze({
     love: { id: 'emoji-basic-love', name: '사랑' },
 });
 
+// 밤 같은 직업 채팅의 남의 말 말풍선 바탕색 (2026-12-18 사용자 결정: 직업마다 다른 색, 광대는 붉은색 그대로)
+// 값은 frontend-mobile components/talk/talkStyle.js BUBBLE_CLASS(jokerOther·doctorOther·guardOther·witchHunterOther)와 같음
+const NIGHT_ROLE_OTHER_BG = Object.freeze({
+    JOKER: 'rgb(74, 20, 20)',
+    DOCTOR: 'rgb(37, 69, 47)',
+    GUARD: 'rgb(25, 35, 60)',
+    WITCH_HUNTER: 'rgb(65, 40, 79)',
+});
+
 // 칸 읽기 이름: "닉네임", 같은 직업 동료면 "닉네임 · 동료 의사", 그 뒤에 ", 나"·", 사망"·", 연결 끊김" (frontend-mobile utils/talk/slotLabel.js)
 // 닉네임으로 찾을 때 동료 글이 붙은 칸도 같이 맞게 함
 const slotName = (nickname) => new RegExp(`^${nickname}( · 동료 [^,]+)?(,|$)`);
@@ -74,7 +83,7 @@ async function startTalkGame(table, humans, { bots = 4, roles, settings, closeRe
 }
 
 // ── 세로 카톡형 플레이어 목록 시트 (카드 판 대신, 줄마다 카드 메뉴와 같은 행동 단추) ──
-// 줄 = li[data-roster-player=uuid], 이름 글 "닉네임"(+ " (나)"·동료 표시), 상태 글 "사망"·"연결 끊김", 행동 칸 group "닉네임 행동" 안 menuitem
+// 줄 = li[data-roster-player=uuid], 이름 글 "닉네임"(+ " (나)"·동료 표시), 산 줄 상태 글 "연결 끊김", 죽은 줄은 data-roster-dead + 사망 배지, 행동 칸 group "닉네임 행동" 안 menuitem
 // (frontend-mobile components/roster/PlayerRosterSheet.jsx·RosterRow.jsx) — 고르면 시트는 그대로 열려 있고 단추 글만 바뀜 (투표하기 → 투표취소)
 
 const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -145,18 +154,28 @@ async function pickPlayer(page, nickname, label, { after = null, close = true } 
 
 const PLAYER_STATUS = Object.freeze(['사망', '연결 끊김']);
 
+// 2026-12 목록 줄(frontend roster/PlayerRosterRow.jsx, 모바일이 같이 씀): 죽은 줄은 "사망" 글 대신 줄 표시 data-roster-dead + 어두운 판
+// 켜진 행동이 없으면 단추 칸 자리에 사망 배지 그림(aria-label "사망", /mobile/사망표시.png), 마녀사냥꾼 차례처럼 켜진 행동이 있으면 단추 → "연결 끊김" 글은 산 줄에만
+/** 목록 시트 안 그 사람 죽은 줄 (줄 표시 data-roster-dead) */
+function deadRowOf(page, nickname) {
+    const name = page.locator('p').filter({ hasText: new RegExp(`^${escapeRe(nickname)}( \\(나\\)|동료 |$)`) });
+    return talk.roster(page).locator('li[data-roster-player][data-roster-dead]').filter({ has: name });
+}
+
+/** 그 사람 줄의 사망 배지 그림 (켜진 행동이 없는 죽은 줄에만) */
+const deathBadgeOf = (page, nickname) => rosterRowOf(page, nickname).locator('[data-roster-death-badge]');
+
 /**
- * 목록 시트에서 그 사람 상태 글 확인 (옛 초상 띠 칸 읽기 이름 ", 사망"·", 연결 끊김" 대신)
- * status: '사망' | '연결 끊김' | null(살아 있고 붙어 있음 → 상태 글 없음), 연출 창이 목록을 닫아도 다시 열며 봄, 본 뒤 목록 닫음
+ * 목록 시트에서 그 사람 상태 확인 (옛 초상 띠 칸 읽기 이름 ", 사망"·", 연결 끊김" 대신)
+ * status: '사망'(죽은 줄 표시) | '연결 끊김'(상태 글) | null(살아 있고 붙어 있음 → 둘 다 없음), 연출 창이 목록을 닫아도 다시 열며 봄, 본 뒤 목록 닫음
  */
 async function expectPlayerStatus(page, nickname, status, { timeout = 15_000 } = {}) {
     await expect(async () => {
         await openRoster(page, { timeout: 5_000 });
         const row = rosterRowOf(page, nickname);
         await expect(row).toHaveCount(1, { timeout: 1_000 });
-        for (const word of PLAYER_STATUS) {
-            await expect(row.getByText(word, { exact: true })).toHaveCount(word === status ? 1 : 0, { timeout: 1_000 });
-        }
+        await expect(deadRowOf(page, nickname)).toHaveCount(status === '사망' ? 1 : 0, { timeout: 1_000 });
+        await expect(row.getByText('연결 끊김', { exact: true })).toHaveCount(status === '연결 끊김' ? 1 : 0, { timeout: 1_000 });
     }).toPass({ timeout });
     await closeRoster(page);
 }
@@ -260,15 +279,18 @@ async function goPhase(t, pages, target, { line, stepDelayMs = 400, keepWatching
 
 /** 낮 토론까지 (제 1일) */
 function toDay(t, pages, o = {}) { return goPhase(t, pages, 'DAY', { line: '낮', ...o }); }
-/** 낮 투표까지 (산 사람 화면은 기권 단추가 뜰 때까지, 죽은 사람 화면엔 기권 단추가 없어 내 칸의 사망 표시·"죽은 사람끼리" 띠로 대신 봄) */
+/** 낮 투표까지 (산 사람 화면은 기권 단추가 뜰 때까지, 죽은 사람 화면엔 기권 단추가 없어 내 칸의 사망 표시·단계 줄 "[낮"으로 대신 봄) */
 function toVote(t, pages, o = {}) {
     return goPhase(t, pages, 'DAY_VOTE', o).then(async (s) => {
         const list = Array.isArray(pages) ? pages : [pages];
         for (const page of list) {
             const abstain = page.getByRole('button', { name: '기권' });
-            // 내 칸은 넓은 배치 카드 판에만 있음 → 세로 카톡형은 채팅방 "죽은 사람끼리" 띠로 봄
-            const deadSelf = page.getByRole('button', { name: /, 나, 사망$/ }).or(talk.deadBanner(page));
-            await expect(abstain.or(deadSelf).first()).toBeVisible({ timeout: 15000 });
+            // 2026-12-03 화면 개편(b0e78a29): 세로 카톡형 "죽은 사람끼리" 띠 없어짐 → 죽은 사람은 서버 값으로 가리고 단계 줄로 기다림
+            const human = (t.humans ?? []).find((h) => h.page === page);
+            const dead = human && s?.players?.find((p) => p.uuid === human.account?.uuid)?.alive === false;
+            const deadCard = page.getByRole('button', { name: /, 나, 사망$/ });
+            const ready = dead ? deadCard.or(talk.phaseLine(page).filter({ hasText: '[낮' })) : abstain.or(deadCard);
+            await expect(ready.first()).toBeVisible({ timeout: 15000 });
         }
         return s;
     });
@@ -372,7 +394,8 @@ async function nicknameOf(t, uuid) {
 
 module.exports = {
     talk, clearOverlays, startTalkGame, goPhase, toDay, toVote, toNight, say, botSay, botNightSay, botEmoji, botLeave,
-    getExecuted, executeBot, jokerBot, overflowX, bgColor, nicknameOf, sleep, BASIC_EMOJI, CHAT_GAP_MS, EMOJI_GAP_MS,
+    getExecuted, executeBot, jokerBot, overflowX, bgColor, nicknameOf, sleep, BASIC_EMOJI, NIGHT_ROLE_OTHER_BG, CHAT_GAP_MS, EMOJI_GAP_MS,
     useWideBoard, rosterRowOf, openRoster, closeRoster, openPlayer, playerItems, pickPlayer, openTrialSheet,
     closeTrialSheet, waitTrialTalk, trialAny, expectTrialOf, expectPlayerStatus, expectRosterCount, closeVoteStatus, expectDayLine,
+    deadRowOf, deathBadgeOf, PLAYER_STATUS,
 };

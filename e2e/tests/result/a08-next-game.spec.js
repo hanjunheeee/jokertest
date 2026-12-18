@@ -1,22 +1,25 @@
 'use strict';
 
-// 돌아온 대기방에서 다음 판 브라우저 시험 (PC) — "다음 게임 설정 유지" 스위치 없음, 5명보다 적으면 시작 단추가 미리 꺼짐·새 사람이 오면 시작, 둘째 판도·둘째 판 끝 뒤도 같은 코드, 결과 화면에 머문 사람은 둘째 판에 안 끌려감, 판 뒤 새 방은 처음 값
+// 돌아온 대기방에서 다음 판 브라우저 시험 (PC) — "다음 게임 설정 유지" 스위치 없음, 정원보다 적으면 시작 단추가 미리 꺼짐·정원을 줄이면 시작, 둘째 판도·둘째 판 끝 뒤도 같은 코드, 결과 화면에 머문 사람은 둘째 판에 안 끌려감, 판 뒤 새 방은 처음 값
 // 목록 A08-판끝-같은방.md 번호 A08-E-037~040·064·065·072
 const { test, expect, ui } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
 const { Table } = require('../../helpers/game');
 const {
-    closeReveals, waitResult, hostGame, waitRoom, blockedDialog, openSetup, stepperValue, selectTab,
+    closeReveals, waitResult, hostGame, waitRoom, blockedDialog, openSetup, stepperValue, selectTab, ROLE_LABEL,
 } = require('../room/roomHelpers');
+const { recommendedCounts } = require('../../helpers/roles');
 const N = require('../ingame/b-night/_night');
+const { shrinkRoomByBot, shrinkRoomByHuman } = require('./_a08-hard-kit');
 
 const U = (x) => x.account.uuid;
 const startButton = (page) => page.getByRole('button', { name: '게임시작' });
-const seats = (page) => page.getByRole('img', { name: /^(준비 완료한 참가자|준비 전 참가자)$/ });
-const readySeats = (page) => page.getByRole('img', { name: '준비 완료한 참가자' });
+// 2026-12-03 대기방 개편: 자리 그림 alt 가 "닉네임, 준비 완료한 참가자" 꼴 → 자리 칸(data-testid)으로 셈
+const seats = (page) => page.locator('[data-testid="matching-participant-seat"]');
+const readySeats = (page) => page.locator('[data-testid="matching-participant-seat"][data-ready]');
 const leaveNotice = (page) => page.getByTestId('result-leave-notice');
-// 5명이 안 돼 "게임시작"이 미리 꺼졌을 때 방장 화면 버튼 줄 위 까닭 글
+// 정원이 다 안 차 "게임시작"이 미리 꺼졌을 때 방장 화면 버튼 줄 위 까닭 글
 const startLockedReason = (page) => page.getByTestId('start-locked-reason');
 const KEEP_SWITCH = '다음 게임 설정 유지';
 
@@ -110,8 +113,10 @@ async function startSecondGame({ t, host, user, humanJoins = true }) {
     const page = user.page;
     let room = null;
     for (const bot of [host, ...t.bots.filter((b) => b !== host)]) room = await botBack(bot, t.gameId);
-    for (const bot of t.bots) await bot.setReady(room.roomId, room.settingsVersion);
     const presets = { [U(t.bots.at(-1))]: 'JOKER' };
+    // 2026-12-05 정원이 다 차야 시작 → 사람이 결과 화면에 남으면 방장 봇이 정원을 봇 수로 줄임
+    if (!humanJoins) room = await shrinkRoomByBot(host, t.bots.length, presets);
+    for (const bot of t.bots) await bot.setReady(room.roomId, room.settingsVersion);
     if (humanJoins) {
         await backToRoom(page);
         await ui.readyUi(page);
@@ -151,7 +156,7 @@ test('A08-E-037 5명 판(사람이 방장): 판 중 설정 창에 채팅·사운
     await expect(dialog.getByTestId('ingame-room-tab-notice')).toHaveCount(0);
 });
 
-test('A08-E-038 6명 판: 사람(방장) + 봇 3만 대기방으로·준비 → "게임시작"이 미리 꺼지고 까닭 글 "5명부터 시작할 수 있습니다. (지금 4명)"이 읽힘 @game', async ({ user, bots }) => {
+test('A08-E-038 6명 판: 사람(방장) + 봇 3만 대기방으로·준비 → "게임시작"이 미리 꺼지고 까닭 글 "정원 6명이 모두 모여야 시작할 수 있습니다. (지금 4명)"이 읽힘 @game', async ({ user, bots }) => {
     const t = await playHumanHosted({ user, bots, total: 6 });
     const page = user.page;
     const me = U(user);
@@ -166,11 +171,11 @@ test('A08-E-038 6명 판: 사람(방장) + 봇 3만 대기방으로·준비 → 
     await expect(seats(page)).toHaveCount(4);
     await expect(readySeats(page)).toHaveCount(4);
 
-    // 4명 이하면 누르기 전에 단추를 꺼 두고 까닭 글을 보임 (결정 2026-11-16 낮 셋째 5번) — 막힘 창은 안 뜸
+    // 정원보다 적으면 누르기 전에 단추를 꺼 두고 까닭 글을 보임 (2026-12-05 정원이 다 차야 시작, 옛 "5명부터") — 막힘 창은 안 뜸
     const start = startButton(page);
     await expect(start).toBeVisible();
     await expect(start).toBeDisabled();
-    await expect(startLockedReason(page)).toHaveText('5명부터 시작할 수 있습니다. (지금 4명)');
+    await expect(startLockedReason(page)).toHaveText('정원 6명이 모두 모여야 시작할 수 있습니다. (지금 4명)');
     await expectReadable(startLockedReason(page));
     await expect(blockedDialog(page)).toHaveCount(0);
     // 판은 안 시작됨
@@ -180,7 +185,7 @@ test('A08-E-038 6명 판: 사람(방장) + 봇 3만 대기방으로·준비 → 
     expect(room.players).toHaveLength(4);
 });
 
-test('A08-E-039 6명 판: 4명만 돌아온 대기방에 판 밖 봇이 코드로 와 준비 → 시작 → 판 화면 @game', async ({ user, bots }) => {
+test('A08-E-039 6명 판: 4명만 돌아온 대기방에 판 밖 봇이 코드로 와 준비 → 정원 6이라 아직 꺼짐 → 방장이 정원 5로 줄임 → 시작 → 판 화면 @game', async ({ user, bots }) => {
     test.setTimeout(180_000);
     const t = await playHumanHosted({ user, bots, total: 6 });
     const page = user.page;
@@ -196,10 +201,16 @@ test('A08-E-039 6명 판: 4명만 돌아온 대기방에 판 밖 봇이 코드�
     // 새 사람(판 밖 봇)이 같은 코드로 들어와 준비 → 5명
     const [fresh] = await bots.spawn(1);
     await fresh.joinByCode(t.roomCode);
-    const room = await waitRoom(me, (r) => r.players.length === 5);
-    await fresh.setReady(room.roomId, room.settingsVersion);
-    await e2e.setRoles({ [me]: 'CITIZEN', [U(fresh)]: 'JOKER' }, { roomId: room.roomId });
+    await waitRoom(me, (r) => r.players.length === 5);
+    // 2026-12-05 정원이 다 차야 시작 → 5명이어도 정원 6이면 꺼짐 (규칙 바뀜) → 방장이 설정 창에서 정원 5로 줄임
     await ui.readyUi(page);
+    await expect(startButton(page)).toBeDisabled();
+    await expect(startLockedReason(page)).toHaveText('정원 6명이 모두 모여야 시작할 수 있습니다. (지금 5명)');
+    const roles = { [me]: 'CITIZEN', [U(fresh)]: 'JOKER' };
+    const room = await shrinkRoomByHuman(user, 5, roles);
+    for (const bot of [...t.bots.slice(0, 3), fresh]) await bot.setReady(room.roomId, room.settingsVersion);
+    await e2e.setRoles(roles, { roomId: room.roomId });
+    if (!(await page.getByRole('button', { name: '준비취소' }).isVisible().catch(() => false))) await ui.readyUi(page);
     await expect(seats(page)).toHaveCount(5);
     await expect(readySeats(page)).toHaveCount(5);
 
@@ -266,11 +277,12 @@ test('A08-E-065 6명 판: 사람은 결과 화면 그대로, 봇 5가 둘째 판
     expect((await t2.state())?.players.map((p) => p.uuid)).not.toContain(me);
 });
 
-test('A08-E-072 5명 판(정원 7·광대 1) 뒤 "로비로" → 게임 설정 화면은 지난 판 값이 아니라 처음 값(정원 10·광대 1) @game', async ({ user, table }) => {
+test('A08-E-072 7명 판(정원 7·광대 1) 뒤 "로비로" → 게임 설정 화면은 지난 판 값이 아니라 처음 값(정원 10·10명 추천 구성 광대 2) @game', async ({ user, table }) => {
     const page = user.page;
+    // 2026-12-05 정원이 다 차야 시작 → 정원 7 판은 7명 (옛 5명·정원 7은 MIN_PLAYERS_NOT_MET)
     const t = await table.setup({
         humans: [user],
-        bots: 4,
+        bots: 6,
         // 광대 1은 처음 값(1)과 같음 → 지난 판 값이 남았는지는 정원·토론 시간 칸으로 가려짐 (광대 처음 값 1, 사용자 결정 2026-11-18)
         settings: { maxPlayers: 7, jokerCount: 1 },
         roles: ({ humans, bots }) => ({ [U(humans[0])]: 'CITIZEN', [U(bots[3])]: 'JOKER' }),
@@ -288,17 +300,18 @@ test('A08-E-072 5명 판(정원 7·광대 1) 뒤 "로비로" → 게임 설정 �
     }
     await waitResult(page);
 
-    // "로비로" → 확인
-    page.once('dialog', (dialog) => { dialog.accept().catch(() => {}); });
+    // "로비로" → 확인 (2026-12 확인 창이 양피지 창 → 공용 ui.answerConfirm)
+    const asked = ui.answerConfirm(page, { accept: true });
     await page.getByRole('button', { name: '로비로', exact: true }).click();
+    expect(await asked, '"로비로" 확인 창').toBe('로비로 나가시겠습니까?');
     await expect(page).toHaveURL(/\/lobby/, { timeout: 15_000 });
 
     await openSetup(page);
     await selectTab(page, '일반');
     // 지난 판 정원 7이 아니라 처음 값 10
     expect(parseInt(await stepperValue(page, '최대 플레이어 수'), 10)).toBe(10);
-    // 광대 수는 처음 값 1 (설정 화면 gameSetupOptions.js의 처음 값)
-    expect(parseInt(await stepperValue(page, '광대(마피아) 플레이어 수'), 10)).toBe(1);
+    // 광대 수는 처음 값 = 정원 10 추천 구성(광대 2) — 2026-12-05 역할 구성 합침, 옛 "광대(마피아) 플레이어 수" 칸은 "광대 인원" 줄로 바뀜
+    expect(parseInt(await stepperValue(page, `${ROLE_LABEL.JOKER} 인원`), 10)).toBe(recommendedCounts(10).JOKER);
     await expect(page.getByRole('checkbox', { name: '코드로만 참가', exact: true })).toHaveAttribute('aria-checked', 'false');
     // 시간도 지난 판(토론 30초)이 아니라 처음 값 60초
     await selectTab(page, '회의&투표');

@@ -4,7 +4,8 @@
 // 목록 A09-끊김-나가기-탈주.md A09-H-020·022·023·036·037·053 — 모이는지만: npx playwright test --list tests/ingame/a09-dead-release-multi.spec.js
 const { test, expect, ui, e2e } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
-const { botsJoinAndReady } = require('../room/roomHelpers');
+const { botsJoinAndReady, createRoomUi } = require('../room/roomHelpers');
+const { customRoleSettings } = require('../../helpers/game');
 const night = require('./b-night/_night');
 const c = require('./c-chat/_lib');
 const A = require('./_a04-multi');
@@ -34,7 +35,9 @@ test('A09-H-020 처형된 ㄱ이 탭을 닫고 새 방에서 ㄴ·ㄷ·봇 2와 
     const seenByA = c.watchSocket(tab);
     H.collectDialogs(tab);
     const fresh = { ...a, page: tab };
-    const room = await A.createRoomFromLobby(fresh);
+    // 2026-12-05 정원이 다 차야 시작 → 새 방 정원 5 (처음 값 정원 10이면 5명으로 시작이 꺼짐)
+    await ui.gotoLobby(tab);
+    const room = await createRoomUi(fresh, { maxPlayers: 5 });
     for (const p of [b, cc]) await ui.joinRoomByCodeUi(p.page, room.roomCode);
     for (const p of [b, cc]) {
         await ui.readyUi(p.page);
@@ -42,7 +45,8 @@ test('A09-H-020 처형된 ㄱ이 탭을 닫고 새 방에서 ㄴ·ㄷ·봇 2와 
     }
     const [j, n] = await bots.spawn(2);
     await botsJoinAndReady([j, n], U(a), room.roomCode);
-    await e2e.setRoles({ [U(a)]: 'CITIZEN', [U(b)]: 'CITIZEN', [U(cc)]: 'CITIZEN', [U(j)]: 'JOKER', [U(n)]: 'CITIZEN' }, { roomId: room.roomId });
+    // 2026-12-05 추천 구성: 5명은 광대 1·의사 1·귀족 3 → 봇 하나는 의사 (구성에 없는 직업은 서버가 바꿔 줌)
+    await e2e.setRoles({ [U(a)]: 'CITIZEN', [U(b)]: 'CITIZEN', [U(cc)]: 'CITIZEN', [U(j)]: 'JOKER', [U(n)]: 'DOCTOR' }, { roomId: room.roomId });
     await ui.readyUi(tab);
     await expect(tab.getByRole('button', { name: '준비취소' })).toBeVisible();
     await tab.getByRole('button', { name: '게임시작' }).click();
@@ -121,7 +125,8 @@ test('A09-H-036 7명 판(사람 2 + 봇 5) 처형된 ㄴ이 관전 중 새로고
 test('A09-H-037 8명 판(사람 2 + 봇 6) 처형된 ㄴ이 나감 → 판 끝(시민 승) → ㄴ 지갑 +1골드 @game @hard @smoke', async ({ user, players, table }) => {
     test.setTimeout(240_000);
     const [a, b] = await H.openPeople(user, players, 2);
-    const t = await H.seat(table, [a, b], { n: 8 });
+    // 2026-12-05 추천 구성: 8명은 광대 2 → 광대 하나 처형으로 판이 끝나게 방장이 광대 1로 조정한 방 (나머지 추천 구성 그대로)
+    const t = await H.seat(table, [a, b], { n: 8, settings: customRoleSettings({ JOKER: 1, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 }) });
     const before = await H.gold(U(b));
     await H.execute(t, U(b));
     await K.pressDeadExit(b.page, { accept: true });
@@ -148,6 +153,15 @@ test('A09-H-053 [지금 동작] 7명 판(사람 2 + 봇 5) 처형된 ㄴ이 다�
     const [joker] = await H.botsBy(t, 'JOKER');
     const end = await H.execute(t, U(joker));
     expect(end.phase).toBe('ENDED');
+    // 손잡이로 단계를 넘겨 ㄱ 화면엔 낮 시작 글 창("지난밤 아무 일도…")이 늦게 뜨기도 함 → 결과 화면 이동은 그 창이 닫힌 뒤 (useInGameResultNavigation hold)
+    // 결과 화면이 될 때까지 그 창이 뜨면 "확인"
+    await expect(async () => {
+        if (!/\/gameresult/.test(a.page.url())) {
+            await night.closeDawnReport(a.page);
+            await night.closeNotices(a.page);
+        }
+        await expect(a.page).toHaveURL(/\/gameresult/, { timeout: 1500 });
+    }).toPass({ timeout: 60_000 });
     await A.expectResult(a.page, H.TEXT.citizenWin);
     await expect(b.page).toHaveURL(/\/game-matching/);
     await expect(b.page.getByText('파티 인원 2명')).toBeVisible();

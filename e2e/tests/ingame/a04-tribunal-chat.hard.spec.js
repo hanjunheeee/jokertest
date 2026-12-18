@@ -29,6 +29,7 @@ test('A04-H-024 재판 채팅: 피고와 투표자 말은 서로 보이고 죽�
     // 피고 말 → 투표자·죽은 사람 화면에 보임 (죽은 사람은 낮 말을 읽기만 함)
     const fromA = A.uniq('피고말');
     await A.sayInTrial(user.page, fromA);
+    const aSaidAt = Date.now();
     await expect(trial.chatLog(b.page)).toContainText(fromA, { timeout: 10000 });
     await expect(trial.chatLog(c.page)).toContainText(fromA, { timeout: 10000 });
     // 투표자 말 → 피고 화면에 보임
@@ -40,6 +41,8 @@ test('A04-H-024 재판 채팅: 피고와 투표자 말은 서로 보이고 죽�
     await A.sayInTrial(c.page, fromC);
     await expect(trial.chatLog(c.page)).toContainText(fromC, { timeout: 10000 });
     // 그 뒤에 보낸 산 사람 말이 도착한 때에도 산 사람 화면엔 죽은 사람 말이 없음
+    // A의 둘째 말은 첫 말 뒤 0.5초가 지나야 받음 (한 사람 채팅 간격 0.5초, 결정.md "첫 낮 — 토론" · A04-B-315·316) → 여유 0.2초 두고 보냄
+    await A.sleepUntil(aSaidAt + 700);
     const marker = A.uniq('뒤에말');
     await A.sayInTrial(user.page, marker);
     await expect(trial.chatLog(b.page)).toContainText(marker, { timeout: 10000 });

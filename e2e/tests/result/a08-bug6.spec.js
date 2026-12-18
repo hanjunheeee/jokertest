@@ -2,7 +2,7 @@
 
 // [받은 버그 6] 판 끝 뒤 방장이 "대기방으로 → 방 삭제 → 방 다시 만들기"를 밟는 브라우저 시험 (PC) — 다른 사람은 끌려가지 않고, 로비 간 사람은 어느 방에든 들어감
 // 목록 A08-판끝-같은방.md 번호 A08-E-066~067(간단)·A08-H-004~006(어려움) (판은 광대 봇이 나가거나 봇 표 처형으로 끝냄)
-const { test, expect } = require('../../helpers/fixtures');
+const { test, expect, ui } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
 const { joinRoomByCodeUi } = require('../../helpers/ui');
@@ -12,14 +12,13 @@ const {
     allAtResult, pressReturn, leaveToLobby, botReturn, seatsOf, expectParty,
 } = require('./_a08-hard-kit');
 
-// 방장이 "방 삭제하기" → 브라우저 확인 창에서 확인 → 대기방 화면을 벗어남, 서버 방 자리도 없음
+// 방장이 "방 삭제하기" → 확인 창에서 확인 → 대기방 화면을 벗어남, 서버 방 자리도 없음
+// 2026-12 확인 창이 양피지 창(appConfirm) → 공용 ui.answerConfirm 로 답함 (옛 waitForEvent('dialog') 로는 안 잡힘)
 async function deleteRoomUi(person) {
     const page = person.page;
-    const asked = page.waitForEvent('dialog', { timeout: 10_000 });
-    const clicking = page.getByRole('button', { name: '방 삭제하기' }).click();
-    const dialog = await asked;
-    await dialog.accept();
-    await clicking;
+    const asked = ui.answerConfirm(page, { accept: true, timeout: 10_000 });
+    await page.getByRole('button', { name: '방 삭제하기' }).click();
+    expect(await asked, '방 삭제 확인 창').toBe('방을 삭제하면 모든 참가자가 나가게 됩니다.\n삭제하시겠습니까?');
     await expect(page).not.toHaveURL(/\/game-matching/, { timeout: 15_000 });
     await expect.poll(() => e2e.roomOf(U(person)), { message: '지운 방 자리 없음' }).toBeNull();
 }

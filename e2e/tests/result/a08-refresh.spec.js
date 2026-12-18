@@ -9,7 +9,8 @@ const { closeReveals, waitResult, createRoomUi, waitRoom } = require('../room/ro
 const N = require('../ingame/b-night/_night');
 
 const U = (x) => x.account.uuid;
-const seats = (page) => page.getByRole('img', { name: /^(준비 완료한 참가자|준비 전 참가자)$/ });
+// 2026-12-03 대기방 개편: 자리 그림 alt 가 "닉네임, 준비 완료한 참가자" 꼴 → 자리 칸(data-testid)으로 셈
+const seats = (page) => page.locator('[data-testid="matching-participant-seat"]');
 const noResultTitle = (page) => page.getByText('게임 결과를 확인할 수 없습니다', { exact: true });
 const backToLobbyButton = (page) => page.getByRole('button', { name: '로비로 돌아가기' });
 

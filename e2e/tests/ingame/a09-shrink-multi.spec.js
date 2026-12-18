@@ -5,6 +5,7 @@
 const { test, expect, e2e } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { hostGame, closeReveals } = require('../room/roomHelpers');
+const { customRoleSettings } = require('../../helpers/game');
 const A = require('./_a04-multi');
 const K = require('./_a09-simple-kit');
 const H = require('./_a09-hard-kit');
@@ -14,7 +15,8 @@ const { U } = H;
 test('A09-H-030 10명 판(사람 4 + 봇 6) ㄴ·ㄷ·ㄹ이 차례로 탭을 닫고 손잡이로 하나씩 탈락 → 7명 판 계속 → 광대 처형으로 시민 승에서 끝 @game @hard', async ({ user, players, table }) => {
     test.setTimeout(300_000);
     const [a, ...others] = await H.openPeople(user, players, 4);
-    const t = await H.seat(table, [a, ...others], { n: 10 });
+    // 2026-12-05 추천 구성: 10명은 광대 2·귀족 2 → "광대 처형으로 시민 승"·사람 넷 귀족을 보려고 방장이 조정한 방 (광대 1·마녀 1, 귀족 4)
+    const t = await H.seat(table, [a, ...others], { n: 10, settings: customRoleSettings({ JOKER: 1, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 1 }) });
     await K.toDay(t);
     for (const p of others) {
         const since = Date.now();
@@ -41,7 +43,8 @@ test('A09-H-044 사람만 5명 판 — 2명 산 채로 나감·1명 탭 닫고 �
     const [a, b, c, d, e] = people;
     const roles = Object.fromEntries(people.map((p) => [U(p), p === a ? 'JOKER' : 'CITIZEN']));
     // 사람이 방장인 판 (봇 없음), 직업은 정해 둠
-    const t = await hostGame({ host: a, guests: [b, c, d, e], roles });
+    // 2026-12-05 추천 구성: 5명은 의사 1 → 광대 1·귀족 4로 방장이 조정한 방 (설정 화면 역할 줄)
+    const t = await hostGame({ host: a, guests: [b, c, d, e], roles, settings: { custom: { JOKER: 1, DOCTOR: 0 } } });
     const s0 = await t.state();
     expect(Object.fromEntries(s0.players.map((p) => [p.uuid, p.role]))).toEqual(roles);
     await closeReveals(people.map((p) => p.page));

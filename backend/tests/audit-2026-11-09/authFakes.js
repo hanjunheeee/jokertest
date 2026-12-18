@@ -130,6 +130,7 @@ const createAuthStore = ({ clock = () => new Date() } = {}) => {
 
     const verification = {
         lockByEmail: async ({ email, purpose }) => data.verifications.find((v) => v.email === email && v.purpose === purpose) ?? null,
+        findByEmail: async ({ email, purpose }) => data.verifications.find((v) => v.email === email && v.purpose === purpose) ?? null,
         createVerification: async (row) => {
             if (hooks.createVerification) hooks.createVerification(row);
             if (data.verifications.some((v) => v.email === row.email && v.purpose === row.purpose)) throw uniqueError('verification');

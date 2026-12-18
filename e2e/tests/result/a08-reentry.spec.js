@@ -2,17 +2,18 @@
 
 // 판 끝 뒤 같은 방에 다시 들어오는 브라우저 시험 (PC, 어려움) — 죽고 나간·탈주·로비 간·새로고침·끊긴 사람의 코드 입장, 추방 3번 기록, 공개 방 목록, 대기방 새로고침, 돌아와서 다음 판
 // 목록 A08-판끝-같은방.md 번호 A08-H-021~023·028·042·043·046·050 (판은 광대 봇이 나가거나 밤 암살로 끝냄, 끊김은 화면 소켓 길목으로)
-const { test, expect } = require('../../helpers/fixtures');
+const { test, expect, ui } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
-const { Table } = require('../../helpers/game');
+const { Table, customRoleSettings } = require('../../helpers/game');
 const { joinRoomByCodeUi } = require('../../helpers/ui');
 const { createRoomUi, botsJoinAndReady, closeReveals, openRoomList, findRoomRow } = require('../room/roomHelpers');
 const N = require('../ingame/b-night/_night');
+const { answerNextConfirm } = require('../room/_a01b-kick-kit');
 const {
     U, TEXT, returnButton, leaveNotice, startButton, openHumans, rolesFor, expectRoles, findJokerBot, seatTable, seatHosted,
     jokerLeaves, killByNight, leaveGameUi, allAtResult, pressReturn, leaveToLobby, botReturn, seatsOf, expectParty, expectRoomCodeShown,
-    codeEntryAlert, readyHumans, startByBot, gateSocket,
+    codeEntryAlert, readyHumans, startByBot, gateSocket, shrinkRoomByBot,
 } = require('./_a08-hard-kit');
 
 const sorted = (list) => [...list].sort();
@@ -25,20 +26,21 @@ async function leaveAsDead(page) {
         await N.closeDawnReport(page);
         await expect(dead).toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 45_000 });
-    // 나가기 확인을 브라우저 확인 창으로 물으면 "확인"
-    const accept = (dialog) => { dialog.accept().catch(() => {}); };
-    page.on('dialog', accept);
+    // 나가기 확인을 물으면 "확인" (2026-12 확인 창이 양피지 창 → 공용 ui.autoAnswerConfirms)
+    const answers = ui.autoAnswerConfirms(page, { accept: true });
     await dead.getByRole('button', { name: '게임 나가기' }).click();
     await expect(page).not.toHaveURL(/\/ingame/, { timeout: 15_000 });
-    page.off('dialog', accept);
+    answers.stop();
 }
 
-// 방장이 "참가자 추방" 창에서 그 사람 줄의 "추방"을 누름 → 그 사람이 방에서 빠질 때까지, 창은 닫아 둠
+// 방장이 "참가자 추방" 창에서 그 사람 줄의 "추방"을 누름 → 확인 창 "확인" → 그 사람이 방에서 빠질 때까지, 창은 닫아 둠
 async function kickUi(hostPage, target) {
     await hostPage.getByRole('button', { name: '참가자 추방' }).click();
     const dialog = hostPage.getByRole('dialog', { name: '플레이어 추방' });
+    const asked = answerNextConfirm(hostPage, true);
     await dialog.getByRole('listitem').filter({ hasText: target.account.nickname })
         .getByRole('button', { name: '추방', exact: true }).click();
+    await asked;
     await expect.poll(() => e2e.roomOf(U(target)), { message: '추방된 사람 방 자리 없음' }).toBeNull();
     if (await dialog.isVisible().catch(() => false)) await hostPage.getByRole('button', { name: '플레이어 추방 닫기' }).last().click();
     await expect(dialog).toHaveCount(0);
@@ -53,7 +55,8 @@ async function fiveEndedTogether(players, table) {
     const t = await table.setup({
         humans: [a, b, c],
         bots: 2,
-        settings: { jokerCount: 2 },
+        // 2026-12-05 추천 구성: 5명은 광대 1·의사 1 → 광대 2·귀족 3으로 방장이 조정한 방
+        settings: customRoleSettings({ JOKER: 2 }),
         roles: ({ bots }) => rolesFor([a, b, c], [a, bots[0]]),
     });
     const [host, victim] = t.bots;
@@ -104,8 +107,8 @@ test('A08-H-021 7명 판(사람 3 + 봇 4): ㄱ 처형 뒤 나감 · ㄴ 산 채
 test('A08-H-022 6명 판(사람 2 + 봇 4): 판 전 방장 ㄱ이 ㄴ을 2번 추방(다시 들어와 판) → 판 끝 → 대기방에서 1번 더 추방 → ㄴ 코드 입장은 추방 거절 글 @game @hard', async ({ players, bots }) => {
     test.setTimeout(420_000);
     const [a, b] = await openHumans(players, 2);
-    // 광대 1 (설정 화면 처음 값과 같음, 확실히 하려고 직접 맞춤)
-    const room = await createRoomUi(a, { jokers: 1 });
+    // 광대 1 (설정 화면 처음 값과 같음, 확실히 하려고 직접 맞춤), 2026-12-05 정원이 다 차야 시작 → 정원 6
+    const room = await createRoomUi(a, { maxPlayers: 6, jokers: 1 });
     for (let i = 0; i < 2; i += 1) {
         await joinRoomByCodeUi(b.page, room.roomCode);
         await expectParty(a.page, 2);
@@ -271,7 +274,10 @@ test('A08-H-050 6명 판(사람 2 + 봇 4): 판 끝 직전 ㄴ이 탭을 닫음 
     for (const bot of backBots) await botReturn(bot, t.gameId);
     await expectParty(a.page, 5);
     const bAgain = { account: b.account, page: again };
-    const t2 = await startByBot(host, [a, bAgain], backBots, rolesFor([a, b], [backBots.at(-1)]));
+    // 2026-12-05 정원이 다 차야 시작 → 광대 봇이 빠져 5명이라 방장 봇이 정원을 5로 줄임
+    const roles2 = rolesFor([a, b], [backBots.at(-1)]);
+    await shrinkRoomByBot(host, 5, roles2);
+    const t2 = await startByBot(host, [a, bAgain], backBots, roles2);
     expect(t2.gameId, '새 판').not.toBe(t.gameId);
     expect((await e2e.game(t2.gameId)).players.map((p) => p.uuid), '둘째 판에 ㄴ 있음').toContain(U(b));
 });

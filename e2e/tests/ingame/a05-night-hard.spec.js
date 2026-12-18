@@ -21,7 +21,7 @@ for (const c of [
 ]) {
     test(`${c.no} 7명 광대 사람 2명이 ${c.name}을 고름: ${c.outcome} @game @hard${c.tag}`, async ({ user, players, table }) => {
         test.setTimeout(240_000);
-        const { g, a, b } = await seatPair({ user, players, table }, { role: 'JOKER', total: 7, settings: { jokerCount: 2 } });
+        const { g, a, b } = await seatPair({ user, players, table }, { role: 'JOKER', total: 7, settings: night.custom({ JOKER: 2, DOCTOR: 1 }) }); // 2026-12-05 추천 구성은 7명 광대 1 → 옛 7명 광대2 구성(의사 1) 직접 구성
         const [first, second] = g.bots.CITIZEN;
         await kit.toNight(g.t, 1);
         await kit.playNight(g.t, {

@@ -7,7 +7,7 @@ const { expectReadable } = require('../../helpers/visible');
 const { Table, customRoleSettings } = require('../../helpers/game');
 const { e2e } = require('../../helpers/internal');
 const { query } = require('../../helpers/db');
-const { readyUi } = require('../../helpers/ui');
+const { readyUi, answerConfirm } = require('../../helpers/ui');
 const { hostGame, botsJoinAndReady, expectPartyCount, resultRow, closeReveals } = require('../room/roomHelpers');
 const { wallet } = require('../store/store-tools');
 const N = require('../ingame/b-night/_night');
@@ -80,11 +80,13 @@ async function roomFromResult(page) {
     await expect(page).toHaveURL(/\/game-matching/, { timeout: 20_000 });
 }
 
-// 결과 화면 "로비로" → 브라우저 확인 창 수락 → 로비
+// 결과 화면 "로비로" → 확인 창 수락 → 로비
+// 2026-12 확인 창이 양피지 창(appConfirm) → 공용 ui.answerConfirm 로 답함 (옛 page.once('dialog') 로는 안 잡힘)
 async function lobbyFromResult(page) {
     await toResult(page);
-    page.once('dialog', (dialog) => { dialog.accept().catch(() => {}); });
+    const asked = answerConfirm(page, { accept: true });
     await page.getByRole('button', { name: '로비로', exact: true }).click();
+    expect(await asked, '"로비로" 확인 창').toBe('로비로 나가시겠습니까?');
     await expect(page).toHaveURL(/\/lobby/, { timeout: 15_000 });
 }
 
@@ -136,7 +138,8 @@ test('A07-H-021 사람 5명 판 끝 뒤 1명 "로비로"·4명 "대기방으로"
 
     // ㄱ 방장, ㄱ·ㄴ 광대 → 1일 밤 둘이 화면으로 같은 시민을 암살 → 광대 2 : 나머지 2 → 광대 승
     const roles = Object.fromEntries(people.map((h, i) => [U(h), i < 2 ? 'JOKER' : 'CITIZEN']));
-    const t = await hostGame({ host: j1, guests: people.slice(1), roles, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명은 의사 1이 들어감 → 광대 2·귀족 3으로 방장이 조정한 방 (설정 화면 역할 줄)
+    const t = await hostGame({ host: j1, guests: people.slice(1), roles, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     expectRoles(await t.state(), roles);
     await N.toTurn(t, 'JOKER', { dayIndex: 1 });
     for (const j of [j1, j2]) await N.nightActUi(j.page, nick(victim), '암살');

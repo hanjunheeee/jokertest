@@ -3,7 +3,7 @@
 // 재판 중 끊김·나가기 어려운 시험: 피고(사람)가 59초 안에 돌아옴·61초 탈락·스스로 나감, 투표자 새로고침·탭 닫힘·61초 탈락 뒤 5초 당김, 끊긴 피고가 처형된 뒤 돌아옴
 // 목록 A04-H-010~015·033 (시험목록/A04-재판.md "브라우저 — 어려움") — 60초는 손잡이 없이 진짜로 기다림
 // 끊겨 탈락한 피고·스스로 나간 피고는 사용자 결정(2026-11-16 오전·낮)대로: "재판 취소"가 아니라 그 사람 사망으로 처리하고 밤
-const { test, expect } = require('../../helpers/fixtures');
+const { test, expect, ui } = require('../../helpers/fixtures');
 const A = require('./_a04-multi');
 
 const { trial } = A;
@@ -172,7 +172,8 @@ test('A04-H-033 끊긴 피고(사람)가 30초 안에 처형된 뒤 돌아오면
     // 돌아옴: 사망 후 선택 창 (사망 글 + 탈주가 아니라는 안내)
     const messages = [];
     const page = await user.context.newPage();
-    page.on('dialog', (dialog) => { messages.push(dialog.message()); dialog.accept().catch(() => {}); });
+    // 확인 창은 이제 양피지 창 (옛 브라우저 창도 같이 받음), 뜬 글은 messages에 모임
+    ui.autoAnswerConfirms(page, { messages });
     await page.goto('/ingame');
     const dead = trial.deadChoice(page);
     await A.calm(page, () => expect(dead).toBeVisible({ timeout: 1000 }), { keepWatching: false, timeout: 45000 });

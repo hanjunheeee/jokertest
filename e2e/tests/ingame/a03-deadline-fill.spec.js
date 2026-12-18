@@ -3,6 +3,7 @@
 // 마감까지 안 낸 표 브라우저 시험 (PC) — 다 안 차면 투표 30초 끝에 판정, 안 낸 표는 기권으로 셈(기권이 많으면 재판 없음)
 // 목록 A03-낮투표.md 번호 A03-E-266~271·278·280 — 시간 끝 규칙이라 손잡이로 안 넘기고 진짜로 기다림(@realtime)
 const { test, expect, ui } = require('../../helpers/fixtures');
+const { recommendedSpecials } = require('../../helpers/roles');
 const { expectReadable } = require('../../helpers/visible');
 const { sleep } = require('../../helpers/wait');
 const L = require('./a-day/_lib');
@@ -20,9 +21,10 @@ const U = (x) => x.account.uuid;
 // uuid → 닉네임 (사람·봇 둘 다 account에 있음)
 const nickOf = (t, uuid) => [...t.bots, ...t.humans].find((x) => U(x) === uuid).account.nickname;
 
-// 자동 구성대로 직업 고정: 사람 시민, 둘째 봇 광대, 그다음 봇부터 의사(6명~)·경비원(8명~)·마녀사냥꾼(10명), 나머지 시민
+// 자동 구성대로 직업 고정: 사람 시민, 첫 봇 시민, 둘째 봇부터 추천 구성 특수 직업 차례(광대→의사→경비원→마녀사냥꾼, 2026-12-05 helpers/roles.js), 나머지 시민
+// → 8~10명은 셋째 봇(X)도 광대 (광대 2)
 function rolesFor(n) {
-    const special = ['JOKER', ...(n >= 6 ? ['DOCTOR'] : []), ...(n >= 8 ? ['GUARD'] : []), ...(n >= 10 ? ['WITCH_HUNTER'] : [])];
+    const special = recommendedSpecials(n);
     return ({ humans, bots }) => {
         const out = {};
         for (const h of humans) out[U(h)] = 'CITIZEN';

@@ -10,7 +10,9 @@ const K = require('../ingame/_a09-simple-kit');
 test('A09-E-100 모바일 8명 판, 봇 2명이 나가도 판이 다음 단계로 계속 @game @smoke', async ({ user, table }) => {
     const page = user.page;
     const t = await K.seat(table, user, { n: 8 });
-    const gone = K.botsOf(t, await t.state(), 'CITIZEN').slice(0, 2);
+    // 2026-12-05 추천 구성: 8명 자동은 귀족 2(사람 1·봇 1)뿐 → 광대 아닌 봇 둘을 고름 (광대 2라 둘이 빠져도 승부 안 남)
+    const first = await t.state();
+    const gone = t.bots.filter((b) => first.players.find((p) => p.uuid === K.U(b))?.role !== 'JOKER').slice(0, 2);
     expect(gone).toHaveLength(2);
     await K.toDay(t);
     await expect(talk.phaseLine(page)).toContainText('낮', { timeout: 15_000 });

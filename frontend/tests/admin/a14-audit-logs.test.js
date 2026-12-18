@@ -1,5 +1,5 @@
-// 관리자 처리 이력 화면 시험: 기록 동작 27개 이름표, 제재 종류 글, 칸 고르면 거름(kind), 판 골드 줄 전후 값 펼쳐 보기
-// 목록 docs/게임_의도_2026-11-15/시험목록/A14-관리자.md A14-F-060~087·125~127, 돌리기(frontend): node --experimental-test-module-mocks --test tests/admin/a14-audit-logs.test.js
+// 관리자 처리 이력 화면 시험: 기록 동작 29개 이름표, 제재 종류 글, 칸 고르면 거름(kind), 판 골드 줄 전후 값 펼쳐 보기
+// 목록 docs/게임_의도_2026-11-15/시험목록/A14-관리자.md A14-F-060~087·125~129, 돌리기(frontend): node --experimental-test-module-mocks --test tests/admin/a14-audit-logs.test.js
 import test from "node:test"
 import assert from "node:assert/strict"
 import { h, render, screen, cleanup, press, settle, callsOf, createFakeServer, act, fireEvent } from "./a14-kit.mjs"
@@ -23,7 +23,7 @@ const kindShown = (row) => {
   return document.querySelector("article p span").textContent
 }
 
-// 기록 동작 → 화면 이름표 (목록: AuditRow.jsx 표 그대로) (값 27)
+// 기록 동작 → 화면 이름표 (목록: AuditRow.jsx 표 그대로) (값 29)
 const ACTION_CASES = [
   ["A14-F-060", "ADMIN_LOGIN", "로그인"],
   ["A14-F-061", "ADMIN_LOGOUT", "로그아웃"],
@@ -52,6 +52,8 @@ const ACTION_CASES = [
   ["A14-F-125", "AD_BANNER_CREATE", "배너 올리기"],
   ["A14-F-126", "AD_BANNER_TOGGLE", "배너 켜기·끄기"],
   ["A14-F-127", "AD_BANNER_DELETE", "배너 지우기"],
+  ["A14-F-128", "VIEW_CHAT_LOG", "채팅 기록 보기"],
+  ["A14-F-129", "CHAT_LOG_DELETE", "채팅 기록 지우기"],
 ]
 for (const [no, action, label] of ACTION_CASES) {
   test(`${no} 기록 동작 이름표: ${action} → "${label}"`, () => {

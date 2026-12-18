@@ -185,7 +185,8 @@ test('A07-E-067 모바일 8명 판(광대 2) 시민이 나가 광대 = 나머지
     const me = U(user);
     const t = await startTalkGame(table, user, {
         bots: 7,
-        settings: { jokerCount: 2, ...PACE },
+        // 2026-12-05 추천 구성: 자동 구성은 광대 수(jokerCount)를 안 받음 → 광대 2는 방장이 정한 구성(custom)으로
+        settings: customRoleSettings({ JOKER: 2 }, PACE),
         roles: ({ bots }) => ({ [me]: 'CITIZEN', [U(bots[0])]: 'JOKER', [U(bots[1])]: 'JOKER' }),
     });
     expectRoles(await t.state(), { [me]: 'CITIZEN', [U(t.bots[0])]: 'JOKER', [U(t.bots[1])]: 'JOKER' });
@@ -209,7 +210,8 @@ test('A07-E-068 모바일 10명 판(광대 2) 광대 봇 둘이 차례로 끊겨
     const me = U(user);
     const t = await startTalkGame(table, user, {
         bots: 9,
-        settings: { jokerCount: 2, ...PACE },
+        // 2026-12-05 추천 구성: 자동 구성은 광대 수(jokerCount)를 안 받음 → 광대 2는 방장이 정한 구성(custom)으로
+        settings: customRoleSettings({ JOKER: 2 }, PACE),
         roles: ({ bots }) => ({ [me]: 'CITIZEN', [U(bots[0])]: 'JOKER', [U(bots[1])]: 'JOKER' }),
     });
     const [j1, j2] = t.bots;

@@ -1,6 +1,6 @@
 'use strict';
 
-// 대기방 추방 브라우저 시험 (PC, 간단) — 받은 버그 7: 한 번 누르면 바로 내보냄·창 글과 실패 글이 보임·쫓겨난 사람 화면·3번 규칙
+// 대기방 추방 브라우저 시험 (PC, 간단) — 받은 버그 7 + 2026-12 확인 창: 줄 "추방" → 확인 창 "확인"이면 내보냄·"취소"면 그대로·창 글과 실패 글이 보임·쫓겨난 사람 화면·3번 규칙
 // 목록 A01b-입장-준비-추방-초대.md 번호 A01-E-581~611 (사람 1 + 봇, 판 안 씀)
 const { test, expect, ui, e2e } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
@@ -8,22 +8,33 @@ const K = require('./_a01b-kick-kit');
 
 const { U, TEXT, hostRoom, guestRoom, kickAfterLeave, kickWithoutAnswer } = K;
 
-test('A01-E-581 [버그 7] 한 번 눌러 바로 내보냄 — 창 닫힘·자리 빠짐·인원 4·확인 칸 안 뜸 (정원 6 · 사람 방장 + 봇 4) @smoke', async ({ user, bots }) => {
+test('A01-E-581 줄 "추방" → 확인 창(대상 닉네임) "확인" → 창 닫힘·자리 빠짐·인원 4 (정원 6 · 사람 방장 + 봇 4) @smoke', async ({ user, bots }) => {
     const page = user.page;
     const { list } = await hostRoom(user, bots, { maxPlayers: 6, botCount: 4 });
     const target = list[0];
-    // 확인 칸이 브라우저 확인 창으로 떠도 잡히게 모아 둠
-    const asked = [];
-    page.on('dialog', (dialog) => { asked.push(dialog.message()); dialog.dismiss().catch(() => {}); });
 
     await K.openKick(page);
-    await K.kickRowButton(page, target).click();
+    await K.pressKickRow(page, target);
 
     await expect(K.kickDialog(page)).toHaveCount(0);
     await K.expectParty(page, 4);
     expect(await K.seatsOf(U(user)), '서버 명단에서 빠짐').not.toContain(U(target));
-    expect(asked, '확인 창 안 뜸').toEqual([]);
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(page.locator('[data-testid="parchment-confirm"]'), '확인 창 닫힘').toHaveCount(0);
+});
+
+test('A01-E-581-2 줄 "추방" → 확인 창 "취소" → 아무도 안 빠짐·추방 창 그대로·오류 글 없음 (정원 6 · 사람 방장 + 봇 4)', async ({ user, bots }) => {
+    const page = user.page;
+    const { list } = await hostRoom(user, bots, { maxPlayers: 6, botCount: 4 });
+    const target = list[0];
+
+    await K.openKick(page);
+    await K.pressKickRow(page, target, { accept: false });
+
+    await expect(K.kickDialog(page), '취소면 추방 창 그대로').toBeVisible();
+    await expect(K.kickRowButton(page, target)).toHaveAccessibleName('추방');
+    await expect(page.getByTestId('kick-error')).toHaveCount(0);
+    await K.expectParty(page, 5);
+    expect(await K.seatsOf(U(user)), '서버 명단 그대로').toContain(U(target));
 });
 
 // 정원마다 꽉 찬 방 (값 6개 = 번호 6개)
@@ -31,14 +42,15 @@ test('A01-E-581 [버그 7] 한 번 눌러 바로 내보냄 — 창 닫힘·자�
     test(`A01-E-${582 + i} [버그 7] 정원 ${max} 꽉 찬 방 → 봇 하나 "추방" 한 번 → 창 닫힘·인원 ${max - 1} (사람 방장 + 봇 ${max - 1})`, async ({ user, bots }) => {
         const page = user.page;
         const { list } = await hostRoom(user, bots, { maxPlayers: max, botCount: max - 1 });
-        await expect(K.capacity(page)).toHaveText(`${max}/${max}`);
+        // "앉은 수/정원" 글은 화면에서 빠짐 (2026-12-03) → 화면 인원 + 서버 정원
+        await K.expectCapacity(page, U(user), max, max);
 
         await K.openKick(page);
-        await K.kickRowButton(page, list.at(-1)).click();
+        await K.pressKickRow(page, list.at(-1));
 
         await expect(K.kickDialog(page)).toHaveCount(0);
         await K.expectParty(page, max - 1);
-        await expect(K.capacity(page)).toHaveText(`${max - 1}/${max}`);
+        await K.expectCapacity(page, U(user), max - 1, max);
         expect(await K.seatsOf(U(user))).toHaveLength(max - 1);
     });
 });
@@ -73,7 +85,7 @@ test('A01-E-590 실패 글이 있는 채 다른 봇 "추방" → 창 닫힘·그
     // 이번엔 나감 알림을 그대로 받음
     gate.drop.clear();
 
-    await K.kickRowButton(page, next).click();
+    await K.pressKickRow(page, next);
 
     await expect(K.kickDialog(page)).toHaveCount(0);
     expect(await K.seatsOf(U(user)), '서버 명단에서 빠짐').not.toContain(U(next));
@@ -217,7 +229,7 @@ test('A01-E-600 "추방" 누른 순간 그 줄 "보내는 중", 다른 줄 단�
     // 서버 답을 잠깐 붙잡아 "보내는 중"을 볼 틈을 만듦 (8초 안에 풂)
     gate.hold();
 
-    await K.kickRowButton(page, target).click();
+    await K.pressKickRow(page, target);
 
     await expect(K.kickRowButton(page, target)).toHaveAccessibleName('추방 보내는 중');
     await expect(K.kickRowButton(page, target)).toHaveText('보내는 중');
@@ -228,13 +240,14 @@ test('A01-E-600 "추방" 누른 순간 그 줄 "보내는 중", 다른 줄 단�
     await K.expectParty(page, 4);
 });
 
-test('A01-E-601 같은 줄 "추방"을 두 번 빠르게 눌러도 한 명만 빠짐·오류 글 없음 (정원 7 · 사람 방장 + 봇 5)', async ({ user, bots }) => {
+test('A01-E-601 같은 줄 "추방"을 두 번 빠르게 눌러도 확인 창 하나·확인 → 한 명만 빠짐·오류 글 없음 (정원 7 · 사람 방장 + 봇 5)', async ({ user, bots }) => {
     const page = user.page;
     const { list } = await hostRoom(user, bots, { maxPlayers: 7, botCount: 5 });
     const [target, ...others] = list;
     await K.openKick(page);
 
-    await K.kickRowButton(page, target).dblclick();
+    await K.pressKickRow(page, target, { how: 'dblclick' });
+    await expect(page.locator('[data-testid="parchment-confirm"]'), '두 번째 확인 창 안 뜸').toHaveCount(0);
 
     await expect(K.kickDialog(page)).toHaveCount(0);
     await K.expectParty(page, 5);
@@ -256,7 +269,7 @@ test('A01-E-602 연달아 두 명 — 추방 → 창 닫힘 → 다시 열어 �
     expect(await K.seatsOf(U(user))).toHaveLength(8);
 });
 
-test('A01-E-603 추방 줄을 키보드로 — Tab으로 "추방"에 가서 Enter → 빠짐·창 닫힘 (정원 6 · 사람 방장 + 봇 4)', async ({ user, bots }) => {
+test('A01-E-603 추방 줄을 키보드로 — Tab으로 "추방"에 가서 Enter → 확인 창도 Enter로 확인 → 빠짐·창 닫힘 (정원 6 · 사람 방장 + 봇 4)', async ({ user, bots }) => {
     const page = user.page;
     const { list } = await hostRoom(user, bots, { maxPlayers: 6, botCount: 4 });
     const target = list[2];
@@ -270,7 +283,7 @@ test('A01-E-603 추방 줄을 키보드로 — Tab으로 "추방"에 가서 Ente
         reached = await button.evaluate((el) => el === document.activeElement);
     }
     expect(reached, 'Tab으로 그 줄 "추방"에 닿음').toBe(true);
-    await page.keyboard.press('Enter');
+    await K.pressKickRow(page, target, { how: 'enter' });
 
     await expect(K.kickDialog(page)).toHaveCount(0);
     await K.expectParty(page, 4);
@@ -369,6 +382,13 @@ test('A01-E-611 쫓겨난 사람 화면이 안 갇힘 — 방 목록에서 "방 
     const { host } = await guestRoom(user, bots, { maxPlayers: 6, botCount: 0 });
     await K.botKick(host, U(user));
     await expect(page).toHaveURL(/\/multiplay/, { timeout: 15_000 });
+    // 2026-12: 방 목록에 "추방 안내" 양피지 창이 뜸 (frontend matching/components/MatchingLobbyNoticeModal.jsx) → 글 확인 뒤 "확인"으로 닫아야 "방 만들기"가 눌림
+    // 제품 화면 문제(보고함): 창 이름(dialog 이름)이 제목 "추방 안내"가 아니라 "게임 시작 불가" (시작 막힘 창 모양 gameStartBlocked 를 그대로 씀) → 고르개는 지금 이름
+    const notice = page.getByRole('dialog', { name: '게임 시작 불가' });
+    await expect(notice.getByRole('heading', { name: '추방 안내' })).toBeVisible();
+    await expect(notice.getByRole('alert')).toHaveText('방장에 의해 대기방에서 추방되었습니다.');
+    await notice.getByRole('button', { name: '확인', exact: true }).click();
+    await expect(notice).toHaveCount(0);
 
     await page.getByRole('button', { name: '방 만들기', exact: true }).click();
 

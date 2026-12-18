@@ -304,16 +304,16 @@ module.exports = function createActions(ctx) {
         throw new Error(`설정 '${label}'을 ${target}로 못 맞춤`);
     }
 
-    // 확인 창 기다렸다 수락하기 → { type, message } (누르기 전에 불러 둠)
+    // 확인 창 기다렸다 수락하기(accept=false면 취소) → { type, message } (누르기 전에 불러 둠)
     // PC 확인 창은 2026-12-03부터 양피지 확인 창(data-testid=parchment-confirm)으로 뜸, 옛 브라우저 확인 창도 받음 → 먼저 뜬 쪽을 받음
-    function armConfirm(frame, { timeoutMs = 15_000 } = {}) {
-        const native = ctx.waitNextDialog({ accept: true, timeoutMs });
+    function armConfirm(frame, { timeoutMs = 15_000, accept = true } = {}) {
+        const native = ctx.waitNextDialog({ accept, timeoutMs });
         const box = frame.locator('[data-testid="parchment-confirm"]');
         const parchment = (async () => {
             await box.waitFor({ state: 'visible', timeout: timeoutMs });
             native.cancel?.();
             const message = (await box.locator('p').allInnerTexts()).map((t) => t.trim()).filter(Boolean).join('\n');
-            await box.getByRole('button', { name: '확인', exact: true }).click({ timeout: 5000 });
+            await box.getByRole('button', { name: accept ? '확인' : '취소', exact: true }).click({ timeout: 5000 });
             return { type: 'confirm', message, at: Date.now() };
         })();
         native.then(() => {}, () => {});
@@ -573,7 +573,8 @@ module.exports = function createActions(ctx) {
         }
     }
 
-    // 대기방에서 참가자 1클릭 추방
+    // 대기방에서 참가자 추방 (줄 "추방" → 확인 창 "확인")
+    // 2026-12-17부터 줄 "추방"을 누르면 양피지 확인 창이 한 번 더 뜸 → 확인까지 눌러야 나감 (e2e _a01b-kick-kit pressKickRow와 같은 흐름)
     async function kickFromRoom(hostSlot, targetSlot) {
         try {
             const frame = await ctx.ensureFrame(hostSlot);
@@ -585,7 +586,20 @@ module.exports = function createActions(ctx) {
             const row = (await exactRow.count()) > 0
                 ? exactRow.first()
                 : dialog.getByRole('listitem').filter({ hasText: target.account.nickname }).first();
-            await click(hostSlot, row.getByRole('button'), `${target.account.nickname} 추방`);
+            let dlgPromise = null;
+            await click(hostSlot, row.getByRole('button'), `${target.account.nickname} 추방`, {
+                beforeClick: () => {
+                    dlgPromise = armConfirm(frame).catch((err) => ({ err }));
+                },
+            });
+            const dlg = await dlgPromise;
+            if (dlg?.err) throw dlg.err;
+            // 확인 창 글 예: "사람2 님을 대기방에서 추방하시겠습니까?" (frontend matching/constants/roomMessages.js buildKickConfirmMessage)
+            await ctx.check(
+                () => textMatches(dlg?.message, `${target.account.nickname} 님을 대기방에서 추방하시겠습니까?`),
+                `추방 확인 창 문구 불일치 (실제: ${dlg?.message})`,
+                { slot: hostSlot },
+            );
             await dialog.waitFor({ state: 'hidden', timeout: 15_000 });
             await ctx.check(async () => !(await ctx.e2e.roomOf(target.account.uuid)), '추방 대상이 대기방에서 안 빠짐', { slot: hostSlot });
             // 12월 3일 개편으로 쫓겨난 쪽 방 목록에 '추방 안내' 양피지 창이 뜸 — 글을 확인하고 '확인'으로 닫아야 다음 입장을 누를 수 있음
@@ -619,12 +633,44 @@ module.exports = function createActions(ctx) {
                 await dlgPromise;
             } else if (await guestLeave.isVisible().catch(() => false)) {
                 await click(slotNo, guestLeave, '방 나가기');
+            } else if (await deleteBtn.isVisible().catch(() => false)) {
+                // 방장 "뒤로"는 df337724(2026-12-14)부터 방 삭제와 같음(양피지 확인 → delete_room) → 승계 나가기 길이 화면에 없음
+                // 눌러 두면 확인 창에서 15초 멈춘 뒤 실패해서, 누르기 전에 까닭을 적어 바로 실패시킴
+                throw new Error('방장 "뒤로"는 이제 방 삭제(확인 창)임 — 화면으로 방장 승계 나가기를 할 수 없음 (deleteRoom: true로 지우거나 장면을 바꿔야 함)');
             } else {
                 await click(slotNo, hostBack, '방 나가기(승계)');
             }
             await frame.waitForURL((u) => !/\/game-matching/.test(u.pathname), { timeout: 15_000 });
         } catch (err) {
             await failAction(slotNo, '방 나가기', err);
+        }
+    }
+
+    // 방장이 대기방 왼쪽 아래 "뒤로" → 방 삭제 확인 창 글 확인 → accept면 확인(방 삭제), 아니면 취소(대기방 그대로) → 창 글
+    // 방장 "뒤로" = 방 삭제 (df337724, 사용자 결정 — e2e A01-E-628과 같은 흐름), 확인 창 글은 frontend matching/constants/roomMessages.js
+    async function hostBackAsksDelete(slotNo, { accept = false } = {}) {
+        try {
+            const frame = await ctx.ensureFrame(slotNo);
+            const hostBack = frame.getByRole('button', { name: '멀티플레이 선택으로 돌아가기' });
+            let dlgPromise = null;
+            await click(slotNo, hostBack, accept ? '뒤로 → 방 삭제 확인' : '뒤로 → 방 삭제 확인 창 취소', {
+                beforeClick: () => {
+                    dlgPromise = armConfirm(frame, { accept }).catch((err) => ({ err }));
+                },
+            });
+            const dlg = await dlgPromise;
+            if (dlg?.err) throw dlg.err;
+            await ctx.check(
+                () => textMatches(dlg?.message, '방을 삭제하면 모든 참가자가 나가게 됩니다.') && textMatches(dlg?.message, '삭제하시겠습니까?'),
+                `방장 뒤로 확인 창 글 불일치 (실제: ${dlg?.message})`,
+                { slot: slotNo },
+            );
+            if (accept) await frame.waitForURL((u) => !/\/game-matching/.test(u.pathname), { timeout: 15_000 });
+            else await ctx.check(() => /\/game-matching/.test(frame.url()), '취소했는데 대기방을 벗어남', { slot: slotNo });
+            return dlg?.message ?? '';
+        } catch (err) {
+            await failAction(slotNo, '방장 뒤로(방 삭제 확인 창)', err);
+            return null;
         }
     }
 
@@ -1251,6 +1297,7 @@ module.exports = function createActions(ctx) {
         updateRoomSettings,
         kickFromRoom,
         leaveRoom,
+        hostBackAsksDelete,
         startGame,
         inspectRoleReveal,
         clearOverlays,

@@ -3,6 +3,7 @@
 // 판 보드·역할 창 모양 브라우저 시험 (PC) — 카드 수·닉네임이 읽힘·카드 색이 서로 다름·창 크기마다 역할 창이 화면 안·내 스킨 그림
 // 목록 A02-판시작-역할.md 번호 A02-E-109~124 — 카드는 첫 낮(손잡이로 감)에 보고, 역할 창은 판이 열리자마자 봄
 const { test, expect, ui } = require('../../helpers/fixtures');
+const { recommendedCounts } = require('../../helpers/roles');
 const { expectReadable } = require('../../helpers/visible');
 const { backend } = require('../../helpers/db');
 const night = require('./b-night/_night');
@@ -13,13 +14,12 @@ const revealDialog = (page) => page.getByRole('dialog', { name: '내 역할 보�
 const cards = (page) => page.locator('[data-ingame-player-nickname]');
 
 /**
- * 직업 수 구성 (결정 "구성 칸": 자동은 6명부터 의사·8명부터 경비원·10명부터 마녀사냥꾼, 직접은 준 것만, 남는 자리 시민)
+ * 직업 수 구성 (2026-12-05 자동은 정원별 추천 구성 helpers/roles.js, 직접은 준 것만, 남는 자리 시민)
  * @example countsOf(10, { custom: { JOKER: 1, DOCTOR: 2 } }) // { JOKER: 1, DOCTOR: 2, GUARD: 0, WITCH_HUNTER: 0, CITIZEN: 7 }
  */
-function countsOf(n, { jokers = 1, custom = null } = {}) {
-    const c = custom
-        ? { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, ...custom }
-        : { JOKER: jokers, DOCTOR: n >= 6 ? 1 : 0, GUARD: n >= 8 ? 1 : 0, WITCH_HUNTER: n >= 10 ? 1 : 0 };
+function countsOf(n, { custom = null } = {}) {
+    if (!custom) return recommendedCounts(n);
+    const c = { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, ...custom };
     c.CITIZEN = n - c.JOKER - c.DOCTOR - c.GUARD - c.WITCH_HUNTER;
     return c;
 }

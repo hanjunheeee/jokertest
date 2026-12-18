@@ -25,9 +25,9 @@ async function placeTimer(page, where) {
     }, where);
 }
 
-// 사람 1(시민) + 봇 4 = 5명 판
+// 사람 1(시민) + 봇 4 = 5명 판 (2026-12-05 추천 구성 광1 의1 귀3)
 function openTable(table, user) {
-    return night.setup(table, { humans: [user], bots: 4, humanRoles: ['CITIZEN'], botRoles: ['JOKER', 'CITIZEN', 'CITIZEN', 'CITIZEN'] });
+    return night.setup(table, { humans: [user], bots: 4, humanRoles: ['CITIZEN'], botRoles: ['JOKER', 'DOCTOR', 'CITIZEN', 'CITIZEN'] });
 }
 
 // 첫 낮까지 손잡이로 (역할 창·낮 안내 닫음)

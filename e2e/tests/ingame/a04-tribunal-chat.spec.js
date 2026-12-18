@@ -1,6 +1,6 @@
 'use strict';
 
-// 재판 창 채팅 브라우저 시험 (PC): 봇 글이 재판 창 채팅에 보임, 피고도 말함, 죽은 사람 글은 산 사람 화면에 없음, 죽은 사람 화면엔 "죽은 사람끼리", 5초 동안에도 채팅 됨
+// 재판 창 채팅 브라우저 시험 (PC): 봇 글이 재판 창 채팅에 보임, 피고도 말함, 죽은 사람 글은 산 사람 화면에 없음, 죽은 사람 화면엔 "죽은 사람끼리" 표시 없음(12-03 없앰), 5초 동안에도 채팅 됨
 // 목록 docs/게임_의도_2026-11-15/시험목록/A04-재판.md A04-E-085·087·089·090·173
 const { test, expect, ui } = require('../../helpers/fixtures');
 const c = require('./c-chat/_lib');
@@ -80,7 +80,7 @@ test('A04-E-089 PC 8명 판 2일 재판 중 죽은 봇이 글을 씀 → 산 투
     await K.expectVoteButtons(page);
 });
 
-test('A04-E-090 PC 7명 판 죽은 내가 2일 재판을 봄 → 재판 창 채팅에 "죽은 사람끼리" 표시가 읽힘 @game', async ({ user, table }) => {
+test('A04-E-090 PC 7명 판 죽은 내가 2일 재판을 봄 → 재판 창 채팅에 "죽은 사람끼리" 표시 없음, 내 글은 죽은 사람 채널 @game', async ({ user, table }) => {
     const t = await K.seat(table, user, { n: 7 });
     const page = user.page;
     await K.toFirstDay(t);
@@ -89,8 +89,8 @@ test('A04-E-090 PC 7명 판 죽은 내가 2일 재판을 봄 → 재판 창 채�
     await K.expectTribunal(page);
     await K.expectNotice(page, TEXT.DEAD);
     await chatReady(page);
-    // 표시 칸은 누름이 통과하는 칸이라 가려짐 검사는 뺌
-    await K.readable(K.tribunal(page).getByText('죽은 사람끼리', { exact: true }), { uncovered: false });
+    // "죽은 사람끼리" 표시는 2026-12-03 화면 개편(b0e78a29)에서 없앰 (2026-12-18 사용자 확인) → 표시 없음
+    await expect(K.tribunal(page).getByText('죽은 사람끼리', { exact: true })).toHaveCount(0);
     // 내 글은 죽은 사람끼리 채널로 감 → 산 봇은 못 받음
     const text = c.uniq('죽은내글');
     await sayInTribunal(page, text);

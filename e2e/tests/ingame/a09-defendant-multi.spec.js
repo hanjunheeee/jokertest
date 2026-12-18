@@ -2,7 +2,7 @@
 
 // 끊긴 피고 어려운 브라우저 시험 (PC, 사람 2명) — 재판 도중 피고가 탭을 닫고 손잡이 탈락하면 그 사람 사망·밤(결정), 60초 전에 처형되면 탈주 아님
 // 목록 A09-끊김-나가기-탈주.md A09-H-042·049, 끊긴 피고는 사용자 결정(2026-11-16 오전 둘째 11번)대로 — 모이는지만: npx playwright test --list tests/ingame/a09-defendant-multi.spec.js
-const { test, expect } = require('../../helpers/fixtures');
+const { test, expect, ui } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const A = require('./_a04-multi');
 const K = require('./_a09-simple-kit');
@@ -60,7 +60,10 @@ test('A09-H-049 7명 판(사람 2 + 봇 5, 재판 120초) 피고 ㄴ이 재판 �
     const dead = await K.waitDeadChoice(tab);
     await expect(dead).toContainText('당신은 사망했습니다.');
     await expect(dead).toContainText('사망한 뒤라 나가도 탈주가 아니며');
+    // 2026-12 나가기 확인이 양피지 창 → 공용 ui.answerConfirm 로 "확인" (collectDialogs 는 브라우저 창만 받음)
+    const asked = ui.answerConfirm(tab, { accept: true });
     await dead.getByRole('button', { name: '게임 나가기' }).click();
+    expect(await asked, '나가기 확인 창').toContain('게임에서 나가시겠습니까?');
     await expect(tab).not.toHaveURL(/\/ingame/, { timeout: 15_000 });
     await K.createRoomOk(tab);
     expect(await H.desertionRows(U(b)), '탈주 줄 없음').toEqual([]);

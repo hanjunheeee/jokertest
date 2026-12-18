@@ -65,7 +65,8 @@ test('A09-H-028 [5명 방] 사람 2 + 봇 3, ㄴ 오프라인(15초 안) → 방
     test.setTimeout(180_000);
     const [a, b] = await H.openPeople(user, players, 2);
     const gate = await H.socketGate(b);
-    const room = await createRoomUi(a);
+    // 2026-12-05 정원이 다 차야 시작 → 정원 5 (옛 기본 정원 10이면 단추가 미리 꺼져 연결 거절까지 못 감)
+    const room = await createRoomUi(a, { maxPlayers: 5 });
     await ui.joinRoomByCodeUi(b.page, room.roomCode);
     await ui.readyUi(b.page);
     await expect(b.page.getByRole('button', { name: '준비취소' })).toBeVisible();

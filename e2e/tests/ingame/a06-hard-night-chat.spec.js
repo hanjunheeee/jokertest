@@ -31,13 +31,14 @@ async function pick(t, match) {
 
 /**
  * 판 차리기: 사람 여럿 + 봇, 직업을 전부 정하고 서버 값으로 한 번 확인 → 역할 확인 창 닫음
- * counts를 주면 직접 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 자동 구성
+ * counts를 주면 그 직접 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 정한 직업 그대로 센 직접 구성
  */
 async function seat(table, humans, { humanRoles, botRoles, counts = null }) {
     const t = await table.setup({
         humans,
         bots: botRoles.length,
-        settings: counts ? customRoleSettings(counts, SLOW) : { ...SLOW },
+        // 2026-12-05 추천 구성: 자동이면 5명도 의사 1 등이라 정한 직업이 안 맞음 → 정한 직업 그대로 방장이 구성
+        settings: customRoleSettings(counts ?? c.roleCountsOf([...humanRoles, ...botRoles]), SLOW),
         roles: ({ bots }) => ({
             ...Object.fromEntries(humans.map((h, i) => [h.account.uuid, humanRoles[i]])),
             ...Object.fromEntries(bots.map((b, i) => [b.account.uuid, botRoles[i]])),

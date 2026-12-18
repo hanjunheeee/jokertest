@@ -2,7 +2,8 @@
 
 // PC 방 만들기 브라우저 시험 — 정원 5~10 × 코드로만 참가, 칸 끝값 단추, 지운 3칸 없음, 재판이 투표 따라감, 방 이름·방장 준비 안 됨·연타·처음 값·코드 글자·복사·키보드
 // 목록 A01a-방만들기-설정-시작.md 번호 A01-E-001~019·025~032, 돌리지 않고 모임만: npx playwright test --list tests/room/a01-create.spec.js
-const { test, expect, E2E } = require('../../helpers/fixtures');
+const { test, expect, E2E, ui } = require('../../helpers/fixtures');
+const { recommendedCounts } = require('../../helpers/roles');
 const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
 const { readySilhouettes } = require('./roomHelpers');
@@ -22,8 +23,9 @@ const notReadySeats = (page) => page.getByRole('img', { name: '준비 전 참가
             test(`${id} 정원 ${max}·코드로만 참가 ${code ? '켬' : '끔'} → 대기방 "1/${max}", 코드 6자리 보임, 서버 정원·공개 방식 맞음${smoke}`, async ({ user }) => {
                 const page = user.page;
                 const room = await K.createRoomOn(user, { maxPlayers: max, code });
-                await expect(K.capacity(page)).toHaveText(`1/${max}`);
-                await expectReadable(K.capacity(page));
+                // "앉은 수/정원" 글은 2026-12-03 화면 개편으로 빠짐 → 화면 "파티 인원 1명"(읽힘) + 서버 정원
+                await K.expectCapacity(page, K.U(user), 1, max);
+                await expectReadable(page.getByText('파티 인원'));
                 const shown = await K.openShownCode(page);
                 expect(shown.code).toMatch(/^[A-Z0-9]{6}$/);
                 expect(shown.code, '화면 코드 = 서버 코드').toBe(room.roomCode);
@@ -80,8 +82,9 @@ test('A01-E-026 만든 직후 방장 칸은 준비 표시 없음("대기중"), �
     const room = await K.createRoomOn(user);
     await expect(readySilhouettes(page)).toHaveCount(0);
     await expect(notReadySeats(page)).toHaveCount(1);
-    // 자리 글은 누르기를 안 받는 글(pointer-events:none)이라 가운데 점 검사가 늘 아래 그림을 집음 → 가려짐 검사만 뺌
-    await expectReadable(page.getByText('대기중', { exact: true }), { uncovered: false });
+    // 2026-12-03 화면 개편: 자리 밑 "대기중" 글이 빠짐 → 준비 표시는 실루엣 그림(alt "닉네임, 준비 전 참가자")·자리 data-ready로 봄
+    await ui.expectSeatStates(page, ['waiting']);
+    await expect(page.getByRole('img', { name: `${K.nick(user)}, 준비 전 참가자`, exact: true })).toBeVisible();
     await expectReadable(page.getByRole('button', { name: '준비완료' }));
     expect(room.players.find((p) => p.uuid === K.U(user))?.isReady).toBe(false);
 });
@@ -98,10 +101,13 @@ test('A01-E-027 "게임 만들기" 빠르게 세 번 → 이 사람 방은 1개'
     await expect.poll(async () => (await K.listedTitled(probe, K.titleOf(user))).length).toBe(1);
 });
 
-test('A01-E-028 안 건드리고 만듦 → 정원 10·광대 1·토론 60·투표 60·밤 90·자동', async ({ user }) => {
+// 2026-12-05 구성 하나로 합침: 안 건드리면 정원 10 추천 구성(광2 의2 경2 마2)이 직접(custom) 구성으로 저장됨 (옛 기대: 광대 1·자동)
+test('A01-E-028 안 건드리고 만듦 → 정원 10·추천 구성(광대 2·의사 2·경비원 2·마녀사냥꾼 2, custom)·토론 60·투표 60·밤 90', async ({ user }) => {
     const room = await K.createRoomOn(user);
+    const { CITIZEN, ...recommended } = recommendedCounts(10);
     expect(room.settings).toMatchObject({
-        maxPlayers: 10, jokerCount: 1, dayDiscussionTime: 60, dayVoteTime: 60, nightActionTime: 90, roleCompositionMode: 'auto',
+        maxPlayers: 10, jokerCount: recommended.JOKER, dayDiscussionTime: 60, dayVoteTime: 60, nightActionTime: 90, roleCompositionMode: 'custom',
+        roleCounts: recommended,
     });
 });
 

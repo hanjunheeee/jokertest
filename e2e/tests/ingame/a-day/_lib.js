@@ -7,9 +7,41 @@ const bannedWords = require('../../../helpers/bannedWords');
 const { chatLog, closeQuietDawn } = require('../../../helpers/ui');
 const { customRoleSettings } = require('../../../helpers/game');
 const { sleep } = require('../../../helpers/bots');
+const { recommendedCounts } = require('../../../helpers/roles');
 
 // 역할 직접 구성 (작은 판에서도 의사·경비원·마녀사냥꾼 넣기), 광대 수는 jokerCount와 같아야 함
 const customRoles = customRoleSettings;
+
+// 사람이 다 귀족인 n명 판 구성 (2026-12-05 정원별 추천 구성 helpers/roles.js 바탕)
+// 귀족 자리가 사람 수보다 적으면 마녀사냥꾼 → 경비원 → 의사 차례로 하나씩 줄여 귀족 자리를 늘림 (광대 수는 추천 그대로)
+// → { counts, changed } 예: dayRoleCounts(5, 4) → { counts: { JOKER:1, DOCTOR:0, GUARD:0, WITCH_HUNTER:0, CITIZEN:4 }, changed: true }
+function dayRoleCounts(n, citizenHumans = 0) {
+    const counts = recommendedCounts(n);
+    let changed = false;
+    for (const role of ['WITCH_HUNTER', 'GUARD', 'DOCTOR', 'WITCH_HUNTER', 'GUARD', 'DOCTOR']) {
+        if (counts.CITIZEN >= citizenHumans) break;
+        if (counts[role] === 0) continue;
+        counts[role] -= 1;
+        counts.CITIZEN += 1;
+        changed = true;
+    }
+    if (counts.CITIZEN < citizenHumans) throw new Error(`${n}명 판에 귀족 사람 ${citizenHumans}명 자리 없음`);
+    return { counts, changed };
+}
+
+/** 위 구성의 직업 줄 (광대 → 의사 → 경비원 → 마녀사냥꾼 → 귀족), 길이 n */
+function dayRoleList(n, citizenHumans = 0) {
+    const { counts } = dayRoleCounts(n, citizenHumans);
+    return ['JOKER', 'DOCTOR', 'GUARD', 'WITCH_HUNTER', 'CITIZEN'].flatMap((r) => Array(counts[r]).fill(r));
+}
+
+/** 위 구성 방 설정: 추천 구성 그대로면 {} (자동), 줄였으면 방장 직접 구성 */
+function dayRoleSettings(n, citizenHumans = 0) {
+    const { counts, changed } = dayRoleCounts(n, citizenHumans);
+    if (!changed) return {};
+    const { CITIZEN, ...special } = counts;
+    return customRoleSettings(special);
+}
 
 /** 판 요약을 조건 맞을 때까지 기다림 (단계를 넘기지 않음) */
 async function waitState(t, match, { timeout = 20000, message = '판 상태 기다림' } = {}) {
@@ -183,7 +215,7 @@ async function timerSeconds(page) {
 }
 
 module.exports = {
-    customRoles, waitState, closeNotice, keepWatching, closeReveal, toDay, toVote, botVote, botsVote, resolveVote,
+    customRoles, dayRoleCounts, dayRoleList, dayRoleSettings, waitState, closeNotice, keepWatching, closeReveal, toDay, toVote, botVote, botsVote, resolveVote,
     botTribunal, botsTribunal, resolveTribunal, playerOf, nickOf, uuidOf, card, selfCard, cardAction, voteUi,
     expectVotedFor, readVoteStatus, sendChatOk, chatLog, botChat, addBannedWords, randomWord, timerSeconds, sleep,
 };

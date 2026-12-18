@@ -47,7 +47,11 @@ test('A09-E-089 모바일 6명 판, 오프라인 59초 → 온라인 → 산 채
     await clearOverlays(page);
     await expectRosterCount(page, 6, { timeout: 30_000 });
     await expectPlayerStatus(page, user.account.nickname, null);
-    await expectReadable(talk.phaseLine(page));
+    // 59초 동안 낮 토론이 끝나 밤 "단계 전환 안내"가 늦게 뜰 수 있음 → 닫기·읽기를 같이 다시 함 (a09-defendant와 같음)
+    await expect(async () => {
+        await clearOverlays(page);
+        await expectReadable(talk.phaseLine(page), { timeout: 1500 });
+    }).toPass({ timeout: 15_000 });
 
     // 60초(+1.5초)가 지나도 판에 산 채로 남아 있음
     await K.sleepUntil(droppedAt + K.GRACE_MS + K.SLACK_MS);

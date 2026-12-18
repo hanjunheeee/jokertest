@@ -10,6 +10,7 @@ const { api, botApi } = require('../../helpers/friends');
 const { openFriendPanel, openTab } = require('../lobby/lobbyHelpers');
 const { openRoomList, findRoomRow } = require('../room/roomHelpers');
 const K = require('./_a09-simple-kit');
+const { customRoleSettings } = require('../../helpers/game');
 
 // 판 앉히고 첫 낮에서 산 채로 나감 → 방 목록 화면
 async function desert(table, user, n) {
@@ -152,7 +153,8 @@ test('A09-E-113 PC 5명 판, 방 만들기 거절 뒤 "게임 만들기" 단추�
 
 test('A09-E-115 PC 8명 판, 판 끝 → 결과 화면에서 탭 닫음 → 새 탭 방 만들기 됨 (탈주 아님) @game', async ({ user, table }) => {
     test.setTimeout(180_000);
-    const t = await K.seat(table, user, { n: 8 });
+    // 2026-12-05 추천 구성: 8명은 광대 2 → 광대 하나 처형으로 판을 끝내려 방장이 광대 1로 조정한 방 (나머지는 추천 구성 그대로)
+    const t = await K.seat(table, user, { n: 8, settings: customRoleSettings({ JOKER: 1, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 }) });
     await K.toCitizenWin(t, user.page);
     await user.page.close();
     const tab = await user.context.newPage();

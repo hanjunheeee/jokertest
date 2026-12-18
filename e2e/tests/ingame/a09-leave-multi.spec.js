@@ -85,7 +85,9 @@ test('A09-H-035 6명 판(사람 2 + 봇 4) ㄱ·봇은 다 내고 ㄴ만 안 냄
     const [a, b] = await H.openPeople(user, players, 2);
     const t = await H.seat(table, [a, b], { n: 6 });
     await H.toVote(t, [a.page]);
-    const [x, y] = await H.botsBy(t, 'CITIZEN');
+    // 2026-12-05 추천 구성: 6명은 귀족 3(사람 둘 포함)이라 귀족 봇이 1명 → 광대 아닌 봇 둘 (귀족 먼저)
+    const s0 = await t.state();
+    const [x, y] = t.bots.filter((bot) => K.roleOf(s0, U(bot)) !== 'JOKER');
     await A.dayVoteUi(a.page, nick(x));
     expect((await x.request('cast_day_vote', { gameId: t.gameId, targetId: U(y) }))?.ok).toBe(true);
     await A.botsDayVote(t, U(x), t.bots.filter((bot) => bot !== x));

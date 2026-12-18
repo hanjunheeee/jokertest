@@ -13,7 +13,8 @@ for (const c of [
     { no: 'A05-E-142', same: false, name: '서로 다른 시민', outcome: '아무도 안 죽음', tag: '' },
 ]) {
     test(`${c.no} 모바일 7명 광대2 광대 사람과 광대 봇이 ${c.name}을 고름: ${c.outcome} @game${c.tag}`, async ({ user, table }) => {
-        const g = await kit.seat(table, { humans: [user], bots: 6, humanRoles: ['JOKER'], botRoles: ['JOKER', 'DOCTOR'], settings: { jokerCount: 2 } });
+        // 2026-12-05 추천 구성: 자동 구성은 광대 수(jokerCount)를 안 받음 → 옛 7명 광대2 구성(광대2·의사1)을 방장이 정한 구성(custom)으로
+        const g = await kit.seat(table, { humans: [user], bots: 6, humanRoles: ['JOKER'], botRoles: ['JOKER', 'DOCTOR'], settings: night.custom({ JOKER: 2, DOCTOR: 1 }) });
         const page = user.page;
         const [ally] = g.bots.JOKER;
         const [mine, other] = g.bots.CITIZEN;

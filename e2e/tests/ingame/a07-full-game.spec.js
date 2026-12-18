@@ -129,7 +129,8 @@ test('A07-H-001 사람 5명 판 처음부터 끝까지 시민 승 — 화면으�
     const [joker, ...citizens] = people;
     const before = await Promise.all(people.map((h) => goldOf(U(h))));
     const roles = Object.fromEntries(people.map((h) => [U(h), h === joker ? 'JOKER' : 'CITIZEN']));
-    const t = await hostGame({ host: joker, guests: citizens, roles, settings: { jokers: 1 } });
+    // 2026-12-05 추천 구성: 5명 자동은 의사 1 → 시험 뜻(광대 N·나머지 귀족)대로 방장이 역할 줄을 맞춤
+    const t = await hostGame({ host: joker, guests: citizens, roles, settings: { custom: { JOKER: 1, DOCTOR: 0 } } });
     expectRoles(await t.state(), roles);
 
     // 1일 낮: 시민 넷이 광대를 찍고 광대는 기권 → 다섯 다 내서 5초 뒤 재판
@@ -157,7 +158,8 @@ test('A07-H-002 사람 5명 판(광대 2) 처음부터 끝까지 광대 승 — 
     const people = await openHumans(players, 5);
     const [j1, j2, victim] = people;
     const roles = Object.fromEntries(people.map((h, i) => [U(h), i < 2 ? 'JOKER' : 'CITIZEN']));
-    const t = await hostGame({ host: j1, guests: people.slice(1), roles, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명 자동은 의사 1 → 시험 뜻(광대 N·나머지 귀족)대로 방장이 역할 줄을 맞춤
+    const t = await hostGame({ host: j1, guests: people.slice(1), roles, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     expectRoles(await t.state(), roles);
 
     // 1일 낮은 아무도 안 찍어 재판 없이 밤 → 광대 차례에 둘이 같은 시민을 고름 → 광대 2 : 나머지 2
@@ -223,7 +225,8 @@ test('A07-H-004 사람 5 + 봇 5 = 10명 판 처음부터 끝까지 → 사람 �
     const t = await table.setup({
         humans: people,
         bots: 5,
-        settings: PACE,
+        // 2026-12-05 추천 구성: 10명 자동은 광대 2·귀족 2 → 광대 하나 처형으로 끝나고 사람 다섯이 귀족이게 옛 구성(광대 1·의사·경비원·마녀사냥꾼 1)을 방장이 정함
+        settings: customRoleSettings({ JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 }, PACE),
         roles: ({ bots }) => ({ [U(bots[0])]: 'JOKER', [U(bots[1])]: 'WITCH_HUNTER', ...humanRoles }),
     });
     const [jokerBot, hunterBot] = t.bots;

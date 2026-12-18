@@ -6,7 +6,8 @@ const { test, expect } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { customRoleSettings, Table } = require('../../helpers/game');
 const { e2e } = require('../../helpers/internal');
-const { readyUi } = require('../../helpers/ui');
+const { readyUi, partyCountText } = require('../../helpers/ui');
+const { oneJokerSettings } = require('./_a08-hard-kit');
 const {
     closeReveals, waitResult, hostGame, createRoomUi, waitRoom, botsJoinAndReady, stepperValue, setStepper, selectTab,
 } = require('../room/roomHelpers');
@@ -16,11 +17,12 @@ const U = (x) => x.account.uuid;
 const returnButton = (page) => page.getByRole('button', { name: '대기방으로' });
 const lobbyButton = (page) => page.getByRole('button', { name: '로비로', exact: true });
 // 대기방 자리 그림 (사람 자리만 — "방장 자리" 칸은 안 셈)
-const seats = (page) => page.getByRole('img', { name: /^(준비 완료한 참가자|준비 전 참가자)$/ });
+// 2026-12-03 대기방 개편: 자리 그림 alt 가 "닉네임, 준비 완료한 참가자" 꼴 → 자리 칸(data-testid)으로 셈
+const seats = (page) => page.locator('[data-testid="matching-participant-seat"]');
 const settingsDialog = (page) => page.getByRole('dialog', { name: '방 설정 변경' });
 const codeOnlyBox = (page) => page.getByRole('checkbox', { name: '코드로만 참가', exact: true });
-// 대기방 방 정보 줄의 "앉은 수/정원" 숫자 칸 (결정 2026-11-16 오전 2번 — 보이는 글 "10/10", 읽어 주는 글 "앉은 사람 10명, 정원 10명")
-const seatCount = (page) => page.getByTestId('matching-party-capacity');
+// 대기방 인원 머리말 (2026-12-03 개편: "10/10" 정원 글 빠짐 → 읽어 주는 글 "파티 인원 N명", 정원은 서버 값으로 봄)
+const seatCount = (page, n) => page.locator(`[aria-label="${partyCountText(n)}"]`);
 // 대기방 방 정보 줄의 방 이름 칸 (결정 2026-11-16 오전 1번)
 const roomTitle = (page) => page.getByTestId('matching-room-title');
 
@@ -52,6 +54,8 @@ async function playBotHosted({ user, table, total }) {
     const t = await table.setup({
         humans: [user],
         bots: total - 1,
+        // 2026-12-05 추천 구성: 8명부터 광대 2 → 광대 1로 조정 (처형할 광대 봇이 하나여야 판이 끝남)
+        settings: oneJokerSettings(total, 1),
         roles: ({ humans, bots }) => ({ [U(humans[0])]: 'CITIZEN', [U(bots.at(-1))]: 'JOKER' }),
     });
     const joker = await planExecution(t, user);
@@ -66,8 +70,10 @@ async function playBotHosted({ user, table, total }) {
  */
 async function playHumanHosted({ user, bots, total, settings = {} }) {
     const botList = await bots.spawn(total - 1);
+    // 2026-12-05 추천 구성: 8명부터 광대 2 → 광대 1로 조정 (처형할 광대 봇이 하나여야 판이 끝남)
+    const fit = oneJokerSettings(total, 1);
     const t = await hostGame({
-        host: user, botList, settings,
+        host: user, botList, settings: fit.roleCounts ? { custom: fit.roleCounts, ...settings } : settings,
         roles: { [U(user)]: 'CITIZEN', [U(botList.at(-1))]: 'JOKER' },
     });
     await planExecution(t, user);
@@ -256,11 +262,12 @@ test('A08-E-053 10명 판 끝 → 사람 + 봇 9 전원 "대기방으로" → �
     await backToRoom(page);
 
     await expect(seats(page)).toHaveCount(10);
-    await expect(seatCount(page).locator('[aria-hidden="true"]')).toHaveText('10/10');
-    await expect(seatCount(page)).toContainText('앉은 사람 10명, 정원 10명');
-    await expectReadable(seatCount(page));
+    await expect(seatCount(page, 10)).toHaveCount(1);
+    await expectReadable(seatCount(page, 10));
     const room = await waitRoom(U(user), (r) => r.players.length === 10);
     expect(room.roomCode).toBe(t.roomCode);
+    // 정원 글은 화면에서 빠짐 → 정원은 서버 값으로 봄
+    expect(room.settings?.maxPlayers, '서버 방 정원').toBe(10);
 });
 
 test('A08-E-054 8명 자동 구성 판 끝 → 돌아온 대기방 설정 "역할 구성"이 "자동" 그대로 @game', async ({ user, bots }) => {

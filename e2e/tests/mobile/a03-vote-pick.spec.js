@@ -3,24 +3,18 @@
 // 모바일 낮 표 고르기 시험: 고를 수 있는 사람(나 빼고 산 사람)·죽은 사람·죽은 나·기권·토론 안내·새로고침·안 보이는 표·판정 뒤·동료 광대·현황 창
 // 목록 A03-낮투표.md A03-E-129~139 홀수·141·143·145·147·149·151·153·155·159 (모바일 몫), 돌리지 않고 모임만: npx playwright test --list tests/mobile/a03-vote-pick.spec.js
 const { test, expect } = require('../../helpers/fixtures');
+const { recommendedRoleList } = require('../../helpers/roles');
 const { customRoleSettings } = require('../../helpers/game');
 const { expectReadable } = require('../../helpers/visible');
 const {
     talk, startTalkGame, toDay, toVote, toNight, clearOverlays, getExecuted, executeBot,
-    rosterRowOf, openRoster, closeRoster, openPlayer, playerItems, pickPlayer, openTrialSheet,
+    rosterRowOf, deadRowOf, openRoster, closeRoster, openPlayer, playerItems, pickPlayer, openTrialSheet,
 } = require('./_talk');
 
 // ── 이 파일 도우미 (공용으로 올릴 후보: 모바일 낮 투표 묶음) ──
 
-// 자동 역할 구성 (광대 1, 6명부터 의사, 8명부터 경비원, 10명부터 마녀사냥꾼, 남는 자리 시민)
-function autoRoles(n) {
-    const list = ['JOKER'];
-    if (n >= 6) list.push('DOCTOR');
-    if (n >= 8) list.push('GUARD');
-    if (n >= 10) list.push('WITCH_HUNTER');
-    while (list.length < n) list.push('CITIZEN');
-    return list;
-}
+// 자동 역할 구성 = 정원별 추천 구성 (2026-12-05 추천 구성: 5명도 의사 1, 6명 경비원, 7명 마녀사냥꾼, 8명부터 광대·의사 2 — helpers/roles.js)
+const autoRoles = (n) => recommendedRoleList(n);
 
 // 봇 직업 차례: 시민 먼저·광대 마지막 → 봇 0·1(X·Y)은 늘 시민이라 재판·퇴장에도 판이 안 끝남
 const BOT_ORDER = ['CITIZEN', 'WITCH_HUNTER', 'GUARD', 'DOCTOR', 'JOKER'];
@@ -195,8 +189,9 @@ async function dayTwoVoteAfter(t, page, { killMe = false, victim = null } = {}) 
     await t.advanceUntil((s) => s.phase === 'DAY' && s.dayIndex === 2 && s.dayPhase === 'DAY_DISCUSSION');
     await clearOverlays(page);
     await t.advanceUntil((s) => s.phase === 'DAY' && s.dayIndex === 2 && s.dayPhase === 'DAY_VOTE');
-    // 낮 안내가 뜬 뒤 닫히고 판 화면이 투표 단계가 될 때까지 (산 사람은 기권 단추, 죽은 나는 채팅방 "죽은 사람끼리" 띠)
-    const ready = page.getByRole('button', { name: '기권' }).or(talk.deadBanner(page)).first();
+    // 낮 안내가 뜬 뒤 닫히고 판 화면이 투표 단계가 될 때까지 (산 사람은 기권 단추, 죽은 나는 단계 줄 "[낮")
+    // 2026-12-03 화면 개편(b0e78a29): 세로 카톡형 "죽은 사람끼리" 띠 없어짐 → 죽은 나는 단계 줄로 기다림
+    const ready = killMe ? talk.phaseLine(page).filter({ hasText: '[낮' }) : page.getByRole('button', { name: '기권' }).first();
     await expect(async () => {
         await clearOverlays(page);
         await expect(page.getByRole('dialog', { name: '단계 전환 안내' })).toHaveCount(0, { timeout: 1_000 });
@@ -226,7 +221,8 @@ test('A03-E-141 모바일 7명 판 2일(봇 1명 죽음) → 죽은 사람 카�
     const victim = t.bots[0];
     await dayTwoVoteAfter(t, user.page, { victim: uuidOf(victim) });
     await openRoster(user.page);
-    await expect(rosterRowOf(user.page, victim.nickname)).toContainText('사망');
+    // 2026-12 목록 줄: 죽은 줄은 "사망" 글 대신 data-roster-dead 표시 + 사망 배지 (frontend roster/PlayerRosterRow.jsx)
+    await expect(deadRowOf(user.page, victim.nickname)).toHaveCount(1);
     await closeRoster(user.page);
     expect((await sheetItems(user.page, victim.nickname)).enabled).not.toContain('투표하기');
     // 산 봇 5명은 그대로 고를 수 있음

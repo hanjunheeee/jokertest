@@ -12,7 +12,8 @@ const H = require('./_a09-hard-kit');
 
 const cards = (page) => page.locator('[data-ingame-player-nickname]');
 // 펼친 시간 바의 단계 글 ("[낮-토론과 투표]"·"[밤-광대]"·"[5초 뒤 마감]")
-const phaseLabel = (page) => K.timebar(page).getByText(/^\[.+\]$/).first();
+// 2026-12-11 재판 중엔 단계 글이 재판 창 안 → 시간 바·재판 창 둘 다 보는 K.phaseClock
+const phaseLabel = (page) => K.phaseClock(page).getByText(/^\[.+\]$/).first();
 const LABEL_OF = { DAY: /^\[낮 - |^\[5초 뒤 마감\]$/, NIGHT: /^\[밤 - |^\[5초 뒤 마감\]$/, TRIBUNAL: /^\[재판 - |^\[5초 뒤 마감\]$/ };
 
 // 봇이 받은 알림 한 줄 기다림 (받은 시각 at 포함)

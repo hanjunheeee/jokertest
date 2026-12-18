@@ -1,6 +1,6 @@
 'use strict';
 
-// 죽은 사람 채팅 브라우저 시험 (PC) — 죽으면 "죽은 사람끼리" 표시, 죽은 사람 글은 죽은 사람만 받음, 죽어도 낮 말은 읽음, 죽은 광대는 광대 밤 채팅 읽기만
+// 죽은 사람 채팅 브라우저 시험 (PC) — 죽어도 "죽은 사람끼리" 표시 없음(12-03 없앰), 죽은 사람 글은 죽은 사람만 받음, 죽어도 낮 말은 읽음, 죽은 광대는 광대 밤 채팅 읽기만
 // 목록 A06-판중-채팅.md 번호 A06-E-043~054
 const { test, expect } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');

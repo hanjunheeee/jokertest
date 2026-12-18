@@ -19,7 +19,7 @@ test.after(async () => {
 const columnsOf = async (table) => Object.keys(await h.qi().describeTable(table));
 const indexNames = async (table) => (await h.qi().showIndex(table)).map((index) => index.name);
 
-test('A16-B-171 0034 down은 판 설정 표만 지움, 표 49개, 다른 표 줄 그대로', async (t) => {
+test('A16-B-171 0034 down은 판 설정 표만 지움, 표 50개, 다른 표 줄 그대로', async (t) => {
     if (noDb(t)) return;
     await h.restoreFull();
     const userId = await h.createUser('dn');
@@ -30,13 +30,13 @@ test('A16-B-171 0034 down은 판 설정 표만 지움, 표 49개, 다른 표 줄
 
     const tables = await h.listTables();
     assert.equal(tables.includes('game_settings'), false);
-    assert.equal(tables.length, 49);
+    assert.equal(tables.length, 50);
     assert.equal(await h.count('users', 'uuid = :userId', { userId }), 1);
     assert.equal(await h.count('game_desertions', 'user_id = :userId', { userId }), 1);
     assert.equal(await h.count('notifications', 'user_id = :userId', { userId }), 1);
 });
 
-test('A16-B-172 0033 down은 탈주 기록 표만 지움, 회원 줄·판 골드 줄 그대로, 표 49개', async (t) => {
+test('A16-B-172 0033 down은 탈주 기록 표만 지움, 회원 줄·판 골드 줄 그대로, 표 50개', async (t) => {
     if (noDb(t)) return;
     await h.restoreFull();
     const userId = await h.createUser('dn');
@@ -45,7 +45,7 @@ test('A16-B-172 0033 down은 탈주 기록 표만 지움, 회원 줄·판 골드
 
     const tables = await h.listTables();
     assert.equal(tables.includes('game_desertions'), false);
-    assert.equal(tables.length, 49);
+    assert.equal(tables.length, 50);
     assert.equal(await h.count('users', 'uuid = :userId', { userId }), 1);
     assert.equal(await h.count('game_settings', "`key` = 'GAME_GOLD_REWARD'"), 1);
 });

@@ -46,18 +46,28 @@ test('A01-E-627 두 번째로 들어오지 않았으면 방장 안 됨 — 사�
     await expect(K.kickButton(page)).toHaveCount(0);
 });
 
-test('A01-E-628 사람 방장이 앱 안 "뒤로"로 나가면 방 목록으로, 봇 방은 남음 (목록에 3/6) (정원 6 · 사람 방장 + 봇 3)', async ({ user, bots }) => {
+// 2026-12 뜻 바꿈: 방장 "뒤로" = 방 삭제 (확인 창, 사용자 결정 — 안내 기준 3번), 옛 뜻(방장이 나가도 봇 방은 남음)은 방장 끊김 15초 길(A01-E-637·A01-H-507·510)이 봄
+test('A01-E-628 사람 방장이 앱 안 "뒤로" → 방 삭제 확인 창 글 → 취소면 대기방 그대로 / 확인이면 방 목록, 방 없어짐·봇도 방 없음·목록에 없음 (정원 6 · 사람 방장 + 봇 3)', async ({ user, bots }) => {
     const page = user.page;
-    const { list } = await hostRoom(user, bots, { maxPlayers: 6, botCount: 3, open: true });
+    const { room, list } = await hostRoom(user, bots, { maxPlayers: 6, botCount: 3, open: true });
     const title = `${K.nick(user)}의 방`;
 
+    // 취소 → 대기방·방 그대로
+    let asked = K.answerNextConfirm(page, false);
     await back(page).click();
+    expect(await asked, '뒤로 확인 창 글').toBe(TEXT.deleteConfirm);
+    await expect(page).toHaveURL(/\/game-matching/);
+    await K.expectParty(page, 4);
+    expect((await e2e.roomOf(U(user)))?.roomId, '취소면 방 그대로').toBe(room.roomId);
 
-    await expect(page).toHaveURL(/\/multiplay/);
-    expect(await K.seatsOf(U(list[0])), '봇 셋은 방에 남음').toHaveLength(3);
-    const row = await findRoomRow(page, title, { timeoutMs: 15_000 });
-    expect(row, '방 목록에 그 방').not.toBeNull();
-    await expect(row).toHaveAttribute('aria-label', /, 3\/6명/);
+    // 확인 → 방 삭제, 방 목록으로
+    asked = K.answerNextConfirm(page, true);
+    await back(page).click();
+    expect(await asked, '뒤로 확인 창 글').toBe(TEXT.deleteConfirm);
+    await expect(page).toHaveURL(/\/multiplay/, { timeout: 15_000 });
+    await expect.poll(async () => e2e.roomOf(U(user))).toBeNull();
+    for (const b of list) expect(await e2e.roomOf(U(b)), '봇도 방 없음').toBeNull();
+    expect(await findRoomRow(page, title, { timeoutMs: 3_000 }), '목록에 없음').toBeNull();
 });
 
 test('A01-E-629 손님이 "방 나가기" → 방 목록으로 (정원 6 · 봇 방장)', async ({ user, bots }) => {

@@ -45,9 +45,10 @@ test('A18-H-004 5명 판(사람 2 + 봇 3) 낮 토론 중 서버 끄고 다시 �
         humans: people,
         bots: 3,
         settings: K.LONG_TIMES,
+        // 2026-12-05 추천 구성: 5명 광1 의1 귀3 → 봇 하나는 의사
         roles: ({ humans, bots }) => Object.fromEntries([
             ...humans.map((h) => [K.U(h), 'CITIZEN']),
-            ...bots.map((b, i) => [K.U(b), i === 0 ? 'JOKER' : 'CITIZEN']),
+            ...bots.map((b, i) => [K.U(b), ['JOKER', 'DOCTOR'][i] ?? 'CITIZEN']),
         ]),
     });
     await L.toDay(t);

@@ -7,6 +7,7 @@ const { expectReadable } = require('../../helpers/visible');
 const a = require('./a-day/_lib');
 const c = require('./c-chat/_lib');
 const n = require('./b-night/_night');
+const { customRoleSettings } = require('../../helpers/game');
 
 // 단계 시간은 넉넉히 (단계는 손잡이로 넘김, 확인하는 동안 저절로 다음 단계로 안 넘어가게)
 const ROOMY = Object.freeze({ dayDiscussionTime: 150, dayVoteTime: 90, tribunalTime: 120, nightActionTime: 120 });
@@ -111,12 +112,13 @@ async function nightKill(t, victimUuid) {
 }
 
 /**
- * 8명 자동 구성 판(광대 1·의사 1·경비원 1·시민 5)에서 봇 하나와 사람이 둘 다 죽은 2일 낮까지
+ * 8명 직접 구성 판(광대 1·의사 1·경비원 1·시민 5)에서 봇 하나와 사람이 둘 다 죽은 2일 낮까지
  * 봇 하나를 1일 재판으로 처형(먼저 죽음) → 그 밤 광대 봇이 사람을 죽임
  * @returns {Promise<{ t:any, deadBot:any }>} deadBot = 먼저 죽은 봇 (죽은 사람 글을 받을 봇)
  */
 async function twoDead(table, user) {
-    const t = await deal(table, user, { bots: 7, me: 'CITIZEN', botRoles: ['JOKER', 'DOCTOR', 'GUARD'] });
+    // 2026-12-05 추천 구성: 8명 자동은 광대 2·의사 2·마녀 1이라 먼저 죽는 봇 직업이 그때그때 달라짐 → 옛 구성을 방장이 정함
+    const t = await deal(table, user, { bots: 7, me: 'CITIZEN', botRoles: ['JOKER', 'DOCTOR', 'GUARD'], settings: customRoleSettings({ JOKER: 1, DOCTOR: 1, GUARD: 1 }) });
     await a.toDay(t);
     const deadBot = t.bots[6];
     await execute(t, uid(deadBot));

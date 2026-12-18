@@ -5,6 +5,7 @@
 const { test, expect } = require('../../helpers/fixtures');
 const { expectReadable, readability } = require('../../helpers/visible');
 const { customRoleSettings } = require('../../helpers/game');
+const { recommendedCounts } = require('../../helpers/roles');
 const { resultRow } = require('../room/roomHelpers');
 const { startTalkGame } = require('./_talk');
 
@@ -74,12 +75,19 @@ async function closeAd(page) {
     }).toPass({ timeout: 15_000 });
 }
 
-// n명 판(광대 1, 자동 구성)에서 광대 봇이 나가 시민 승 — 사람은 이긴 편 산 시민 → { t, end, list } (광고까지 닫음)
+// 광대 1인 n명 판 구성: 정원별 추천 구성에서 광대만 1 (2026-12-05 추천 구성은 8명부터 광대 2라 광대 하나가 나가도 판이 안 끝남 → 방장이 광대를 1로 줄인 방)
+// 예: oneJoker(10) // { JOKER: 1, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 }
+function oneJoker(n) {
+    const { CITIZEN, ...counts } = recommendedCounts(n);
+    return { ...counts, JOKER: 1 };
+}
+
+// n명 판(광대 1, 추천 구성에서 광대만 1)에서 광대 봇이 나가 시민 승 — 사람은 이긴 편 산 시민 → { t, end, list } (광고까지 닫음)
 async function citizenWinBoard(table, user, n, extraRoles = () => ({})) {
     const me = U(user);
     const t = await startTalkGame(table, user, {
         bots: n - 1,
-        settings: PACE,
+        settings: customRoleSettings(oneJoker(n), PACE),
         roles: ({ bots }) => ({ [me]: 'CITIZEN', [U(bots[0])]: 'JOKER', ...extraRoles(bots) }),
     });
     expectRoles(await t.state(), { [me]: 'CITIZEN', [U(t.bots[0])]: 'JOKER', ...extraRoles(t.bots) });

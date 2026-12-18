@@ -4,6 +4,7 @@
 // 목록 A09-끊김-나가기-탈주.md A09-H-001·003~015·038·059·060, 끊긴 피고는 사용자 결정(2026-11-16 오전 둘째 11번)대로 — 모이는지만: npx playwright test --list tests/ingame/a09-realtime-multi.spec.js
 const { test, expect } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
+const { customRoleSettings } = require('../../helpers/game');
 const night = require('./b-night/_night');
 const A = require('./_a04-multi');
 const K = require('./_a09-simple-kit');
@@ -25,6 +26,12 @@ async function openStatus(page) {
     const panel = page.getByRole('dialog', { name: '투표 현황' });
     await expect(panel).toBeVisible();
     return panel;
+}
+
+// 광대 아닌 봇들 (앉힐 때 정한 차례 — 귀족 먼저)
+async function nonJokerBots(t) {
+    const s = await t.state();
+    return t.bots.filter((b) => K.roleOf(s, U(b)) !== 'JOKER');
 }
 
 // 재판이 처형 없이 끝나 밤: 재판 창 없음·추방 연출 없음·밤 안내
@@ -169,7 +176,8 @@ test('A09-H-006 6명 판(사람 2 + 봇 4, 재판 120초) 피고 ㄴ이 재판 �
 test('A09-H-007 8명 판(사람 2 + 봇 6, 밤 30초) 의사 ㄴ이 자기 차례에 오프라인 → 차례 마감(30초) 지나 59초 안에 온라인 → 산 채, 그 밤 보호 없음 @game @hard @realtime', async ({ user, players, table }) => {
     test.setTimeout(300_000);
     const { a, b, gate } = await pairWithGate(user, players);
-    const t = await H.seat(table, [a, b], { n: 8, humanRoles: ['CITIZEN', 'DOCTOR'], times: { ...H.ROOMY, nightActionTime: 30 } });
+    // 2026-12-05 추천 구성: 8명은 광대 2·의사 2 → 의사 ㄴ 하나·광대 하나 차례를 보려고 방장이 조정한 방 (옛 8명 자동 구성 광대 1·의사 1·경비원 1과 같게)
+    const t = await H.seat(table, [a, b], { n: 8, humanRoles: ['CITIZEN', 'DOCTOR'], times: { ...H.ROOMY, nightActionTime: 30 }, settings: customRoleSettings({ JOKER: 1, DOCTOR: 1, GUARD: 1 }) });
     const [joker] = await H.botsBy(t, 'JOKER');
     const [x] = await H.botsBy(t, 'CITIZEN');
     await night.toTurn(t, 'JOKER', { dayIndex: 1 });
@@ -261,7 +269,8 @@ test('A09-H-011 7명 판(사람 2 + 봇 5, 투표 30초) ㄴ 오프라인·안 �
     const t = await H.seat(table, [a, b], { n: 7, times: { ...H.ROOMY, dayVoteTime: 30 } });
     await H.toVote(t, [a.page]);
     const deadline = await H.deadlineOf(t);
-    const [x, y] = await H.botsBy(t, 'CITIZEN');
+    // 2026-12-05 추천 구성: 7명은 귀족 3(사람 둘 포함)이라 귀족 봇이 1명 → 광대 아닌 봇 둘
+    const [x, y] = await nonJokerBots(t);
     await H.goOffline(t, b, gate);
     // ㄱ·봇 넷 → X, X → Y, ㄴ만 안 냄 → X 5 · Y 1 · 기권 1(ㄴ)
     await A.dayVoteUi(a.page, nick(x));
@@ -295,7 +304,8 @@ test('A09-H-013 10명 판(사람 3 + 봇 7) ㄴ은 0초·ㄷ은 20초에 오프�
     const [a, b, c] = await H.openPeople(user, players, 3);
     const gateB = await H.socketGate(b);
     const gateC = await H.socketGate(c);
-    const t = await H.seat(table, [a, b, c], { n: 10 });
+    // 2026-12-05 추천 구성: 10명은 귀족 2 → 사람 셋 중 ㄷ은 의사 (직업은 이 시험과 상관없음)
+    const t = await H.seat(table, [a, b, c], { n: 10, humanRoles: ['CITIZEN', 'CITIZEN', 'DOCTOR'] });
     await K.toDay(t);
     await A.calm(a.page);
     const dropB = await H.goOffline(t, b, gateB);
@@ -319,7 +329,8 @@ test('A09-H-013 10명 판(사람 3 + 봇 7) ㄴ은 0초·ㄷ은 20초에 오프�
 test('A09-H-014 8명 판(사람 2 + 봇 6) ㄴ 오프라인 → 30초 안에 마지막 광대 처형으로 판 끝 → ㄴ 돌아와 방 만들기 됨(탈주 아님) @game @hard @realtime', async ({ user, players, table }) => {
     test.setTimeout(300_000);
     const { a, b, gate } = await pairWithGate(user, players);
-    const t = await H.seat(table, [a, b], { n: 8 });
+    // 2026-12-05 추천 구성: 8명은 광대 2 → "마지막 광대 처형으로 판 끝"을 보려고 방장이 광대 1로 조정한 방 (나머지 추천 구성 그대로)
+    const t = await H.seat(table, [a, b], { n: 8, settings: customRoleSettings({ JOKER: 1, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 }) });
     await H.toVote(t, [a.page]);
     const dropAt = await H.goOffline(t, b, gate);
     const [joker] = await H.botsBy(t, 'JOKER');
@@ -362,7 +373,8 @@ test('A09-H-038 6명 판(사람 2 + 봇 4) ㄴ 오프라인 → 59초 안에 온
     const { a, b, gate } = await pairWithGate(user, players);
     const t = await H.seat(table, [a, b], { n: 6 });
     await H.toVote(t, [a.page, b.page]);
-    const [x, y] = await H.botsBy(t, 'CITIZEN');
+    // 2026-12-05 추천 구성: 6명은 귀족 3(사람 둘 포함)이라 귀족 봇이 1명 → 광대 아닌 봇 둘
+    const [x, y] = await nonJokerBots(t);
     const dropAt = await H.goOffline(t, b, gate);
     // ㄴ 빼고 다 냄: ㄱ·봇 셋 → X, X → Y
     await A.dayVoteUi(a.page, nick(x));
@@ -401,7 +413,8 @@ test('A09-H-060 7명 판(사람 4 + 봇 3, 투표 30초) 봇 하나가 끊기고
     test.setTimeout(240_000);
     const humans = await H.openPeople(user, players, 4);
     // 봇 차례: 시민 → 의사 → 광대
-    const t = await H.seat(table, humans, { n: 7, times: { ...H.ROOMY, dayVoteTime: 30 } });
+    // 2026-12-05 추천 구성: 7명은 귀족 3이라 사람 넷이 다 귀족일 수 없음 → 방장이 조정한 방 (옛 7명 자동 구성 광대 1·의사 1·귀족 5와 같게)
+    const t = await H.seat(table, humans, { n: 7, times: { ...H.ROOMY, dayVoteTime: 30 }, settings: customRoleSettings({ JOKER: 1, DOCTOR: 1 }) });
     await H.toVote(t, humans.map((h) => h.page));
     const deadline = await H.deadlineOf(t);
     const [off, doctor, joker] = t.bots;

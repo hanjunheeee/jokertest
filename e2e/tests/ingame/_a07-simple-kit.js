@@ -9,6 +9,7 @@ const admins = require('../../helpers/adminAccounts');
 const store = require('../store/store-tools');
 const n = require('./b-night/_night');
 const day = require('./a-day/_lib');
+const ui = require('../../helpers/ui');
 
 // 이긴 진영 띠 글 (화면 gameResultLabels.js)
 const WIN_TEXT = Object.freeze({ CITIZEN: '시민 진영 승리', JOKER: '광대 진영 승리' });
@@ -146,9 +147,13 @@ async function passCovers(page) {
     await n.closeDawnReport(page);
 }
 
-// 화면이 띄우는 브라우저 확인 창(나가기 확인)을 전부 수락
+// 한 화면에 확인 창 자동 답을 한 번만 걺 (여러 번 불러도 겹쳐 걸리지 않게)
+const answering = new WeakMap();
+
+// 화면이 띄우는 확인 창(나가기·로비로 확인)을 전부 수락 — 2026-12 확인 창이 양피지 창이라 ui.autoAnswerConfirms (옛 브라우저 창도 받음)
 function acceptConfirms(page) {
-    page.on('dialog', (dialog) => { dialog.accept().catch(() => {}); });
+    if (!answering.has(page)) answering.set(page, ui.autoAnswerConfirms(page));
+    return answering.get(page);
 }
 
 /** 사람이 산 채로 나가기: 왼쪽 위 "게임 나가기" → 확인 창 수락 → 방 고르는 화면 */

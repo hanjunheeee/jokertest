@@ -7,6 +7,9 @@ const kit = require('./_a05a-kit');
 
 const { night, ROLE_NAMES, uuidOf, nickOf } = kit;
 
+// 2026-12-05 추천 구성: 10명 자동이 직업마다 2명으로 바뀜 → 봇 하나·사람 하나만 내는 차례가 "다 냄"으로 차게 직업이 하나씩인 옛 10명 구성을 방장이 정한 구성(custom)으로 씀
+const OLD10 = night.custom({ JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 });
+
 // 경비원 사람이 조사한 봇의 직업 5가지 (E-121·122는 사파리에서도)
 // 동료 경비원은 광대 봇이 그 동료를 노리는 밤에 조사: 죽을 동료의 선택은 셈에서 빠져 내 조사만 남음 (결정 "광대에게 지목된 사람의 그 밤 능력")
 const GUARD_CASES = [
@@ -14,7 +17,7 @@ const GUARD_CASES = [
     { no: 'A05-E-122', target: 'CITIZEN', total: 8, settings: {}, tag: ' @safari' },
     { no: 'A05-E-123', target: 'DOCTOR', total: 8, settings: {}, tag: '' },
     { no: 'A05-E-124', target: 'GUARD', total: 8, settings: night.custom({ JOKER: 1, GUARD: 2 }), tag: '' },
-    { no: 'A05-E-125', target: 'WITCH_HUNTER', total: 10, settings: {}, tag: '' },
+    { no: 'A05-E-125', target: 'WITCH_HUNTER', total: 10, settings: OLD10, tag: '' },
 ];
 
 for (const c of GUARD_CASES) {
@@ -42,10 +45,10 @@ for (const c of GUARD_CASES) {
 // 마녀사냥꾼 사람이 둘째 밤에 확인한 죽은 봇의 직업 5가지 (그 봇을 첫날 봇 표로 처형)
 // 광대는 2명 판(하나 처형돼도 판이 이어짐), 마녀사냥꾼은 2명 판의 동료
 const HUNTER_CASES = [
-    { no: 'A05-E-126', dead: 'JOKER', settings: { jokerCount: 2 } },
-    { no: 'A05-E-127', dead: 'CITIZEN', settings: {} },
-    { no: 'A05-E-128', dead: 'DOCTOR', settings: {} },
-    { no: 'A05-E-129', dead: 'GUARD', settings: {} },
+    { no: 'A05-E-126', dead: 'JOKER', settings: night.custom({ JOKER: 2, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 }) },
+    { no: 'A05-E-127', dead: 'CITIZEN', settings: OLD10 },
+    { no: 'A05-E-128', dead: 'DOCTOR', settings: OLD10 },
+    { no: 'A05-E-129', dead: 'GUARD', settings: OLD10 },
     { no: 'A05-E-130', dead: 'WITCH_HUNTER', settings: night.custom({ JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 2 }) },
 ];
 
@@ -88,7 +91,7 @@ test('A05-E-132 모바일 8명 경비원 사람: 결과 창에서 확인을 누�
 });
 
 test('A05-E-133 모바일 10명 시민 사람: 봇들이 암살·보호·조사를 한 밤이 끝나도 결과 창 없음 @game', async ({ user, table }) => {
-    const g = await kit.seat(table, { humans: [user], bots: 9, humanRoles: ['CITIZEN'], botRoles: ['JOKER', 'DOCTOR', 'GUARD'] });
+    const g = await kit.seat(table, { humans: [user], bots: 9, humanRoles: ['CITIZEN'], botRoles: ['JOKER', 'DOCTOR', 'GUARD'], settings: OLD10 });
     const page = user.page;
     const [joker] = g.bots.JOKER;
     const [doctor] = g.bots.DOCTOR;

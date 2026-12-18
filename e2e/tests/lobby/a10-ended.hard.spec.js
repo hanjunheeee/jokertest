@@ -4,7 +4,7 @@
 // 목록 A10-로비-입장-방어.md 번호 A10-H-009·010·011·025·030 (사람 2~3 + 봇, 판 끝은 광대 봇 나가기 → 시민 승 — 쓰는 동안 안 돌림)
 const { test, expect, ui, e2e } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
-const { closeReveals, openSetup } = require('../room/roomHelpers');
+const { closeReveals, openSetup, botUpdateSettings } = require('../room/roomHelpers');
 const H = require('../result/_a08-hard-kit');
 
 const SAME_BROWSER = '같은 브라우저의 다른 창에서 접속해 현재 창의 연결이 종료되었습니다.';
@@ -87,6 +87,9 @@ test('A10-H-010 사람 3 + 봇 3 = 6명 판 끝 → A /lobby, B·C "대기방으
     await late.joinByCode(room.roomCode);
     const botList = [...stay, late];
     await H.expectParty(b.page, 5);
+    // 2026-12-05 정원이 다 차야 시작: 첫 판 정원 6, 둘째 판은 5명 → 방장 봇이 정원 5로 줄임 (화면처럼 5명 추천 구성으로, 준비는 아래에서 다시)
+    const shrunk = await botUpdateSettings(host, { maxPlayers: 5 });
+    expect(shrunk?.ok, `정원 5로 줄임 ${JSON.stringify(shrunk)}`).toBe(true);
     const next = await H.startByBot(host, [b, c], botList, H.rolesFor([b, c], [late]));
     expect((await next.state()).players.map((p) => p.uuid), 'A는 둘째 판에 없음').not.toContain(U(a));
 

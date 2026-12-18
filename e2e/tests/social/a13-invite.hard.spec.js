@@ -14,8 +14,8 @@ const { U, TEXT, nickOf } = K;
 /** 죽은 사람이 "사망 후 선택" 창의 "게임 나가기" → 판 화면 밖으로 (확인 창은 확인) */
 async function leaveDead(page) {
     const dead = page.getByRole('dialog', { name: '사망 후 선택' });
-    const accept = (dialog) => { dialog.accept().catch(() => {}); };
-    page.on('dialog', accept);
+    // 2026-12 확인 창이 양피지 창으로 바뀜 (window.confirm 아님) → ui.autoAnswerConfirms
+    const answers = ui.autoAnswerConfirms(page, { accept: true });
     try {
         await expect(async () => {
             await ui.closeOverlays(page, { keepWatching: false });
@@ -26,7 +26,7 @@ async function leaveDead(page) {
         }).toPass({ timeout: 60_000 });
         await expect(page).not.toHaveURL(/\/ingame/, { timeout: 15_000 });
     } finally {
-        page.off('dialog', accept);
+        answers.stop();
     }
 }
 

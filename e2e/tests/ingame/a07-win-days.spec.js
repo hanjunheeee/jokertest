@@ -147,14 +147,13 @@ async function expectStillPlaying(t, pages) {
     return s;
 }
 
-// 브라우저 확인 창(window.confirm)을 수락하며 fn을 돌림 (나가기 확인)
+// 확인 창을 수락하며 fn을 돌림 (나가기 확인) — 2026-12 확인 창이 양피지 창이라 ui.autoAnswerConfirms (옛 브라우저 창도 받음)
 async function acceptingConfirm(page, fn) {
-    const onDialog = (dialog) => { dialog.accept().catch(() => {}); };
-    page.on('dialog', onDialog);
+    const answer = ui.autoAnswerConfirms(page);
     try {
         return await fn();
     } finally {
-        page.off('dialog', onDialog);
+        answer.stop();
     }
 }
 

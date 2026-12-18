@@ -61,7 +61,8 @@ test('A04-H-020 사람만 5명 판: 1일 재판에서 시민이 처형되면 광
     const defendant = guests[3];
     // 봇이 없어 방장(사람)이 화면으로 방을 만듦: 앞 두 사람이 광대
     const roles = Object.fromEntries(people.map((p, i) => [A.uuidOf(p), i < 2 ? 'JOKER' : 'CITIZEN']));
-    const t = await hostGame({ host: user, guests, roles, settings: { maxPlayers: 5, jokers: 2, vote: 90, tribunal: 120 } });
+    // 2026-12-05 추천 구성: 5명 자동은 의사 1이 들어감 → 정한 역할대로(광대·시민만) 방장이 구성을 정함
+    const t = await hostGame({ host: user, guests, roles, settings: { maxPlayers: 5, custom: A.customOf(roles), vote: 90, tribunal: 120 } });
     await A.afterStart(t, roles);
     await A.toVote(t, 1);
     await A.toTribunal(t, defendant);

@@ -15,7 +15,7 @@ test.after(async () => {
     await db.sequelize.close();
 });
 
-// 0034를 up 한 줄 다른 복사본으로 바꾼 목록 (진짜 파일은 그대로, 뒤 0035는 그대로 둠)
+// 0034를 up 한 줄 다른 복사본으로 바꾼 목록 (진짜 파일은 그대로, 뒤 0035·0036은 그대로 둠)
 const original0034 = M('0034');
 const changed0034 = {
     ...original0034,
@@ -60,7 +60,7 @@ test('A16-B-152 상태 보기가 바뀐 0034만 표시, 명령 status엔 0034 �
     await h.restoreFull();
     const rows = await migrationRunner.getStatus({ sequelize: db.sequelize, migrations: changedList });
     assert.deepEqual(rows.filter((row) => row.checksumMatches === false).map((row) => row.name), ['0034-add-game-settings']);
-    assert.equal(rows.filter((row) => row.checksumMatches === true).length, 34);
+    assert.equal(rows.filter((row) => row.checksumMatches === true).length, 35);
 
     // 명령은 진짜 파일을 읽음 → 이력 쪽을 "바뀐 파일로 올린 기록"으로 맞춰 같은 어긋남을 만듦
     await h.select("UPDATE schema_migrations SET checksum = :checksum WHERE name = '0034-add-game-settings'", {
@@ -87,19 +87,19 @@ test('A16-B-153 이력 쪽 0033 체크섬이 바뀌어도 올리기가 멈추고
     assert.equal(rows.find((row) => row.name === '0033-add-game-desertions').checksumMatches, false);
 });
 
-test('A16-B-161 마지막 0035만 안 올렸으면 운영은 거절, 글에 그 이름, 표는 안 만듦', async (t) => {
+test('A16-B-161 마지막 0036만 안 올렸으면 운영은 거절, 글에 그 이름, 표는 안 만듦', async (t) => {
+    if (noDb(t)) return;
+    await h.migrateTo(35);
+    const message = await productionRejects();
+    assert.ok(message.includes('안 돌린 마이그레이션 1개 [0036-add-chat-logs]'), message);
+    assert.equal((await h.listTables()).includes('chat_logs'), false);
+});
+
+test('A16-B-162 0035·0036 둘 다 안 올렸으면 운영 거절 글에 둘 다', async (t) => {
     if (noDb(t)) return;
     await h.migrateTo(34);
     const message = await productionRejects();
-    assert.ok(message.includes('안 돌린 마이그레이션 1개 [0035-add-ad-banners]'), message);
-    assert.equal((await h.listTables()).includes('ad_banners'), false);
-});
-
-test('A16-B-162 0034·0035 둘 다 안 올렸으면 운영 거절 글에 둘 다', async (t) => {
-    if (noDb(t)) return;
-    await h.migrateTo(33);
-    const message = await productionRejects();
-    assert.ok(message.includes('안 돌린 마이그레이션 2개 [0034-add-game-settings, 0035-add-ad-banners]'), message);
+    assert.ok(message.includes('안 돌린 마이그레이션 2개 [0035-add-ad-banners, 0036-add-chat-logs]'), message);
 });
 
 test('A16-B-163 0034 줄이 failed면 운영 거절, 실패·멈춘 이름', async (t) => {
@@ -117,24 +117,24 @@ test('A16-B-164 바뀐 0034 목록이면 운영 거절, 바뀐 이름', async (t
     assert.ok(message.includes('적용 뒤 파일이 바뀐 마이그레이션 [0034-add-game-settings]'), message);
 });
 
-test('A16-B-165 빈 DB면 35개 다 안 돌림, 검사 뒤에도 표 0개', async (t) => {
+test('A16-B-165 빈 DB면 36개 다 안 돌림, 검사 뒤에도 표 0개', async (t) => {
     if (noDb(t)) return;
     await h.emptyDb();
     const message = await productionRejects();
-    assert.ok(message.includes('안 돌린 마이그레이션 35개'), message);
+    assert.ok(message.includes('안 돌린 마이그레이션 36개'), message);
     assert.deepEqual(await h.listTables(), []);
 });
 
 test('A16-B-166 개발 값이면 안 던지고 경고 한 줄만, 표는 안 만듦', async (t) => {
     if (noDb(t)) return;
-    await h.migrateTo(34);
+    await h.migrateTo(35);
     const warnings = [];
     const summary = await ensureSchemaReady(db.sequelize, { env: 'development', warn: (line) => warnings.push(line) });
     assert.equal(summary.ready, false);
-    assert.deepEqual(summary.pending, ['0035-add-ad-banners']);
+    assert.deepEqual(summary.pending, ['0036-add-chat-logs']);
     assert.equal(warnings.length, 1);
     assert.ok(warnings[0].startsWith('[STARTUP] 경고 — DB 표 준비 안 됨: '), warnings[0]);
-    assert.equal((await h.listTables()).includes('ad_banners'), false);
+    assert.equal((await h.listTables()).includes('chat_logs'), false);
 });
 
 test('A16-B-167 다 올렸으면 운영도 통과, 세 목록 빔, 경고 0번', async (t) => {

@@ -17,7 +17,7 @@ test('A01-H-503 [버그 7] 모바일 방장 + PC 손님 — 폰에서 한 번 �
     await K.expectParty(a.page, 6);
 
     await K.openKick(a.page);
-    await K.kickRowButton(a.page, b).click();
+    await K.pressKickRow(a.page, b);
 
     await expect(K.kickDialog(a.page)).toHaveCount(0);
     await K.expectParty(a.page, 5);

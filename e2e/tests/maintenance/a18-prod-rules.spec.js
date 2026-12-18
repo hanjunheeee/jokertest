@@ -12,7 +12,8 @@ const MAX = '최대 플레이어 수';
 test('A18-E-003 4명 방(사람 방장 + 봇 3) 전원 준비 → "게임시작" 꺼짐 + 까닭 글 읽힘·판 없음 → 봇 1 더 와 준비(5명) → 시작됨 @game @smoke', async ({ user, bots }) => {
     const page = user.page;
     const [b1, b2, b3, b4] = await bots.spawn(4);
-    const room = await createRoomUi(user);
+    // 2026-12-05 정원이 다 차야 시작 → 정원 5 방 (까닭 글 "정원 5명이 … (지금 4명)", 5명째가 오면 켜짐)
+    const room = await createRoomUi(user, { maxPlayers: 5 });
     await botsJoinAndReady([b1, b2, b3], K.U(user), room.roomCode);
     await ui.readyUi(page);
     await expect(page.getByRole('button', { name: '준비취소' })).toBeVisible();
@@ -33,7 +34,8 @@ test('A18-E-003 4명 방(사람 방장 + 봇 3) 전원 준비 → "게임시작"
     await expect.poll(async () => (await e2e.roomOf(K.U(user)))?.players?.length, { message: '방 인원' }).toBe(5);
     await expect(reason).toHaveCount(0);
     await expect(start).toBeEnabled();
-    await e2e.setRoles({ [K.U(user)]: 'CITIZEN', [K.U(b1)]: 'JOKER', [K.U(b2)]: 'CITIZEN', [K.U(b3)]: 'CITIZEN', [K.U(b4)]: 'CITIZEN' }, { roomId: room.roomId });
+    // 2026-12-05 추천 구성: 5명 광1 의1 귀3
+    await e2e.setRoles({ [K.U(user)]: 'CITIZEN', [K.U(b1)]: 'JOKER', [K.U(b2)]: 'DOCTOR', [K.U(b3)]: 'CITIZEN', [K.U(b4)]: 'CITIZEN' }, { roomId: room.roomId });
     await start.click();
     await expect(page).toHaveURL(/\/ingame/, { timeout: 20_000 });
     const game = await e2e.gameOf(K.U(user));

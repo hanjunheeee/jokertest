@@ -6,7 +6,7 @@ const { expect } = require('@playwright/test');
 const ui = require('../../helpers/ui');
 const { expectReadable } = require('../../helpers/visible');
 const night = require('../ingame/b-night/_night');
-const { openRoster, closeRoster, rosterRowOf, expectPlayerStatus, talk } = require('./_talk');
+const { openRoster, closeRoster, rosterRowOf, deadRowOf, deathBadgeOf, expectPlayerStatus, talk } = require('./_talk');
 
 const { ACTION_LABELS, TURN_MESSAGES, ROLE_NAMES } = night;
 // 밤 차례가 도는 순서 (서버와 같음)
@@ -416,12 +416,13 @@ async function expectCardStatus(page, nickname, status, { timeout = 45000 } = {}
 /** 그 사람 카드가 사망으로 바뀌고 눈에 보이는지 (가리는 창은 닫고 봄, 폰은 칸 이름에 "사망") */
 async function expectDeadShown(page, nickname) {
     await expectCardStatus(page, nickname, 'dead');
-    // 폰: 목록 줄 "사망" 글이 읽힘 (양피지 틀 위 글이라 대비는 사진으로 잼)
+    // 폰: 목록 죽은 줄의 사망 배지 그림이 보임 (2026-12 목록 줄은 "사망" 글 대신 배지 그림, 켜진 행동이 있는 줄은 배지 대신 단추라 줄을 봄 — 그림이라 대비는 안 셈)
     if (isPhone(page)) {
         await expect(async () => {
             await clearBlockers(page);
             await openRoster(page, { timeout: 3000 });
-            await expectReadable(phoneCard(page, nickname).getByText('사망', { exact: true }), { method: 'pixels', timeout: 2000 });
+            const badge = deathBadgeOf(page, nickname);
+            await expectReadable((await badge.count()) > 0 ? badge : deadRowOf(page, nickname), { contrast: false, timeout: 2000 });
         }).toPass({ timeout: 30000 });
         await closeMenu(page);
         return;
@@ -432,15 +433,26 @@ async function expectDeadShown(page, nickname) {
     }).toPass({ timeout: 30000 });
 }
 
+/** 폰: 목록 시트 그 사람 줄에 사망 배지 그림이 보이고 행동 단추가 없음 (켜진 행동이 없는 죽은 줄, 그림이라 대비는 안 셈) */
+async function expectDeathBadge(page, nickname) {
+    await expect(async () => {
+        await clearBlockers(page);
+        await openRoster(page, { timeout: 3000 });
+        await expectReadable(deathBadgeOf(page, nickname), { contrast: false, timeout: 2000 });
+        await expect(phoneCard(page, nickname).getByRole('menuitem')).toHaveCount(0, { timeout: 1000 });
+    }).toPass({ timeout: 30000 });
+    await closeMenu(page);
+}
+
 /** 그 낮이 화면에 오고 연출이 끝난 뒤 사망 카드가 count개인지 (밤에 아무도 안 죽었나 볼 때) */
 async function expectDeadCount(page, dayIndex, count) {
     await expectDayShown(page, dayIndex);
     await settleDawn(page);
-    // 폰: 목록 시트의 "사망" 글 수
+    // 폰: 목록 시트의 죽은 줄 수 (2026-12 목록 줄은 "사망" 글 대신 data-roster-dead 표시)
     if (isPhone(page)) {
         await clearBlockers(page);
         const sheet = await openRoster(page);
-        await expect(sheet.getByText('사망', { exact: true })).toHaveCount(count);
+        await expect(sheet.locator('li[data-roster-player][data-roster-dead]')).toHaveCount(count);
         await closeMenu(page);
         return;
     }
@@ -475,5 +487,5 @@ module.exports = {
     isPhone, uuidOf, nickOf, seat, waitState, executeByBots, toNight, stepToTurn, expectTurnFilled, watch, playNight, botPick,
     card, cardMenu, menuItem, resultDialog, turnNotice, deadCards, passDawn, passExpulsion, clearBlockers, closeMenu, openMenu, pick, pickNight, voteUi,
     expectMyTurn, itemState, menuItemState, expectItemShown, confirmEntrance, expectTurnNotice, waitNoticeGone, expectDayShown, settleDawn,
-    expectResult, expectRoleResult, closeResult, expectNoResult, expectCardStatus, expectDeadShown, expectDeadCount, expectResultScreen,
+    expectResult, expectRoleResult, closeResult, expectNoResult, expectCardStatus, expectDeadShown, expectDeathBadge, expectDeadCount, expectResultScreen,
 };

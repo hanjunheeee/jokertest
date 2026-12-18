@@ -5,6 +5,7 @@
 const { test, expect, E2E } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { customRoleSettings } = require('../../helpers/game');
+const { recommendedCounts } = require('../../helpers/roles');
 const { query } = require('../../helpers/db');
 const { skipIntro, closeOverlays } = require('../../helpers/ui');
 const { createAdmin, loginAsAdmin } = require('../../helpers/adminAccounts');
@@ -18,6 +19,13 @@ const resultBoard = (page) => page.getByRole('region', { name: '가면무도회 
 
 // 봇 방장 판은 단계 시간을 가장 길게 둠 — 단계는 손잡이·"다 내면 5초"로만 넘어감 (화면을 누르거나 기다리는 동안 진짜 마감이 먼저 오면 흐름이 엇갈림)
 const PACE = Object.freeze({ dayDiscussionTime: 150, dayVoteTime: 90, tribunalTime: 120, nightActionTime: 120 });
+
+// 광대 1인 n명 판 방 설정: 정원별 추천 구성에서 광대만 1 (2026-12-05 추천 구성은 8명부터 광대 2라 광대 하나가 나가도 판이 안 끝남 → 방장이 광대를 1로 줄인 방)
+// 예: oneJoker(8) // 광대1·의사2·경비원1·마녀사냥꾼1 + PACE
+function oneJoker(n) {
+    const { CITIZEN, ...counts } = recommendedCounts(n);
+    return customRoleSettings({ ...counts, JOKER: 1 }, PACE);
+}
 const goldChip = (page) => page.getByTestId('game-result-gold-reward');
 
 // 서버가 정한 직업이 바라는 대로인지 (예약이 가끔 못 맞음 → 판이 다른 쪽으로 끝나는 것 막기)
@@ -100,10 +108,10 @@ async function expectRecorded(gameId) {
     }).toBe(1);
 }
 
-// n명 판(광대 1, 자동 구성)에서 광대 봇이 나가 시민 승 — 사람은 이긴 편 산 시민 → { t, list } (광고까지 닫음)
+// n명 판(광대 1, 추천 구성에서 광대만 1)에서 광대 봇이 나가 시민 승 — 사람은 이긴 편 산 시민 → { t, list } (광고까지 닫음)
 async function citizenWinBoard(table, user, n) {
     const me = U(user);
-    const t = await startTalkGame(table, user, { bots: n - 1, settings: PACE, roles: ({ bots }) => ({ [me]: 'CITIZEN', [U(bots[0])]: 'JOKER' }) });
+    const t = await startTalkGame(table, user, { bots: n - 1, settings: oneJoker(n), roles: ({ bots }) => ({ [me]: 'CITIZEN', [U(bots[0])]: 'JOKER' }) });
     expectRoles(await t.state(), { [me]: 'CITIZEN', [U(t.bots[0])]: 'JOKER' });
     await botLeave(t, t.bots[0]);
     const end = await waitState(t, (g) => g.phase === 'ENDED', '광대가 나가 판 끝');
@@ -134,7 +142,7 @@ async function jokerWinBoard(table, user, n) {
 // n명 판에서 내가(시민) 봇 표로 처형돼 관전 → 광대 봇이 나가 시민 승 — 사람은 이긴 편 죽은 사람 → { t, list }
 async function deadWatcherBoard(table, user, n) {
     const me = U(user);
-    const t = await startTalkGame(table, user, { bots: n - 1, settings: PACE, roles: ({ bots }) => ({ [me]: 'CITIZEN', [U(bots[0])]: 'JOKER' }) });
+    const t = await startTalkGame(table, user, { bots: n - 1, settings: oneJoker(n), roles: ({ bots }) => ({ [me]: 'CITIZEN', [U(bots[0])]: 'JOKER' }) });
     expectRoles(await t.state(), { [me]: 'CITIZEN', [U(t.bots[0])]: 'JOKER' });
     await getExecuted(t, me, { pages: [user.page] });
     expect((await t.player(me))?.alive, '나는 처형됨').toBe(false);
@@ -302,7 +310,7 @@ test('A07-E-091 모바일 7명 판 산 채로 나가기 확인 → 판 끝난 �
 test('A07-E-092 모바일 8명 판 처형된 뒤 나가기 → 판 끝난 뒤 지갑 +1 @game', async ({ user, table }) => {
     const page = user.page;
     const me = U(user);
-    const t = await startTalkGame(table, user, { bots: 7, settings: PACE, roles: ({ bots }) => ({ [me]: 'CITIZEN', [U(bots[0])]: 'JOKER' }) });
+    const t = await startTalkGame(table, user, { bots: 7, settings: oneJoker(8), roles: ({ bots }) => ({ [me]: 'CITIZEN', [U(bots[0])]: 'JOKER' }) });
     expectRoles(await t.state(), { [me]: 'CITIZEN', [U(t.bots[0])]: 'JOKER' });
     const before = await goldOf(me);
 

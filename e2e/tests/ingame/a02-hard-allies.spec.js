@@ -63,7 +63,8 @@ async function openHumans(players, n) {
 
 // A02-H-001~004 사람 A·B 같은 직업, 사람 C 시민
 const TRIO_CASES = [
-    { no: 'A02-H-001', role: 'JOKER', n: 5, settings: { jokerCount: 2 } },
+    // 2026-12-05 추천 구성: 자동 방은 광대 수를 안 받음(5명 J1D1) → 광대 2는 추천 구성에서 광대만 2로 직접 구성
+    { no: 'A02-H-001', role: 'JOKER', n: 5, settings: customRoleSettings({ JOKER: 2, DOCTOR: 1 }) },
     { no: 'A02-H-002', role: 'DOCTOR', n: 6, settings: customRoleSettings({ JOKER: 1, DOCTOR: 2 }) },
     { no: 'A02-H-003', role: 'GUARD', n: 8, settings: customRoleSettings({ JOKER: 1, GUARD: 2 }) },
     { no: 'A02-H-004', role: 'WITCH_HUNTER', n: 10, settings: customRoleSettings({ JOKER: 1, WITCH_HUNTER: 2 }) },
@@ -159,7 +160,8 @@ test('A02-H-008 광대 사람 둘(5명 J2C3) 1일 밤 → 서로의 카드에 �
     test.setTimeout(240_000);
     const [a, b] = await openHumans(players, 2);
     const wanted = { [U(a)]: 'JOKER', [U(b)]: 'JOKER' };
-    const t = await table.setup({ humans: [a, b], bots: 3, settings: { jokerCount: 2 }, roles: wanted });
+    // 2026-12-05 추천 구성: 자동 방은 광대 수를 안 받음 → J2C3은 방장 직접 구성
+    const t = await table.setup({ humans: [a, b], bots: 3, settings: customRoleSettings({ JOKER: 2 }), roles: wanted });
     const s = await t.state();
     expectRoles(s, wanted);
     const citizen = s.players.find((p) => p.role === 'CITIZEN');

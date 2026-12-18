@@ -3,6 +3,7 @@
 // 밤 대상 고르기의 동료 브라우저 시험 (PC) — 1일 밤 내 차례에 동료 의사·경비원은 고를 수 있고, 동료 광대는 못 고름
 // 목록 A02-판시작-역할.md 번호 A02-E-066~073 — 첫 밤 내 차례까지는 손잡이로 감 (밤 시간 규칙은 안 봄)
 const { test, expect, ui } = require('../../helpers/fixtures');
+const { recommendedCounts } = require('../../helpers/roles');
 const night = require('./b-night/_night');
 
 const ROLE_NAME = ui.ROLE_LABELS;
@@ -10,15 +11,21 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const cardMenu = (page) => page.getByRole('menu', { name: '플레이어 행동' });
 
 /**
- * 직업 수 구성 (결정 "구성 칸": 자동은 6명부터 의사·8명부터 경비원·10명부터 마녀사냥꾼, 직접은 준 것만, 남는 자리 시민)
- * @example countsOf(7, { jokers: 2 }) // { JOKER: 2, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0, CITIZEN: 4 }
+ * 직업 수 구성 (2026-12-05 자동은 정원별 추천 구성 helpers/roles.js, 직접은 준 것만, 남는 자리 시민)
+ * @example countsOf(7, { custom: { JOKER: 2, DOCTOR: 1 } }) // { JOKER: 2, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0, CITIZEN: 4 }
  */
-function countsOf(n, { jokers = 1, custom = null } = {}) {
-    const c = custom
-        ? { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, ...custom }
-        : { JOKER: jokers, DOCTOR: n >= 6 ? 1 : 0, GUARD: n >= 8 ? 1 : 0, WITCH_HUNTER: n >= 10 ? 1 : 0 };
+function countsOf(n, { custom = null } = {}) {
+    if (!custom) return recommendedCounts(n);
+    const c = { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, ...custom };
     c.CITIZEN = n - c.JOKER - c.DOCTOR - c.GUARD - c.WITCH_HUNTER;
     return c;
+}
+
+// 광대 2 판: 8명부터는 추천 구성 그대로(광대 2), 5~7명은 추천 구성에서 광대만 2로 직접 구성 (자동 방은 광대 수를 안 받음, 2026-12-05)
+function jokerPair(n) {
+    if (n >= 8) return {};
+    const { CITIZEN, ...rest } = recommendedCounts(n);
+    return { custom: { ...rest, JOKER: 2 } };
 }
 
 // 봇 직업 줄: 사람 직업 하나 빼고 펼침, 같은 직업 봇이 맨 앞(= 동료는 t.bots[0])
@@ -32,9 +39,9 @@ function botRolesFor(counts, humanRole) {
  * 같은 직업 2명 판 차리고 1일 밤 사람 차례까지 → { t, partner, citizen }
  * 낮엔 아무도 안 냄 → 모두 기권이라 재판 없이 밤 (봇은 행동 안 함)
  */
-async function toMyNightTurn(table, user, { n, role, jokers = 1, custom = null }) {
-    const counts = countsOf(n, { jokers, custom });
-    const settings = custom ? night.custom(custom) : { jokerCount: jokers };
+async function toMyNightTurn(table, user, { n, role, custom = null }) {
+    const counts = countsOf(n, { custom });
+    const settings = custom ? night.custom(custom) : {};
     const botRoles = botRolesFor(counts, role);
     const t = await night.setup(table, { humans: [user], bots: n - 1, settings, humanRoles: [role], botRoles });
     await night.toTurn(t, role, { dayIndex: 1 });
@@ -85,12 +92,12 @@ for (const [no, n] of [[68, 8], [69, 10]]) {
     });
 }
 
-// A02-E-070~071: 광대 2 판 5명 / 10명 (자동·광대 2) — 동료 광대 대상은 꺼짐(또는 아예 없음)
+// A02-E-070~071: 광대 2 판 5명 / 10명 (광대 2: 5명 J2D1 직접, 10명 추천 구성) — 동료 광대 대상은 꺼짐(또는 아예 없음)
 for (const [no, n] of [[70, 5], [71, 10]]) {
     test(`A02-E-0${no} 광대 2 판 ${n}명, 1일 밤: "봇 · 동료 광대" 단추 꺼짐 @game`, async ({ user, table }) => {
         test.setTimeout(LONG_MS);
         const page = user.page;
-        const { partner, citizen } = await toMyNightTurn(table, user, { n, role: 'JOKER', jokers: 2 });
+        const { partner, citizen } = await toMyNightTurn(table, user, { n, role: 'JOKER', ...jokerPair(n) });
         await expectCanAttackCitizen(page, citizen);
         // 동료 카드를 누름 → 메뉴가 뜨면 암살·동료 대상 단추가 다 꺼져 있어야 함 (지금 화면은 동료 광대 카드에 메뉴를 안 엶 → 단추가 아예 없음)
         await night.cardButton(page, partner.nickname).click();
@@ -103,11 +110,11 @@ for (const [no, n] of [[70, 5], [71, 10]]) {
     });
 }
 
-// A02-E-072: 광대 2 판 7명 (자동·광대 2), 동료 카드 누름 → 밤 항목 없음
+// A02-E-072: 광대 2 판 7명 (추천 구성에서 광대만 2 = J2D1G1W1 직접), 동료 카드 누름 → 밤 항목 없음
 test('A02-E-072 광대 2 판 7명 밤, 동료 광대 카드 누름 → 밤 항목 없음 @game', async ({ user, table }) => {
     test.setTimeout(LONG_MS);
     const page = user.page;
-    const { partner, citizen } = await toMyNightTurn(table, user, { n: 7, role: 'JOKER', jokers: 2 });
+    const { partner, citizen } = await toMyNightTurn(table, user, { n: 7, role: 'JOKER', ...jokerPair(7) });
     await expectCanAttackCitizen(page, citizen);
     await night.expectNoCardMenu(page, partner.nickname);
 });

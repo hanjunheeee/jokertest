@@ -52,7 +52,8 @@ test('A01-E-046 정원 10→8 저장 → 서버 정원 8, 대기방 "1/8", 다�
     await K.fill(page, { maxPlayers: 8 });
     await K.saveEditor(page);
     await expect.poll(async () => (await e2e.roomOf(K.U(user)))?.settings?.maxPlayers).toBe(8);
-    await expect(K.capacity(page)).toHaveText('1/8');
+    // "앉은 수/정원" 글은 화면에서 빠짐 (2026-12-03) → 화면 인원 + 서버 정원, 다시 연 창 값은 아래에서 봄
+    await K.expectCapacity(page, K.U(user), 1, 8);
     await K.openEditor(page);
     expect(await K.numberOf(page, K.L.MAX)).toBe(8);
 });
@@ -143,18 +144,18 @@ test('A01-E-054 7명 방 정원 7 저장 → 저장됨, 대기방 "7/7"', async 
     await K.fill(page, { maxPlayers: 7 });
     await K.saveEditor(page);
     await expect.poll(async () => (await e2e.roomOf(K.U(user)))?.settings?.maxPlayers).toBe(7);
-    await expect(K.capacity(page)).toHaveText('7/7');
+    await K.expectCapacity(page, K.U(user), 7, 7);
 });
 
 test('A01-E-055 정원 5 방 5명 → 정원 6 저장 → 대기방 "5/6"(빈 자리 1)', async ({ user, bots }) => {
     const page = user.page;
     await hostRoomWithBots(user, bots, 4, { maxPlayers: 5 });
-    await expect(K.capacity(page)).toHaveText('5/5');
+    await K.expectCapacity(page, K.U(user), 5, 5);
     await K.openEditor(page);
     await K.fill(page, { maxPlayers: 6 });
     await K.saveEditor(page);
     await expect.poll(async () => (await e2e.roomOf(K.U(user)))?.settings?.maxPlayers).toBe(6);
-    await expect(K.capacity(page)).toHaveText('5/6');
+    await K.expectCapacity(page, K.U(user), 5, 6);
 });
 
 test('A01-E-056 자동 → 직접 지정 광대1·의사1 저장 → 서버 구성 custom·역할 수', async ({ user }) => {
@@ -211,9 +212,10 @@ test('A01-E-064 "설정 저장" 누른 직후 그 단추 꺼짐', async ({ user 
 test('A01-E-065 봇 방장 정원 10→6 → 사람 손님 대기방 "2/6"', async ({ user, bots }) => {
     const page = user.page;
     const { host } = await guestInBotRoom(user, bots);
-    await expect(K.capacity(page)).toHaveText('2/10');
+    // "앉은 수/정원" 글은 화면에서 빠짐 (2026-12-03) → 손님 화면 인원 + 서버 정원
+    await K.expectCapacity(page, K.U(user), 2, 10);
     expect((await botUpdateSettings(host, { maxPlayers: 6 }))?.ok).toBe(true);
-    await expect(K.capacity(page)).toHaveText('2/6');
+    await K.expectCapacity(page, K.U(user), 2, 6);
 });
 
 test('A01-E-066 키보드만: 창에서 Tab으로 정원 − → Enter → Tab으로 "설정 저장" → Enter → 서버 정원 9', async ({ user }) => {

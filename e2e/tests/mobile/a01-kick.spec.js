@@ -1,6 +1,6 @@
 'use strict';
 
-// 대기방 추방 브라우저 시험 (모바일, 간단) — 받은 버그 7: 폰에서도 한 번 누르면 바로 내보냄·시트 글과 실패 글·까닭 글이 보임·쫓겨난 사람 화면
+// 대기방 추방 브라우저 시험 (모바일, 간단) — 받은 버그 7 + 2026-12 확인 창: 폰에서도 줄 "추방" → 확인 창 "확인"이면 내보냄·"취소"면 그대로·시트 글과 실패 글·까닭 글이 보임·쫓겨난 사람 화면
 // 목록 A01b-입장-준비-추방-초대.md 번호 A01-E-612~625 (사람 1 + 봇, 판 안 씀)
 const { test, expect, ui } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
@@ -8,21 +8,32 @@ const K = require('../room/_a01b-kick-kit');
 
 const { U, TEXT, hostRoom, guestRoom, kickAfterLeave, kickWithoutAnswer } = K;
 
-test('A01-E-612 모바일 [버그 7] "추방" 한 번 → 시트 닫힘·자리 빠짐 (정원 6 · 사람 방장 + 봇 4) @smoke @safari', async ({ user, bots }) => {
+test('A01-E-612 모바일 "추방" → 확인 창(대상 닉네임) "확인" → 시트 닫힘·자리 빠짐 (정원 6 · 사람 방장 + 봇 4) @smoke @safari', async ({ user, bots }) => {
     const page = user.page;
     const { list } = await hostRoom(user, bots, { maxPlayers: 6, botCount: 4 });
     const target = list[0];
-    // 확인 칸이 브라우저 확인 창으로 떠도 잡히게 모아 둠
-    const asked = [];
-    page.on('dialog', (dialog) => { asked.push(dialog.message()); dialog.dismiss().catch(() => {}); });
 
     await K.openKick(page);
-    await K.kickRowButton(page, target).click();
+    await K.pressKickRow(page, target);
 
     await expect(K.kickDialog(page)).toHaveCount(0);
     await K.expectParty(page, 4);
     expect(await K.seatsOf(U(user))).not.toContain(U(target));
-    expect(asked, '확인 창 안 뜸').toEqual([]);
+    await expect(page.getByRole('alertdialog', { name: '확인', exact: true }), '확인 창 닫힘').toHaveCount(0);
+});
+
+test('A01-E-612-2 모바일 "추방" → 확인 창 "취소" → 아무도 안 빠짐·시트 그대로 (정원 6 · 사람 방장 + 봇 4)', async ({ user, bots }) => {
+    const page = user.page;
+    const { list } = await hostRoom(user, bots, { maxPlayers: 6, botCount: 4 });
+    const target = list[0];
+
+    await K.openKick(page);
+    await K.pressKickRow(page, target, { accept: false });
+
+    await expect(K.kickDialog(page), '취소면 시트 그대로').toBeVisible();
+    await expect(page.getByTestId('kick-error')).toHaveCount(0);
+    await K.expectParty(page, 5);
+    expect(await K.seatsOf(U(user)), '서버 명단 그대로').toContain(U(target));
 });
 
 // 정원마다 꽉 찬 방 (값 4개 = 번호 4개) — 모바일(상대 화면)엔 "n/정원" 칸이 없어 파티 인원 글·서버 자리로 봄
@@ -33,7 +44,7 @@ test('A01-E-612 모바일 [버그 7] "추방" 한 번 → 시트 닫힘·자리 
         await K.expectParty(page, max);
 
         await K.openKick(page);
-        await K.kickRowButton(page, list.at(-1)).click();
+        await K.pressKickRow(page, list.at(-1));
 
         await expect(K.kickDialog(page)).toHaveCount(0);
         await K.expectParty(page, max - 1);
@@ -58,7 +69,8 @@ test('A01-E-618 모바일 [버그 7] 방 확인이 풀리면 "참가자 추방" 
     await gate.cut();
 
     await expect(K.kickButton(page)).toBeDisabled();
-    await expect(K.kickButton(page)).toHaveAttribute('title', '방 정보를 서버에서 확인하는 중입니다');
+    // 소켓이 끊긴 때 까닭은 "확인 중"이 아니라 연결 없음 글 (frontend matching/constants/roomMessages.js KICK_LOCKED_REASONS.waiting_socket)
+    await expect(K.kickButton(page)).toHaveAttribute('title', '서버와 연결되어 있지 않아 추방할 수 없습니다.');
 });
 
 test('A01-E-619 모바일 혼자 있는 방 → "추방할 수 있는 참가자가 없습니다."가 보임 (정원 5 · 사람 방장만)', async ({ user, bots }) => {
@@ -109,13 +121,14 @@ test('A01-E-622 모바일 3번 추방된 뒤 코드 입장 → "이 방에서 3�
     await expect(page).not.toHaveURL(/\/game-matching/);
 });
 
-test('A01-E-623 모바일 같은 줄 "추방"을 두 번 빠르게 → 한 명만 빠짐 (정원 6 · 사람 방장 + 봇 4)', async ({ user, bots }) => {
+test('A01-E-623 모바일 같은 줄 "추방"을 두 번 빠르게 → 확인 창 하나·확인 → 한 명만 빠짐 (정원 6 · 사람 방장 + 봇 4)', async ({ user, bots }) => {
     const page = user.page;
     const { list } = await hostRoom(user, bots, { maxPlayers: 6, botCount: 4 });
     const [target, ...others] = list;
     await K.openKick(page);
 
-    await K.kickRowButton(page, target).dblclick();
+    await K.pressKickRow(page, target, { how: 'dblclick' });
+    await expect(page.getByRole('alertdialog', { name: '확인', exact: true }), '두 번째 확인 창 안 뜸').toHaveCount(0);
 
     await expect(K.kickDialog(page)).toHaveCount(0);
     await K.expectParty(page, 4);

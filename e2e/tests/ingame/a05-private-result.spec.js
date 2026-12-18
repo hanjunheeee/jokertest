@@ -89,7 +89,10 @@ test('A05-E-054 6명 의사 사람이 광대 대상을 살려도 결과 창이 �
 });
 
 test('A05-E-055 10명 시민 사람: 봇들이 밤 행동을 다 해도 내 화면엔 결과 창이 안 뜸 @game', async ({ user, table }) => {
-    const { t, page } = await k.open(table, user, { bots: 9, me: 'CITIZEN', botRoles: ['JOKER', 'DOCTOR', 'GUARD', 'CITIZEN', 'CITIZEN'] });
+    // 2026-12-05 추천 구성(10명 귀족 2)이면 귀족 셋이 안 됨 → 옛 10명 구성(직업마다 1) 직접 구성
+    const { t, page } = await k.open(table, user, {
+        bots: 9, settings: n.custom({ JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 }), me: 'CITIZEN', botRoles: ['JOKER', 'DOCTOR', 'GUARD', 'CITIZEN', 'CITIZEN'],
+    });
     const [joker, doctor, guard, victim, other] = t.bots;
     await k.playNight({
         t, page, me: 'CITIZEN',

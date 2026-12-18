@@ -17,11 +17,13 @@ test('A09-H-031 6명 판(PC 2 + 모바일 2 + 봇 2) 모바일 ㄷ이 끊김 →
     // ㄱ·ㄴ PC, ㄷ·ㄹ 모바일
     const [a, b, c, d] = await H.openPeople(user, players, 4, { mobile: [2, 3] });
     expect(A.isMobile(c.page) && A.isMobile(d.page) && !A.isMobile(a.page) && !A.isMobile(b.page), '화면 종류 섞임').toBe(true);
-    const t = await H.seat(table, [a, b, c, d], { n: 6 });
+    // 2026-12-05 추천 구성: 6명은 귀족 3 → 사람 넷 중 ㄴ은 의사 (직업은 이 시험과 상관없음)
+    const t = await H.seat(table, [a, b, c, d], { n: 6, humanRoles: ['CITIZEN', 'DOCTOR', 'CITIZEN', 'CITIZEN'] });
     await K.toDay(t);
     await A.calm(a.page);
     await ui.closeOverlays(d.page);
-    await expect(talk.phaseLine(d.page)).toContainText('낮 토론', { timeout: 15_000 });
+    // 단계 글이 "[낮 - 토론과 투표]" 꼴로 바뀜 (frontend timebar INGAME_TIMEBAR_DAY_STATUS_MESSAGE, 옛 "낮 토론")
+    await expect(talk.phaseLine(d.page)).toContainText('[낮 - 토론과 투표]', { timeout: 15_000 });
 
     const since = Date.now();
     await c.page.close();

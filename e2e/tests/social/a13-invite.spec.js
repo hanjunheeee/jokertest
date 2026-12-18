@@ -7,7 +7,7 @@ const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
 const ui = require('../../helpers/ui');
 const friends = require('../../helpers/friends');
-const { createRoomUi } = require('../room/roomHelpers');
+const { createRoomUi, botUpdateSettings } = require('../room/roomHelpers');
 const K = require('./_a13-kit');
 
 const { U, TEXT } = K;
@@ -118,6 +118,11 @@ test('A13-E-038 봇 방(정원 6, 봇 5)에서 받은 초대 → 봇들이 5명 
     for (const bot of list.slice(1)) await bot.joinByCode(room.roomCode);
     const invite = await K.botInvite(host, user, room);
     await K.openTab(page, '게임 초대');
+    await expect(K.liveInviteRows(page, host.nickname)).toHaveCount(1);
+
+    // 2026-12-05 정원이 다 차야 시작 → 방장 봇이 정원을 5로 줄임 (설정 바꾸기는 초대를 안 끝냄 — 그대로인지 봄)
+    const shrunk = await botUpdateSettings(host, { maxPlayers: 5, accessType: room.accessType ?? 'code' });
+    expect(shrunk?.ok, `정원 5로 줄임 ${JSON.stringify(shrunk)}`).toBe(true);
     await expect(K.liveInviteRows(page, host.nickname)).toHaveCount(1);
 
     // 직업 고정 (광대 = 맨 뒤 봇) → 준비 → 시작

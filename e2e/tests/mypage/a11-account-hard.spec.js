@@ -24,15 +24,12 @@ async function pcAndPhone(players, accounts) {
     return { account, pc, phone };
 }
 
-// 결과 화면 "로비로" → 확인 창 "로비로 나가시겠습니까?"에 확인 (안 받으면 브라우저가 취소로 닫아 결과 화면에 남음, a08-lobby-exit와 같은 창)
+// 결과 화면 "로비로" → 확인 창 "로비로 나가시겠습니까?"에 확인 (안 누르면 결과 화면에 남음, a08-lobby-exit와 같은 창)
+// 2026-12 확인 창이 양피지 창으로 바뀜 (window.confirm 아님) → ui.answerConfirm
 async function leaveResultToLobby(page) {
-    let seen = null;
-    page.once('dialog', (dialog) => {
-        seen = { type: dialog.type(), message: dialog.message() };
-        dialog.accept().catch(() => {});
-    });
+    const asked = ui.answerConfirm(page, { accept: true });
     await page.getByRole('button', { name: '로비로', exact: true }).click();
-    await expect.poll(() => seen, { message: '"로비로" 확인 창' }).toEqual({ type: 'confirm', message: '로비로 나가시겠습니까?' });
+    expect(await asked, '"로비로" 확인 창').toBe('로비로 나가시겠습니까?');
 }
 
 test('A11-H-503 PC에서 비번 바꿈 → 폰 로비가 5초 안팎에 로그인 화면 @hard @realtime', async ({ players, accounts }) => {

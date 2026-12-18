@@ -3,6 +3,7 @@
 // 모바일 둘째 날·둘째 판 낮 투표 시험: 1일 표가 2일에 안 남음·2일도 다 내면 5초·당김 표시가 다음 날에 안 남음·같은 방 두 번째 판도 5초
 // 목록 A03-낮투표.md A03-E-200·202·207·209 (모바일 몫), 돌리지 않고 모임만: npx playwright test --list tests/mobile/a03-later-days.spec.js
 const { test, expect } = require('../../helpers/fixtures');
+const { recommendedRoleList } = require('../../helpers/roles');
 const ui = require('../../helpers/ui');
 const { e2e } = require('../../helpers/internal');
 const { playToResult } = require('../room/roomHelpers');
@@ -10,23 +11,16 @@ const { talk, startTalkGame, toDay, toVote, clearOverlays, openPlayer, pickPlaye
 
 // ── 이 파일 도우미 (공용으로 올릴 후보: 모바일 낮 투표 묶음) ──
 
-// 자동 역할 구성 (광대 1, 6명부터 의사, 8명부터 경비원, 10명부터 마녀사냥꾼, 남는 자리 시민)
-function autoRoles(n) {
-    const list = ['JOKER'];
-    if (n >= 6) list.push('DOCTOR');
-    if (n >= 8) list.push('GUARD');
-    if (n >= 10) list.push('WITCH_HUNTER');
-    while (list.length < n) list.push('CITIZEN');
-    return list;
-}
+// 자동 역할 구성 = 정원별 추천 구성 (2026-12-05 추천 구성: 5명도 의사 1, 6명 경비원, 7명 마녀사냥꾼, 8명부터 광대·의사 2 — helpers/roles.js)
+const autoRoles = (n) => recommendedRoleList(n);
 
 // 봇 직업 차례: 시민 먼저·광대 마지막 → 봇 0·1(X·Y)은 늘 시민이라 재판·퇴장에도 판이 안 끝남
 const BOT_ORDER = ['CITIZEN', 'WITCH_HUNTER', 'GUARD', 'DOCTOR', 'JOKER'];
 
 // 직업 고정 계획: 사람은 받은 직업(기본 시민), 남은 직업을 봇에 → { uuid: 직업 }
-function rolePlan(n, humanRoles = []) {
+function rolePlan(n, humanRoles = [], list = autoRoles(n)) {
     return ({ humans, bots }) => {
-        const pool = autoRoles(n);
+        const pool = [...list];
         const out = {};
         humans.forEach((h, i) => {
             const role = humanRoles[i] ?? 'CITIZEN';
@@ -219,7 +213,10 @@ test('A03-E-209 모바일 5명 판 같은 방 두 번째 판 첫 낮 다 내면 
     await ui.readyUi(user.page);
 
     // 둘째 판: 직업 다시 고정 → 시작
-    const roles = rolePlan(5);
+    // 2026-12-05 추천 구성: 같은 방이라 구성은 첫 판 방 구성 그대로(playToResult 시민 승 = 광대 1·나머지 귀족) → 방 설정에서 읽음
+    const counts = room.settings.roleCounts;
+    const special = Object.entries(counts).flatMap(([role, k]) => (role === 'CITIZEN' ? [] : Array(k).fill(role)));
+    const roles = rolePlan(5, [], [...special, ...Array(5 - special.length).fill('CITIZEN')]);
     await e2e.setRoles(roles({ humans: t.humans, bots: t.bots }), { roomId: room.roomId });
     const started = await t.bots[0].startGame(room.roomId, room.settingsVersion);
     t.gameId = started.gameId;

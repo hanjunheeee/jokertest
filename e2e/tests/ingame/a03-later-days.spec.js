@@ -3,6 +3,7 @@
 // 둘째 날 이후 낮 투표 브라우저 시험 (PC) — 2일엔 낸 표시 새로, 날마다 다시 5초, 1~3일 결과, 2일 [버그 9], 같은 방 두 번째 판
 // 목록 A03-낮투표.md 번호 A03-E-199·201·203~206·208 — 밤·재판 마감은 앞 단계라 손잡이로, 낮 5초는 진짜로 기다림
 const { test, expect, ui, e2e } = require('../../helpers/fixtures');
+const { recommendedSpecials } = require('../../helpers/roles');
 const { expectReadable } = require('../../helpers/visible');
 const L = require('./a-day/_lib');
 const { playToResult } = require('../room/roomHelpers');
@@ -20,9 +21,10 @@ const U = (x) => x.account.uuid;
 // uuid → 닉네임 (사람·봇 둘 다 account에 있음)
 const nickOf = (t, uuid) => [...t.bots, ...t.humans].find((x) => U(x) === uuid).account.nickname;
 
-// 자동 구성대로 직업 고정: 사람 시민, 둘째 봇 광대, 그다음 봇부터 의사(6명~)·경비원(8명~)·마녀사냥꾼(10명), 나머지 시민
+// 자동 구성대로 직업 고정: 사람 시민, 첫 봇 시민, 둘째 봇부터 추천 구성 특수 직업 차례(광대→의사→경비원→마녀사냥꾼, 2026-12-05 helpers/roles.js), 나머지 시민
+// → 8~10명은 셋째 봇(X)도 광대 (광대 2)
 function rolesFor(n) {
-    const special = ['JOKER', ...(n >= 6 ? ['DOCTOR'] : []), ...(n >= 8 ? ['GUARD'] : []), ...(n >= 10 ? ['WITCH_HUNTER'] : [])];
+    const special = recommendedSpecials(n);
     return ({ humans, bots }) => {
         const out = {};
         for (const h of humans) out[U(h)] = 'CITIZEN';
@@ -376,7 +378,8 @@ test('A03-E-208 PC 같은 방 두 번째 판 (5명) 첫 낮 다 내면 5초·결
     expect(host, '방장이 봇').toBeTruthy();
 
     // 둘째 판: 직업 다시 정하고 시작
-    const roles = rolesFor(5)({ humans: [user], bots: t.bots });
+    // 첫 판(playToResult citizenWin)이 광대 1·귀족 4 직접 구성 방이라 둘째 판도 그 구성 (2026-12-05 추천 구성은 5명 의사 1)
+    const roles = Object.fromEntries([[U(user), 'CITIZEN'], ...t.bots.map((b, i) => [U(b), i === 1 ? 'JOKER' : 'CITIZEN'])]);
     for (const bot of t.bots) await bot.setReady(room.roomId, room.settingsVersion);
     await ui.readyUi(user.page);
     await e2e.setRoles(roles, { roomId: room.roomId });

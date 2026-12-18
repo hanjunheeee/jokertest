@@ -3,6 +3,7 @@
 // 직업별 낮 화면 브라우저 시험 (PC) — 낮엔 어떤 직업이든 직업 능력 단추가 없고, 투표 대상은 나 빼고 산 사람 전부
 // 목록 A03-낮투표.md 번호 A03-E-224~244 — 자동 구성(6명 의사·8명 경비원·10명 마녀사냥꾼)대로 판을 차리고 사람 직업만 바꿔 봄
 const { test, expect } = require('../../helpers/fixtures');
+const { recommendedSpecials } = require('../../helpers/roles');
 const { ROLE_LABELS } = require('../../helpers/ui');
 const L = require('./a-day/_lib');
 
@@ -16,9 +17,9 @@ const PAGE_ABILITY_NAMES = ABILITY_NAMES.filter((name) => name !== '확인');
 const isAbilityName = (label, name) => label === name || label.endsWith(` ${name}`);
 const abilityNameRe = (name) => new RegExp(`(^| )${name}$`);
 
-// 인원별 자동 구성 특수 직업 (광대 1, 6명부터 의사, 8명부터 경비원, 10명부터 마녀사냥꾼 — 결정 "방 만들기" 자동 구성)
+// 인원별 자동 구성 특수 직업 (2026-12-05 정원별 추천 구성 helpers/roles.js — 8명부터 광대·의사 2)
 function specialsOf(n) {
-    return ['JOKER', ...(n >= 6 ? ['DOCTOR'] : []), ...(n >= 8 ? ['GUARD'] : []), ...(n >= 10 ? ['WITCH_HUNTER'] : [])];
+    return recommendedSpecials(n);
 }
 
 // 직업 전부 정함: 사람은 role, 남은 특수 직업은 봇 앞자리부터, 나머지 시민 → 무작위 없음
@@ -67,7 +68,7 @@ async function readCardMenu(page, nickname) {
     return items;
 }
 
-// (판 인원, 사람 직업) 21개 — 목록 줄 순서 그대로 (5명 광대·시민 → 10명 +마녀사냥꾼)
+// (판 인원, 사람 직업) 21개 — 목록 줄 순서 그대로 (5명 광대·시민 → 10명 +마녀사냥꾼), 번호 그대로라 추천 구성에 새로 든 직업(6·7명 경비원 등)은 안 늘림
 const CASES = [
     [5, ['JOKER', 'CITIZEN']],
     [6, ['JOKER', 'CITIZEN', 'DOCTOR']],

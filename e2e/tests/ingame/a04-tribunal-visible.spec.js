@@ -63,7 +63,8 @@ test('A04-E-177 PC 7명 판 가장 긴 닉네임(8자) 피고 → 재판 창 카
     await K.expectTribunal(page, nickname);
     await K.expectDefendantCard(page, nickname, { name: true });
     // 이름 글이 잘리지 않음 (칸보다 길면 말줄임으로 잘림)
-    const cut = await K.tribunalCard(page, nickname).locator('p > span').evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    // 이름표는 이제 띠 없는 글 칸 하나 (span 없음)
+    const cut = await K.nameplate(K.tribunalCard(page, nickname)).evaluate((el) => el.scrollWidth > el.clientWidth + 1);
     expect(cut).toBe(false);
     await K.expectVoteButtons(page);
 });

@@ -9,7 +9,8 @@ const { night, ROLE_NAMES } = kit;
 
 // 사람 직업마다 판: 같은 직업 봇 1명(동료) + 시민 봇 하나를 첫날 처형해 죽은 카드를 만듦, 마녀사냥꾼은 둘째 밤에 봄
 const TABLES = {
-    JOKER: { name: '7명 광대2', total: 7, settings: { jokerCount: 2 }, botRoles: ['JOKER', 'DOCTOR'], dayIndex: 1 },
+    // 2026-12-05 추천 구성: 자동 구성은 광대 수(jokerCount)를 안 받음 → 옛 7명 광대2 구성(광대2·의사1)을 방장이 정한 구성(custom)으로
+    JOKER: { name: '7명 광대2', total: 7, settings: night.custom({ JOKER: 2, DOCTOR: 1 }), botRoles: ['JOKER', 'DOCTOR'], dayIndex: 1 },
     DOCTOR: { name: '8명 직접{광대1·의사2}', total: 8, settings: night.custom({ JOKER: 1, DOCTOR: 2 }), botRoles: ['JOKER', 'DOCTOR'], dayIndex: 1 },
     GUARD: { name: '8명 직접{광대1·경비원2}', total: 8, settings: night.custom({ JOKER: 1, GUARD: 2 }), botRoles: ['JOKER', 'GUARD'], dayIndex: 1 },
     WITCH_HUNTER: {
@@ -67,6 +68,12 @@ for (const [no, role, target, targetName, expected] of CASES) {
         await kit.expectMyTurn(page);
 
         const nickname = TARGETS[target](g, user, role, dead, living);
+        // 폰 목록 시트: 죽은 줄은 켜진 행동이 없으면 잠긴 단추 대신 사망 배지만 (frontend roster/PlayerRosterRow.jsx, 커밋 ae44e24b) → PC '잠김' 자리는 폰에선 단추 없음 + 사망 배지
+        if (kit.isPhone(page) && target === 'dead' && expected === '잠김') {
+            expect(await kit.menuItemState(page, nickname, role)).toBe('없음');
+            await kit.expectDeathBadge(page, nickname);
+            return;
+        }
         expect(await kit.menuItemState(page, nickname, role)).toBe(expected);
         if (expected === '있음') await kit.expectItemShown(page, nickname, role);
     });

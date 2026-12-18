@@ -4,6 +4,7 @@
 // 목록 A07-승패-결과-골드.md 번호 A07-H-031~033, 돌리지 않고 모임만: npx playwright test --list tests/ingame/a07-result-visible.spec.js
 const { test, expect } = require('../../helpers/fixtures');
 const { expectReadable, readability } = require('../../helpers/visible');
+const { customRoleSettings } = require('../../helpers/game');
 const { hostGame, resultRow, closeReveals } = require('../room/roomHelpers');
 const N = require('./b-night/_night');
 
@@ -78,7 +79,8 @@ test('A07-H-031 사람 2 + 봇 8 = 10명 판, 창 1280×720 → 결과판 10줄�
     const t = await table.setup({
         humans: people,
         bots: 8,
-        settings: PACE,
+        // 2026-12-05 추천 구성: 10명 자동은 광대 2 → 하나뿐인 광대가 나가 판이 끝나게 옛 구성(광대 1·의사·경비원·마녀사냥꾼 1)을 방장이 정함
+        settings: customRoleSettings({ JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 }, PACE),
         roles: ({ bots }) => ({ [U(bots[0])]: 'JOKER', ...humanRoles }),
     });
     expectRoles(await t.state(), { [U(t.bots[0])]: 'JOKER', ...humanRoles });
@@ -107,7 +109,8 @@ test('A07-H-032 사람 5명 판 끝 → 다섯 화면 모두 골드 칸 1개, �
     const [j1, j2, victim] = people;
     // ㄱ 방장, ㄱ·ㄴ 광대 → 1일 밤 둘이 화면으로 같은 시민을 암살 → 광대 2 : 나머지 2 → 광대 승 (다섯 다 판 끝까지 있음)
     const roles = Object.fromEntries(people.map((h, i) => [U(h), i < 2 ? 'JOKER' : 'CITIZEN']));
-    const t = await hostGame({ host: j1, guests: people.slice(1), roles, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명 자동은 의사 1 → 시험 뜻(광대 N·나머지 귀족)대로 방장이 역할 줄을 맞춤
+    const t = await hostGame({ host: j1, guests: people.slice(1), roles, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     expectRoles(await t.state(), roles);
     await N.toTurn(t, 'JOKER', { dayIndex: 1 });
     for (const j of [j1, j2]) await N.nightActUi(j.page, nick(victim), '암살');

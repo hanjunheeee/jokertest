@@ -3,6 +3,7 @@
 // 역할 확인 10초 브라우저 시험 (PC) — 손잡이 없이 진짜로 기다려 10초 전엔 낮이 아니고, 확인을 눌러도 안 당겨지고, 10초(±1.5초)에 첫 낮
 // 목록 A02-판시작-역할.md 번호 A02-E-083~088 — 전부 @realtime (시각은 방장 봇이 game_started를 받은 때부터 잼)
 const { test, expect } = require('../../helpers/fixtures');
+const { recommendedSpecials } = require('../../helpers/roles');
 const { expectReadable } = require('../../helpers/visible');
 const { sleep } = require('../../helpers/wait');
 const night = require('./b-night/_night');
@@ -13,9 +14,9 @@ const REVEAL_MS = 10_000;
 // 진짜 시간 허용 폭 ±1.5초 (시험_계획.md 3-5, 더 늘려 덮지 않음)
 const SLACK_MS = 1500;
 
-// 자동 구성대로 직업 고정, 사람은 시민 (결정 "구성 칸": 6명부터 의사·8명부터 경비원·10명부터 마녀사냥꾼)
+// 자동 구성대로 직업 고정, 사람은 시민 (2026-12-05 정원별 추천 구성, helpers/roles.js)
 function autoBotRoles(n) {
-    const special = ['JOKER', ...(n >= 6 ? ['DOCTOR'] : []), ...(n >= 8 ? ['GUARD'] : []), ...(n >= 10 ? ['WITCH_HUNTER'] : [])];
+    const special = recommendedSpecials(n);
     return [...special, ...Array(n - 1 - special.length).fill('CITIZEN')];
 }
 

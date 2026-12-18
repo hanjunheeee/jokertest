@@ -1,7 +1,7 @@
 'use strict';
 
 // 모바일 판 중 채팅(브라우저, 폰 세로 카톡형 + 폰 가로): 같은 직업 말풍선·밤 시민 글 막힘·죽은 사람 띠·재판 창 채팅·글 검사·이모티콘·새로고침·화면 돌리기
-// 모바일(상대 화면, 커밋 d71ab651)엔 "밤 · 같은 직업끼리" 띠·밤 시민 입력 줄 닫힘·까닭 글이 없음 → 밤 시민은 "보내도 아무 봇도 못 받음"으로 봄
+// 모바일엔 "밤 · 같은 직업끼리" 띠가 없음, 밤 시민 입력 줄은 2026-12-03 화면 개편(b0e78a29)부터 닫히고 까닭 글이 뜸 (PC와 같은 글)
 // 목록 A06-E-131~160 (30개) — 쓰는 동안엔 안 돌림: npx playwright test --list tests/mobile/a06-talk-chat.spec.js
 const { test, expect } = require('../../helpers/fixtures');
 const { customRoleSettings } = require('../../helpers/game');
@@ -21,14 +21,18 @@ const EMOJI_EVT = 'emoji_shown';
 const NIGHT_NOTICE = '밤이 되었습니다';
 const TOO_LONG = '메시지는 150자 이하로 입력해주세요.';
 const OFFLINE = '인터넷 연결이 끊겨 보내지 못했습니다. 연결되면 다시 보내 주세요.';
-// 말풍선 바탕색 (카톡형 결정: 같은 직업 = 붉은색, 죽은 사람 = 회색)
+// 밤 시민 입력 줄 대신 뜨는 까닭 글 (frontend inGameChatChannel.js NIGHT_CITIZEN_CHAT_CLOSED_TEXT, 모바일 Composer.jsx data-night-chat-closed)
+const NIGHT_CLOSED = '밤에는 귀족이 채팅을 쓸 수 없습니다';
+// 말풍선 바탕색 (카톡형 결정: 광대 = 붉은색, 죽은 사람 = 회색, 의사·경비원·마녀사냥꾼 = 직업마다 다른 색(2026-12-18 사용자 결정))
 const RED_OTHER = 'rgb(74, 20, 20)';
+const DOCTOR_OTHER = m.NIGHT_ROLE_OTHER_BG.DOCTOR;
 const GRAY_MINE = 'rgb(90, 90, 90)';
 // 폰 가로 (칸 배치: 채팅 칸 안에 입력 줄)
 const LANDSCAPE = { width: 812, height: 375 };
 const PORTRAIT = { width: 375, height: 812 };
 
-// 자동 구성 판의 봇 자리 직업 (나 = 시민일 때): 6명부터 의사, 8명부터 경비원
+// 봇 자리 직업 (나 = 시민일 때): 옛 자동 구성(6명부터 의사, 8명부터 경비원) 모양
+// 2026-12-05 추천 구성: 자동 구성이 정원별 추천 구성으로 바뀜 → 이 줄 그대로 방장이 정한 구성(custom) 방으로 차림 (시험마다 봇 자리 직업을 씀)
 const FIVE = ['JOKER', 'CITIZEN', 'CITIZEN', 'CITIZEN'];
 const SIX = ['JOKER', 'DOCTOR', 'CITIZEN', 'CITIZEN', 'CITIZEN'];
 const SEVEN = ['JOKER', 'DOCTOR', 'CITIZEN', 'CITIZEN', 'CITIZEN', 'CITIZEN'];
@@ -55,15 +59,24 @@ async function pick(t, match) {
     return t.bots.filter((b) => match(s.players.find((p) => p.uuid === b.account.uuid)));
 }
 
+/** 직업 줄 → 특수 직업 수 (시민 빼고) @example countRoles(['JOKER','DOCTOR','CITIZEN']) // { JOKER: 1, DOCTOR: 1, GUARD: 0, WITCH_HUNTER: 0 } */
+function countRoles(list) {
+    const out = { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0 };
+    for (const r of list) if (r in out) out[r] += 1;
+    return out;
+}
+
 /**
  * 판 차리기: 사람 1 + 봇, 직업을 전부 정하고 서버 값으로 한 번 확인 → 역할 확인 창 닫음
- * counts를 주면 직접 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 자동 구성
+ * counts를 주면 그 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 사람·봇 직업 줄 그대로 구성 (둘 다 방장이 정한 custom 방)
  */
 async function seat(table, user, { role = 'CITIZEN', botRoles, counts = null }) {
+    // 2026-12-05 추천 구성: counts를 안 주면 적은 직업 줄(사람 + 봇) 그대로 구성을 셈 (자동이면 추천 구성이라 봇 자리 직업이 어긋남)
+    const want = counts ?? countRoles([role, ...botRoles]);
     const t = await table.setup({
         humans: [user],
         bots: botRoles.length,
-        settings: counts ? customRoleSettings(counts, SLOW) : { ...SLOW },
+        settings: customRoleSettings(want, SLOW),
         roles: ({ bots }) => ({
             [user.account.uuid]: role,
             ...Object.fromEntries(bots.map((b, i) => [b.account.uuid, botRoles[i]])),
@@ -88,21 +101,21 @@ async function ready(page) {
 }
 
 /**
- * 밤 시민이 글을 쳐서 보내 봄 → 어느 봇에게도 안 감 (모바일은 입력 줄을 닫지 않고 까닭 글도 없음, 막는 건 채팅 세션·서버)
+ * 밤 시민은 보낼 수 없음: 입력 줄 자리에 까닭 글, 글칸 0개 → 아무 봇도 밤 글을 못 받음
+ * 2026-12-03 화면 개편(b0e78a29): 모바일도 밤 시민 입력 줄을 닫음 (Composer.jsx nightInputClosed) → 쳐서 보내 보기 대신 닫힘을 봄
  * scope: 입력 줄이 있는 칸 (크게 보기 시트 등), 기본은 화면 전체
  */
 async function nightCitizenSendsNothing(t, page, scope = page) {
-    // 크게 보기 시트가 열려 있으면 입력 줄이 둘(판 채팅 칸·시트) → 화면 전체 입력 줄을 보는 ready 대신 연출 창만 닫음
-    if (scope === page) await ready(page);
-    else await m.clearOverlays(page);
-    const text = uniq('밤시민');
-    const input = scope.getByRole('textbox', { name: '채팅 입력' }).first();
-    await input.fill(text);
-    await input.press('Enter');
-    // 서버가 받았다면 봇에게 갈 만큼 기다린 뒤 봄 (봇마다 같은 소켓으로 묻고 답 받기)
-    await m.sleep(1000);
+    const note = scope.locator('[data-night-chat-closed]').first();
+    await expect(async () => {
+        await m.clearOverlays(page);
+        await expect(note).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 40000 });
+    await expect(note).toHaveText(NIGHT_CLOSED);
+    await expect(scope.getByRole('textbox', { name: '채팅 입력' })).toHaveCount(0);
+    // 앞서 온 알림이 다 닿은 뒤에도 봇이 받은 밤 직업 채팅 0
     await settle(t);
-    for (const b of t.bots) expect(heardAny(b, text), `봇 ${b.nickname}이 밤 시민 글을 받음`).toBe(false);
+    for (const b of t.bots) expect(b.events.filter((r) => r.event === ROLE_EVT), `봇 ${b.nickname}이 밤 직업 채팅을 받음`).toEqual([]);
 }
 
 /** 늦게 뜬 안내 창이 가릴 수 있음 → 창을 닫아 가며 진짜 읽히는지 */
@@ -188,7 +201,7 @@ async function wideToNight(t, page) {
     await m.clearOverlays(page);
 }
 
-test('A06-E-131 밤 의사 (6명 판 직접 의사 2): 의사 봇 밤 글이 붉은 말풍선으로 보임 @game @safari @smoke', async ({ user, table }) => {
+test('A06-E-131 밤 의사 (6명 판 직접 의사 2): 의사 봇 밤 글이 의사 색(짙은 녹색) 말풍선으로 보임 @game @safari @smoke', async ({ user, table }) => {
     const t = await seat(table, user, { role: 'DOCTOR', botRoles: ['JOKER', 'DOCTOR', 'CITIZEN', 'CITIZEN', 'CITIZEN'], counts: { JOKER: 1, DOCTOR: 2 } });
     const page = user.page;
     await m.toNight(t, page);
@@ -198,7 +211,7 @@ test('A06-E-131 밤 의사 (6명 판 직접 의사 2): 의사 봇 밤 글이 붉
     expect((await m.botNightSay(t, 1, text))?.ok).toBe(true);
     const line = talk.others(page).filter({ hasText: text });
     await expect(line).toBeVisible();
-    expect(await m.bgColor(bubble(line))).toBe(RED_OTHER);
+    expect(await m.bgColor(bubble(line))).toBe(DOCTOR_OTHER);
 });
 
 test('A06-E-132 밤 시민 (6명 판): 글을 쳐서 보내도 어느 봇에게도 안 감 @game @safari', async ({ user, table }) => {
@@ -686,7 +699,8 @@ test('A06-E-159 폰 가로 크게 보기 시트 (6명 판): 밤에 시트 입력
     await expect(async () => {
         await m.clearOverlays(page);
         if (!(await sheet.isVisible().catch(() => false))) await openSheet();
-        await expect(sheet.getByRole('textbox', { name: '채팅 입력' })).toBeVisible({ timeout: 1500 });
+        // 2026-12-03 화면 개편(b0e78a29): 밤 시민은 시트 입력 줄도 닫히고 까닭 글
+        await expect(sheet.locator('[data-night-chat-closed]')).toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 45_000 });
     await nightCitizenSendsNothing(t, page, sheet);
 });

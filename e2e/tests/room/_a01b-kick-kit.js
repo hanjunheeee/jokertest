@@ -8,7 +8,7 @@ const { e2e } = require('../../helpers/internal');
 const ui = require('../../helpers/ui');
 const { sleep } = require('../../helpers/wait');
 const { expectReadable } = require('../../helpers/visible');
-const { createRoomUi } = require('./roomHelpers');
+const { createRoomUi, expectCapacity } = require('./roomHelpers');
 
 // 대기방 다시 붙기 기다림 (07글 1-5 "15초")
 const ROOM_GRACE_MS = 15_000;
@@ -19,7 +19,7 @@ const KICK_ACK_MS = 8_000;
 const TEXT = Object.freeze({
     kickTitle: '플레이어 추방',
     kickSubtitle: '추방할 플레이어를 선택하세요.',
-    kickNotice: '추방을 누르면 확인 없이 바로 내보냅니다.',
+    kickNotice: '추방을 누르면 한 번 더 확인한 뒤 내보냅니다.',
     alreadyLeft: '이미 방에서 나간 참가자입니다.',
     emptyTargets: '추방할 수 있는 참가자가 없습니다.',
     codeKicked: '이 방에서 3번 추방되어 더 이상 들어갈 수 없습니다.',
@@ -45,10 +45,9 @@ async function partyNumber(page) {
     const m = /파티 인원 (\d+)명/.exec(label ?? '');
     return m ? Number(m[1]) : null;
 }
-/** 앉은 수/정원 칸의 보이는 글 (예 "4/6", 읽어 주는 글은 뺌) */
-const capacity = (page) => page.getByTestId('matching-party-capacity').locator('[aria-hidden="true"]');
-/** 자리 "대기중" 글 (준비 안 한 자리마다 하나 — 단추 글엔 "대기중"이 없음) */
-const waitingBadges = (page) => page.getByText('대기중', { exact: true });
+// "앉은 수/정원" 글은 2026-12-03 화면 개편으로 빠짐 → expectCapacity(page, uuid, 앉은 수, 정원) (roomHelpers: 화면 "파티 인원 N명" + 서버 정원)
+/** 준비 안 한 자리 칸 (자리마다 하나) — 2026-12-03 화면 개편으로 "대기중" 글이 빠져 실루엣 자리 칸의 data-ready 없음으로 셈 */
+const waitingBadges = (page) => page.locator('[data-testid="matching-participant-seat"]:not([data-ready])');
 
 // 방장 단추·추방 창 고르개
 const kickButton = (page) => page.getByRole('button', { name: '참가자 추방', exact: true });
@@ -58,6 +57,8 @@ const kickClose = (page) => kickDialog(page).getByRole('button', { name: '플레
 // 그 사람 줄 (이름으로), 줄 단추는 하나뿐이라 이름 없이 찾음 ("추방"이 "추방 보내는 중"으로 바뀌어도 같은 단추)
 const kickRow = (page, who) => kickDialog(page).getByRole('listitem').filter({ hasText: nick(who) });
 const kickRowButton = (page, who) => kickRow(page, who).getByRole('button');
+// 줄 "추방" 뒤 뜨는 확인 창 글 (frontend matching/constants/roomMessages.js buildKickConfirmMessage, appConfirm으로 띄움)
+const kickConfirmText = (who) => `${nick(who)} 님을 대기방에서 추방하시겠습니까?`;
 const lockedReason = (page) => page.getByTestId('kick-locked-reason');
 
 /** 방장 화면에 쓰는 단추 넷 (결정「기다림」 방장 단추) */
@@ -71,10 +72,34 @@ async function openKick(page) {
     await expect(kickDialog(page)).toBeVisible();
 }
 
-/** 화면으로 한 사람 추방: 창 열기 → 그 줄 "추방" 한 번 → 창이 닫힐 때까지 */
+/**
+ * 그 줄 "추방" 누름 → 확인 창(대상 닉네임 글)이 뜨면 accept면 "확인"·아니면 "취소" → 확인 창 글
+ * how: 'click' | 'dblclick' | 'enter'(초점이 이미 그 줄 단추에 있을 때 Enter, 확인 창도 Enter로 "확인")
+ */
+async function pressKickRow(page, who, { accept = true, how = 'click' } = {}) {
+    if (how === 'enter') {
+        await page.keyboard.press('Enter');
+        // 확인 창은 열릴 때 "확인"에 초점을 둠 → Enter = 확인
+        const box = page.getByRole('alertdialog', { name: '확인', exact: true }).or(page.locator('[data-testid="parchment-confirm"]')).first();
+        await expect(box).toBeVisible();
+        const message = await box.locator('p').first().textContent();
+        await page.keyboard.press(accept ? 'Enter' : 'Escape');
+        await expect(box).toHaveCount(0);
+        expect(message, '추방 확인 창 글').toBe(kickConfirmText(who));
+        return message;
+    }
+    const asked = answerNextConfirm(page, accept);
+    if (how === 'dblclick') await kickRowButton(page, who).dblclick();
+    else await kickRowButton(page, who).click();
+    const message = await asked;
+    expect(message, '추방 확인 창 글').toBe(kickConfirmText(who));
+    return message;
+}
+
+/** 화면으로 한 사람 추방: 창 열기 → 그 줄 "추방" → 확인 창 "확인" → 창이 닫힐 때까지 */
 async function kickUi(page, who) {
     await openKick(page);
-    await kickRowButton(page, who).click();
+    await pressKickRow(page, who);
     await expect(kickDialog(page)).toHaveCount(0);
     await expect.poll(async () => (await e2e.roomOf(U(who)))?.roomId ?? null, { message: '추방된 사람 방 자리 없음' }).toBeNull();
 }
@@ -179,35 +204,8 @@ async function codeEntryAlert(page, code) {
  * PC는 브라우저 확인 창(window.confirm) 또는 양피지 확인 창(data-testid=parchment-confirm), 모바일은 합친 뒤 appConfirm이 양피지 확인 창(alertdialog "확인")으로 뜸 (frontend-mobile shared/ui/modal/parchment/ParchmentConfirmHost.jsx) → 먼저 뜬 쪽을 받음 (30초까지)
  */
 function answerNextConfirm(page, accept) {
-    return new Promise((resolve, reject) => {
-        let done = false;
-        const onDialog = (dialog) => {
-            if (done) return;
-            done = true;
-            const message = dialog.message();
-            const answer = accept ? dialog.accept() : dialog.dismiss();
-            answer.catch(() => {}).finally(() => resolve(message));
-        };
-        page.once('dialog', onDialog);
-        // PC 양피지 확인 창(frontend shared/ui/parchment/ParchmentConfirmHost.jsx)은 alertdialog 이름이 없어 data-testid로도 찾음
-        const box = page.getByRole('alertdialog', { name: '확인', exact: true }).or(page.locator('[data-testid="parchment-confirm"]')).first();
-        const deadline = Date.now() + 30_000;
-        (async () => {
-            while (!done && Date.now() < deadline) {
-                if (await box.isVisible().catch(() => false)) {
-                    done = true;
-                    page.off('dialog', onDialog);
-                    // 글 칸은 줄바꿈을 그대로 둠 → textContent로 읽어 창 글과 같게 견줌
-                    const message = await box.locator('p').first().textContent();
-                    await box.getByRole('button', { name: accept ? '확인' : '취소', exact: true }).click();
-                    resolve(message);
-                    return;
-                }
-                await sleep(100);
-            }
-            if (!done) reject(new Error('확인 창이 안 뜸 (30초)'));
-        })().catch(reject);
-    });
+    // 공용 도우미로 옮김 (helpers/ui.js answerConfirm): 양피지 창 글은 줄마다 <p> 라 모든 줄을 \n 으로 이어 읽음 (예전엔 첫 줄만 읽어 둘째 줄을 못 봄)
+    return ui.answerConfirm(page, { accept, timeout: 30_000 });
 }
 
 /** 사람이 방장인 방 + 봇 botCount명 → 화면 인원이 맞을 때까지 → { room, list } */
@@ -242,14 +240,14 @@ async function kickAfterLeave(user, bots) {
     await expect.poll(() => gate.dropped.length, { message: '나감 알림 버림' }).toBeGreaterThan(0);
     await expectParty(page, 5);
     await openKick(page);
-    await kickRowButton(page, gone).click();
+    await pressKickRow(page, gone);
     const error = kickDialog(page).getByTestId('kick-error');
     await expect(error).toHaveText(TEXT.alreadyLeft);
     return { gate, list, gone, error };
 }
 
 /**
- * 줄 "추방"을 누른 순간부터 서버 답을 붙잡음 → 8초 뒤 "결과 모름" 글까지 (정원 6 · 사람 방장 + 봇 4)
+ * 줄 "추방" → 확인 창 "확인"을 누른 순간부터 서버 답을 붙잡음 → 8초 뒤 "결과 모름" 글까지 (정원 6 · 사람 방장 + 봇 4)
  * 요청은 서버에 감(서버는 추방함), 답만 화면에 안 옴 → { gate, list, target, unknown, pressedAt }
  */
 async function kickWithoutAnswer(user, bots) {
@@ -259,8 +257,9 @@ async function kickWithoutAnswer(user, bots) {
     const target = list[0];
     await openKick(page);
     gate.hold();
+    // 확인 창 "확인"을 누른 순간 보냄 → 그 뒤 시각 (실제 보낸 때보다 조금 늦음 = 8초 검사엔 더 엄격한 쪽)
+    await pressKickRow(page, target);
     const pressedAt = Date.now();
-    await kickRowButton(page, target).click();
     const unknown = kickDialog(page).getByTestId('kick-unknown');
     await expect(unknown).toBeVisible({ timeout: KICK_ACK_MS + 5_000 });
     return { gate, list, target, unknown, pressedAt };
@@ -341,8 +340,8 @@ async function socketGate(page) {
 
 module.exports = {
     ROOM_GRACE_MS, KICK_ACK_MS, TEXT, HOST_BUTTONS,
-    U, nick, isPhone, party, expectParty, partyNumber, capacity, waitingBadges,
-    kickButton, kickDialog, kickClose, kickRow, kickRowButton, lockedReason, hostButton, openKick, kickUi, seatsOf,
+    U, nick, isPhone, party, expectParty, partyNumber, expectCapacity, waitingBadges,
+    kickButton, kickDialog, kickClose, kickRow, kickRowButton, kickConfirmText, pressKickRow, lockedReason, hostButton, openKick, kickUi, seatsOf,
     createRoomOnPhone, humanRoom, joinBots, botRoom, readyBots, botLeave, botKick, botJoinRejected, codeEntryAlert,
     hostRoom, guestRoom, kickAfterLeave, kickWithoutAnswer, expectLabelButtonReadable, answerNextConfirm, sleepUntil, socketGate,
 };

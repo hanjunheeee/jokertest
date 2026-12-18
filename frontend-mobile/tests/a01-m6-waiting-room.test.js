@@ -179,17 +179,29 @@ test("A01-M-606 참가자 '방 나가기' → leave_room 보내고 방 목록(/m
     assert.equal(useMatchingStore.getState().isInRoom, false)
 })
 
-test("A01-M-607 추방 시트: 줄 '추방' 한 번에 kick_room_player 즉시 보냄, 보내는 동안 확인 상자(kick-confirm)·결과 확인 없이 그 줄 '보내는 중', 답 ok면 시트 닫힘", async () => {
+test("A01-M-607 추방 시트: 줄 '추방' → 양피지 확인 창(대상 닉네임), '취소'면 안 보냄, '확인'이면 kick_room_player 보냄, 보내는 동안 확인 상자(kick-confirm)·결과 확인 없이 그 줄 '보내는 중', 답 ok면 시트 닫힘", async () => {
     const answer = later()
-    const socket = await openRoom({ acks: { kick_room_player: () => answer.promise } })
+    const socket = await openRoom({ acks: { kick_room_player: () => answer.promise }, parchmentConfirm: true })
     click(buttonNamed("참가자 추방"))
     await flush(3)
     const sheet = document.querySelector('[data-testid="kick-sheet"]')
     assert.ok(sheet, "추방 시트가 안 열림")
-    assert.match(textOf(sheet), /추방을 누르면 확인 없이 바로 내보냅니다\./)
+    assert.match(textOf(sheet), /추방을 누르면 한 번 더 확인한 뒤 내보냅니다\./)
     assert.equal([...sheet.querySelectorAll("li")].length, 2, "추방 대상 줄 수가 다름")
-    // 줄 "추방" (이름 순서 = 나래·다솜)
+    // 줄 "추방" (이름 순서 = 나래·다솜) → 확인 창 → 취소
     click([...sheet.querySelectorAll("li")][0].querySelector("button"))
+    await flush(3)
+    assert.ok(confirmBox(), "추방 확인 창이 안 뜸")
+    assert.equal(confirmBox().querySelector("p").textContent, "나래 님을 대기방에서 추방하시겠습니까?")
+    click(confirmButton("취소"))
+    await flush(3)
+    assert.ok(confirmBox() === null, "취소했는데 확인 창이 남음")
+    assert.equal(socket.sentOf("kick_room_player").length, 0, "취소했는데 추방을 보냄")
+    assert.ok(document.querySelector('[data-testid="kick-sheet"]'), "취소했는데 추방 시트가 닫힘")
+    // 다시 누름 → 확인
+    click([...document.querySelector('[data-testid="kick-sheet"]').querySelectorAll("li")][0].querySelector("button"))
+    await flush(3)
+    click(confirmButton("확인"))
     await flush(3)
     const sent = socket.sentOf("kick_room_player")
     assert.equal(sent.length, 1, "한 번 눌렀는데 추방 요청 수가 다름")

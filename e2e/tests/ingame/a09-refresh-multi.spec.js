@@ -19,8 +19,10 @@ test('A09-H-039 7명 판(사람 3 + 봇 4) ㄱ은 토론·ㄴ은 재판·ㄷ은 
     // ㄱ: 첫 낮 토론에 새로고침
     await K.toDay(t);
     await H.reloadIngame(a.page, 7);
-    // ㄴ: 재판(시민 봇 피고) 중 새로고침 → 재판 창 다시 보임
-    const [x] = await H.botsBy(t, 'CITIZEN');
+    // ㄴ: 재판(광대 아닌 봇 피고) 중 새로고침 → 재판 창 다시 보임
+    // 2026-12-05 추천 구성: 7명은 귀족 3이라 사람 셋이 다 차지 → 귀족 봇 없음, 광대 아닌 봇을 피고로
+    const s0 = await t.state();
+    const [x] = t.bots.filter((bot) => K.roleOf(s0, U(bot)) !== 'JOKER');
     const s = await H.pickDefendant(t, U(x), { voters: [a, c] });
     expect(s.phase).toBe('TRIBUNAL');
     await expect(trial.win(b.page)).toBeVisible({ timeout: 15_000 });

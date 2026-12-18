@@ -17,8 +17,8 @@ const G = require('./a14-gate-helpers');
 
 // 쓰기 경로 표는 라우터에서 읽음 (손으로 안 적음) — auth 빼고
 const WRITE_ROUTES = listAdminRoutes().filter((route) => route.isWrite && !route.isAuth);
-// 쓰기 경로 23개 (우리 배너 올리기·켜고 끄기·지우기 포함), 목록 번호는 140~159로 20개 → 마지막 번호가 남은 경로를 같이 봄
-const WRITE_COUNT = 23;
+// 쓰기 경로 25개 (우리 배너 올리기·켜고 끄기·지우기, 채팅 기록 한 줄·한 방 지우기 포함), 목록 번호는 140~159로 20개 → 마지막 번호가 남은 경로를 같이 봄
+const WRITE_COUNT = 25;
 const CASE_COUNT = 20;
 
 // 값 없으면 건너뜀 (npm test엔 시험 DB 주소가 없음)
@@ -81,9 +81,9 @@ async function tableChecksums() {
 // 바뀐 표 이름만
 const changedTables = (before, after) => Object.keys(before).filter((name) => before[name] !== after[name]);
 
-const pathValues = () => ({ uuid: memberUuid, banId: 1, id: 1, orderId: 'ord-a14-gate', productId: 'a14-gate-product' });
+const pathValues = () => ({ uuid: memberUuid, banId: 1, id: 1, roomId: 'a14-gate-room', orderId: 'ord-a14-gate', productId: 'a14-gate-product' });
 
-// ── A14-B-140~159: 쓰기 경로 23개(번호는 20개), X-Admin-Csrf 없음 ──
+// ── A14-B-140~159: 쓰기 경로 25개(번호는 20개), X-Admin-Csrf 없음 ──
 // 마지막 번호(159)가 20번째 뒤에 남은 경로까지 보고 나서 경로 수를 맞춰 봄
 const expectCsrfBlocked = async (route) => {
     const before = await tableChecksums();

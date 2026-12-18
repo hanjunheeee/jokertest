@@ -18,7 +18,7 @@ function checkRolesMatch(ctx, game, expectedRoles) {
 async function expectNoOverlapWithChat(frame) {
     return frame.evaluate(() => {
         const chat = document.querySelector('aside[aria-label="채팅"]');
-        const plates = [...document.querySelectorAll('[data-ingame-nameplate-band]')];
+        const plates = [...document.querySelectorAll('[data-ingame-nameplate-plain]')];
         if (plates.length === 0) return '이름표 없음';
         for (const plate of plates) {
             const r = plate.getBoundingClientRect();

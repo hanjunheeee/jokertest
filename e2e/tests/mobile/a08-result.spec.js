@@ -7,6 +7,7 @@ const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
 const ui = require('../../helpers/ui');
 const { answerNextConfirm } = require('../room/_a01b-kick-kit');
+const { botUpdateSettings } = require('../room/roomHelpers');
 const {
     U, TEXT, returnButton, lobbyButton, leaveNotice, startButton, hostSeat, expectStartBlocked,
     rolesFor, findJokerBot, seatTable, seatPhoneHosted, jokerLeaves, voteOutJoker, allAtResult, pressReturn, pressLobby, leaveToLobby,
@@ -204,6 +205,15 @@ test('A08-E-092 [모바일] 6명 판: 봇 1은 결과 화면 그대로 → 내 �
     for (const bot of back) await botReturn(bot, t.gameId);
     await expectParty(page, 5);
     expect(await seatsOf(U(user)), '서버 방 명단').not.toContain(U(stays));
+
+    // 2026-12-05 정원이 다 차야 시작: 정원 6에 5명이면 시작이 막힘 → 방장 봇이 정원을 5로 줄인 뒤 시작 (줄이기 전엔 서버가 거절)
+    const before = await e2e.roomOf(U(user));
+    const refused = await host.request('start_game', { roomId: before.roomId, expectedSettingsVersion: before.settingsVersion });
+    expect(refused?.ok, '정원 6에 5명이면 시작 거절').toBe(false);
+    expect(refused?.code, '거절 까닭').toBe('MIN_PLAYERS_NOT_MET');
+    const shrunk = await botUpdateSettings(host, { maxPlayers: 5 });
+    expect(shrunk?.ok, `정원 줄이기 거절: ${shrunk?.code}`).toBe(true);
+    await expect.poll(async () => (await e2e.roomOf(U(user)))?.settings?.maxPlayers, { message: '서버 정원 5' }).toBe(5);
 
     const t2 = await startByBot(host, [user], back, rolesFor([user], [back.at(-1)]));
     expect(t2.gameId, '새 판').not.toBe(t.gameId);

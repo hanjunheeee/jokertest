@@ -12,6 +12,7 @@ const {
     U, TEXT, returnButton, leaveNotice, startButton, hostSeat, openHumans, rolesFor, expectRoles, findJokerBot, seatTable, seatHosted,
     jokerLeaves, voteOutJoker, killByNight, killByHuman, leaveGameUi, allAtResult, pressReturn, botReturn, expectParty,
     expectRoomCodeShown, codeEntryAlert, readyHumans, readyBots, startByHuman, startByBot, expectStartBlocked, readRoomSettings, secondsLeft,
+    shrinkRoomByBot, shrinkRoomByHuman,
 } = require('./_a08-hard-kit');
 
 /**
@@ -22,7 +23,8 @@ async function fiveBackInRoom(players) {
     const people = await openHumans(players, 5);
     const [a, b, c, d, e] = people;
     const first = rolesFor(people, [d, e]);
-    const t = await hostGame({ host: a, guests: [b, c, d, e], roles: first, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명은 의사 1이 들어감 → 광대 2·귀족 3으로 방장이 조정한 방 (설정 화면 역할 줄)
+    const t = await hostGame({ host: a, guests: [b, c, d, e], roles: first, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     await expectRoles(t.gameId, first);
     await killByHuman(t, d, c);
     await allAtResult(people);
@@ -113,7 +115,10 @@ test('A08-H-013 6명 판(사람 3 + 봇 3): 같은 방 둘째 판 중 판 밖 �
     for (const p of [a, b, c]) await pressReturn(p.page);
     for (const bot of backBots) await botReturn(bot, t.gameId);
     await expectParty(a.page, 5);
-    const t2 = await startByBot(host, [a, b, c], backBots, rolesFor([a, b, c], [backBots.find((bot) => bot !== host)]));
+    // 2026-12-05 정원이 다 차야 시작 → 광대 봇이 빠져 5명이라 방장 봇이 정원을 5로 줄임
+    const roles2 = rolesFor([a, b, c], [backBots.find((bot) => bot !== host)]);
+    await shrinkRoomByBot(host, 5, roles2);
+    const t2 = await startByBot(host, [a, b, c], backBots, roles2);
     expect(t2.gameId, '새 판').not.toBe(t.gameId);
     const joker2 = await findJokerBot(t2, backBots, { not: host });
 
@@ -150,7 +155,10 @@ test('A08-H-014 8명 판(사람 2 + 봇 6): 돌아온 대기방에서 재판 30�
     const dismiss = a.page.getByRole('button', { name: '설정 저장 결과 안내 닫기' });
     if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
 
-    const t2 = await startByHuman(a, [b], backBots, rolesFor([a, b], [backBots.at(-1)]));
+    // 2026-12-05 정원이 다 차야 시작 → 광대 봇이 빠져 7명이라 방장이 정원을 7로 줄임
+    const roles2 = rolesFor([a, b], [backBots.at(-1)]);
+    await shrinkRoomByHuman(a, 7, roles2);
+    const t2 = await startByHuman(a, [b], backBots, roles2);
     expect(t2.gameId, '새 판').not.toBe(t.gameId);
     await jokerLeaves(t2, await findJokerBot(t2, backBots));
     await allAtResult([a, b]);
@@ -174,18 +182,21 @@ test('A08-H-024 6명 판(사람 4 + 봇 2): 4명만 대기방으로 → "게임�
     for (const p of [a, b, c, d]) await pressReturn(p.page);
     await expectParty(a.page, 4);
     await readyHumans([b, c, d, a]);
-    // 4명 이하면 단추가 미리 꺼져 있어 누르지 않고 꺼짐·까닭 글만 봄 (결정 2026-11-16 낮 셋째 5번)
+    // 정원(6)보다 적으면 단추가 미리 꺼져 있어 누르지 않고 꺼짐·까닭 글만 봄 (2026-12-05 정원이 다 차야 시작)
     await expectStartBlocked(a.page, { count: 4 });
     await expect(a.page).toHaveURL(/\/game-matching/);
     expect(await e2e.gameOf(U(a)), '새 판 안 생김').toBeNull();
 
-    // 새 사람(판 밖 봇)이 같은 코드로 → 5명 → 시작
+    // 새 사람(판 밖 봇)이 같은 코드로 → 5명 → 정원 6이라 아직 꺼짐 (규칙 바뀜: 예전엔 5명이면 시작)
     const [fresh] = await bots.spawn(1);
     await fresh.joinByCode(t.roomCode);
     await expectParty(a.page, 5);
-    const room = await e2e.roomOf(U(a));
+    await expectStartBlocked(a.page, { count: 5 });
+    // 방장이 정원을 5로 줄임 → 시작
+    const roles2 = rolesFor([a, b, c, d], [fresh]);
+    const room = await shrinkRoomByHuman(a, 5, roles2);
     await readyBots([fresh], room);
-    await e2e.setRoles(rolesFor([a, b, c, d], [fresh]), { roomId: room.roomId });
+    await e2e.setRoles(roles2, { roomId: room.roomId });
     await readyHumans([b, c, d, a]);
     await startButton(a.page).click();
     for (const p of [a, b, c, d]) await expect(p.page).toHaveURL(/\/ingame/, { timeout: 20_000 });
@@ -213,7 +224,10 @@ test('A08-H-026 6명 판(사람 3 + 봇 3): ㄷ은 결과 화면 그대로, 나�
     await pressReturn(b.page);
     for (const bot of t.bots) await botReturn(bot, t.gameId);
     await expectParty(a.page, 5);
-    const t2 = await startByBot(host, [a, b], t.bots, rolesFor([a, b], [host, v1]));
+    // 2026-12-05 정원이 다 차야 시작 → ㄷ이 결과 화면에 남아 5명이라 방장 봇이 정원을 5로 줄임
+    const roles2 = rolesFor([a, b], [host, v1]);
+    await shrinkRoomByBot(host, 5, roles2);
+    const t2 = await startByBot(host, [a, b], t.bots, roles2);
     expect(t2.gameId, '새 판').not.toBe(t.gameId);
 
     const closed = await t.closeResults();
@@ -243,6 +257,8 @@ test('A08-H-027 6명 판(사람 2 + 봇 4): ㄴ은 결과 화면 그대로 → �
     await pressReturn(a.page);
     for (const bot of botList) await botReturn(bot, t.gameId);
     await expectParty(a.page, 5);
+    // 2026-12-05 정원이 다 차야 시작 → ㄴ이 결과 화면에 남아 5명이라 방장 ㄱ이 정원을 5로 줄임
+    await shrinkRoomByHuman(a, 5, rolesFor([a], jokers));
     const t2 = await startByHuman(a, [], botList, rolesFor([a], jokers));
     expect(t2.gameId, '새 판').not.toBe(t.gameId);
 
@@ -293,6 +309,8 @@ test('A08-H-049 7명 판(사람 3 + 봇 4): 같은 방 둘째 판 중 방장 ㄱ
     for (const p of [a, b, c]) await pressReturn(p.page);
     for (const bot of backBots) await botReturn(bot, t.gameId);
     await expectParty(a.page, 6);
+    // 2026-12-05 정원이 다 차야 시작 → 광대 봇이 빠져 6명이라 방장 ㄱ이 정원을 6으로 줄임
+    await shrinkRoomByHuman(a, 6, rolesFor([a, b, c], [backBots.at(-1)]));
     const t2 = await startByHuman(a, [b, c], backBots, rolesFor([a, b, c], [backBots.at(-1)]));
     expect(t2.gameId, '새 판').not.toBe(t.gameId);
     const joker2 = await findJokerBot(t2, backBots);

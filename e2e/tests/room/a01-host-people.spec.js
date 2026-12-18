@@ -28,26 +28,34 @@ async function expectGuest(page) {
     await expect(K.kickButton(page)).toHaveCount(0);
 }
 
-test('A01-H-507 사람 셋 방장 넘김 — A 나감 → B 방장·C 손님 그대로 → B 나감 → C 방장 (정원 6 · 사람 3 + 봇 2, 들어온 차례 A·B·C) @hard @smoke', async ({ user, players, bots }) => {
-    const a = user;
+// 2026-12 뜻 바꿈: 방장 "뒤로"는 이제 방 삭제 확인 창(안내 기준 3번) → 방장 넘김은 방장이 탭을 닫고 15초(ROOM_RECONNECT_GRACE_MS) 지나 빠지는 길로 봄
+// (backend socket/matchmaking/room/leave.js — 먼저 들어온 사람이 방장, host_changed)
+test('A01-H-507 사람 셋 방장 넘김 — A "뒤로" 확인 창 취소면 그대로 → A 탭 닫음 15초 → B 방장·C 손님 그대로 → B 탭 닫음 15초 → C 방장 (정원 6 · 사람 3 + 봇 2, 들어온 차례 A·B·C) @hard @smoke @realtime', async ({ user, players, bots }) => {
+    test.setTimeout(150_000);
+    const a = await players.add();
     const b = await players.add();
-    const c = await players.add();
+    const c = user;
     await peopleRoom(a, [b, c], bots, { botCount: 2 });
 
+    // 방장 "뒤로" = 방 삭제 확인 창 → 취소면 방·방장 그대로
+    const asked = K.answerNextConfirm(a.page, false);
     await back(a.page).click();
-    await expect(a.page).toHaveURL(/\/multiplay/);
+    expect(await asked, '뒤로 확인 창 글').toBe(TEXT.deleteConfirm);
+    await expect(a.page).toHaveURL(/\/game-matching/);
+    expect((await e2e.roomOf(U(c)))?.hostUuid, '취소면 서버 방장 A').toBe(U(a));
 
-    await expectHost(b.page);
+    // A 탭 닫음 → 15초 뒤 빠지며 B 방장 (끊김 15초 + 여유)
+    await a.page.close();
+    await expectHost(b.page, { timeout: 25_000 });
     // 방장 바뀜 뒤 나감 알림이 옴 → C 인원이 줄었으면 방장 바뀜도 받은 뒤
-    await K.expectParty(c.page, 4);
+    await K.expectParty(c.page, 4, { timeout: 25_000 });
     await expectGuest(c.page);
     expect((await e2e.roomOf(U(c)))?.hostUuid, '서버 방장 B').toBe(U(b));
 
-    await back(b.page).click();
-    await expect(b.page).toHaveURL(/\/multiplay/);
-
-    await expectHost(c.page);
-    await K.expectParty(c.page, 3);
+    // B 탭 닫음 → 15초 뒤 C 방장
+    await b.page.close();
+    await expectHost(c.page, { timeout: 25_000 });
+    await K.expectParty(c.page, 3, { timeout: 25_000 });
     expect((await e2e.roomOf(U(c)))?.hostUuid, '서버 방장 C').toBe(U(c));
 });
 

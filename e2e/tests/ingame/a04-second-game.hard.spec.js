@@ -14,7 +14,8 @@ async function playFirstGame(user, players) {
     for (let i = 0; i < 4; i += 1) guests.push(await players.add());
     const people = [user, ...guests];
     const roles = Object.fromEntries(people.map((p, i) => [A.uuidOf(p), i === 4 ? 'JOKER' : 'CITIZEN']));
-    const first = await hostGame({ host: user, guests, roles, settings: { maxPlayers: 5, vote: 90, tribunal: 120 } });
+    // 2026-12-05 추천 구성: 5명 자동은 의사 1이 들어감 → 정한 역할대로(광대·시민만) 방장이 구성을 정함
+    const first = await hostGame({ host: user, guests, roles, settings: { maxPlayers: 5, custom: A.customOf(roles), vote: 90, tribunal: 120 } });
     await A.afterStart(first, roles);
     await A.toVote(first, 1);
     await A.toTribunal(first, people[4]);

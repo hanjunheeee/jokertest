@@ -2,7 +2,7 @@
 
 // 판 끝 뒤 단추를 같은 때·거의 같이 누르는 브라우저 시험 (PC, 어려움) — 동시에 "대기방으로", 두 단추 연달아, 누른 직후 로비 주소, 느린 연결, 마지막 한 칸 다툼
 // 목록 A08-판끝-같은방.md 번호 A08-H-007·017~019·047·048 (늦은 답은 화면 소켓 길목으로 서버 답을 늦춰 만듦)
-const { test, expect } = require('../../helpers/fixtures');
+const { test, expect, ui } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
 const { customRoleSettings } = require('../../helpers/game');
@@ -15,14 +15,11 @@ const {
 
 const sorted = (list) => [...list].sort();
 
-// 그 화면에서 뜬 브라우저 확인 창 수 세기 (뜨면 확인을 눌러 흐름을 안 막음)
+// 그 화면에서 뜬 확인 창 수 세기 (뜨면 확인을 눌러 흐름을 안 막음)
+// 2026-12 확인 창이 양피지 창(appConfirm) → 공용 ui.autoAnswerConfirms 로 셈 (옛 page.on('dialog') 로는 0으로만 셈)
 function countConfirms(page) {
-    const seen = { count: 0 };
-    page.on('dialog', (dialog) => {
-        seen.count += 1;
-        dialog.accept().catch(() => {});
-    });
-    return seen;
+    const answers = ui.autoAnswerConfirms(page, { accept: true });
+    return { get count() { return answers.messages.length; }, stop: answers.stop };
 }
 
 test('A08-H-007 사람 5명 판: 다섯이 같은 때 "대기방으로" → 명단 5명 겹침 없음, 방장 = 원래 방장 @game @hard', async ({ players }) => {
@@ -31,7 +28,8 @@ test('A08-H-007 사람 5명 판: 다섯이 같은 때 "대기방으로" → 명�
     const [a, b, c, d, e] = people;
     // ㄱ이 방장, 광대 ㄹ·ㅁ 중 ㄹ이 밤에 ㄷ을 암살 → 광대 승 (아무도 안 나감)
     const first = rolesFor(people, [d, e]);
-    const t = await hostGame({ host: a, guests: [b, c, d, e], roles: first, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명은 의사 1이 들어감 → 광대 2·귀족 3으로 방장이 조정한 방 (설정 화면 역할 줄)
+    const t = await hostGame({ host: a, guests: [b, c, d, e], roles: first, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     await expectRoles(t.gameId, first);
     await killByHuman(t, d, c);
     await allAtResult(people);
@@ -112,7 +110,9 @@ test('A08-H-019 [B06-2] 5명 판(모바일 ㄱ + PC ㄴ + 봇 3): 느린 연결�
     gate.delayMs = 4000;
     await returnButton(page).click();
     await expect(lobbyButton(page)).toBeDisabled();
-    await expect(returnButton(page)).toBeDisabled();
+    // 누르는 중엔 단추 이름이 "이동 중.."로 바뀜 (PC A08-E-025와 같음) → 그 이름으로 찾아 꺼짐 확인
+    await expect(page.getByRole('button', { name: '이동 중..', exact: true })).toBeDisabled();
+    await expect(returnButton(page)).toHaveCount(0);
     await expect(page.getByText('이동 중..', { exact: true })).toBeVisible();
     // 꺼진 "로비로"는 눌러도 아무 일 없음
     await lobbyButton(page).click({ force: true, timeout: 2000 }).catch(() => {});

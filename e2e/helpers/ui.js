@@ -236,10 +236,117 @@ async function captureAlert(page, action, { timeoutMs = 10000, close = true } = 
     }
 }
 
+// ── 확인 창 (나가기·로비로·방 삭제·추방 등 appConfirm) ──────────────
+// 2026-12 부터 PC·모바일 둘 다 양피지 확인 창으로 뜸 (window.confirm 대신, main.jsx installParchmentConfirm)
+// PC: frontend shared/ui/parchment/ParchmentConfirmHost.jsx — data-testid="parchment-confirm", 글은 줄마다 <p>
+// 모바일: frontend-mobile shared/ui/modal/parchment/ParchmentConfirmHost.jsx — alertdialog "확인", 글은 <p> 하나(줄바꿈 그대로)
+// 옛 브라우저 확인 창(dialog)이 뜨는 화면도 같이 받음
+
+/** 떠 있는 양피지 확인 창 (PC·모바일 둘 다) */
+const confirmBox = (page) => page.locator('[data-testid="parchment-confirm"]').or(page.getByRole('alertdialog', { name: '확인', exact: true })).first();
+
+// 확인 창 글을 줄 단위로 맞춤 (PC는 줄마다 <p>, 모바일은 <p> 하나에 줄바꿈) → "첫 줄\n둘째 줄"
+const normalizeConfirmText = (text) => String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+
+async function readConfirmBox(box) {
+    const parts = await box.locator('p').allTextContents();
+    return normalizeConfirmText(parts.join('\n'));
+}
+
+/**
+ * 다음에 뜨는 확인 창 하나에 답함 (양피지 창이면 "확인"/"취소" 누름, 브라우저 창이면 accept/dismiss) → 창 글 (줄은 \n 으로)
+ * 누르기 전에 불러 둬도 되고(약속을 받아 두고 누른 뒤 await), 누른 뒤 불러도 됨
+ * @example const asked = ui.answerConfirm(page); await page.getByRole('button', { name: '나가기' }).click(); expect(await asked).toBe('게임을 나가시겠습니까?');
+ */
+function answerConfirm(page, { accept = true, timeout = 15_000 } = {}) {
+    return new Promise((resolve, reject) => {
+        let done = false;
+        const onDialog = (dialog) => {
+            if (done || dialog.type() === 'alert') return;
+            done = true;
+            page.off('dialog', onDialog);
+            const message = normalizeConfirmText(dialog.message());
+            (accept ? dialog.accept() : dialog.dismiss()).catch(() => {}).finally(() => resolve(message));
+        };
+        page.on('dialog', onDialog);
+        const box = confirmBox(page);
+        const deadline = Date.now() + timeout;
+        (async () => {
+            while (!done && Date.now() < deadline) {
+                if (await box.isVisible().catch(() => false)) {
+                    if (done) return;
+                    done = true;
+                    page.off('dialog', onDialog);
+                    const message = await readConfirmBox(box);
+                    await box.getByRole('button', { name: accept ? '확인' : '취소', exact: true }).click();
+                    resolve(message);
+                    return;
+                }
+                await sleep(100);
+            }
+            if (!done) {
+                done = true;
+                page.off('dialog', onDialog);
+                reject(new Error(`확인 창이 안 뜸 (${timeout}ms)`));
+            }
+        })().catch((e) => { if (!done) { done = true; page.off('dialog', onDialog); } reject(e); });
+    });
+}
+
+/**
+ * 시험 내내 뜨는 확인 창마다 저절로 답함 (뒤에서 돎) — 옛 `page.on('dialog', d => d.accept())` 자리에 씀
+ * 받은 글은 messages 배열에 쌓음 (줄은 \n), 브라우저 alert 도 글만 쌓고 닫음
+ * @returns {{ messages: string[], stop: () => void }}
+ */
+function autoAnswerConfirms(page, { accept = true, messages = [], pollMs = 150 } = {}) {
+    let stopped = false;
+    const onDialog = (dialog) => {
+        messages.push(normalizeConfirmText(dialog.message()));
+        const answer = dialog.type() === 'alert' || accept ? dialog.accept() : dialog.dismiss();
+        answer.catch(() => {});
+    };
+    page.on('dialog', onDialog);
+    const box = confirmBox(page);
+    (async () => {
+        while (!stopped && !page.isClosed()) {
+            if (await box.isVisible().catch(() => false)) {
+                const text = await readConfirmBox(box).catch(() => null);
+                const clicked = await box.getByRole('button', { name: accept ? '확인' : '취소', exact: true }).click({ timeout: 3000 }).then(() => true, () => false);
+                if (clicked && text !== null) messages.push(text);
+                // 같은 창을 두 번 세지 않게 닫힐 때까지 잠깐
+                await box.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+            }
+            await sleep(pollMs);
+        }
+    })().catch(() => {});
+    return { messages, stop: () => { stopped = true; page.off('dialog', onDialog); } };
+}
+
+// ── 대기방 자리 (2026-12-03 화면 개편 뒤) ──────────────────────────
+// 자리마다 이름표 + 실루엣 그림, 준비 여부는 그림(alt "닉네임, 준비 완료한 참가자"/"닉네임, 준비 전 참가자")과 data-ready
+// "준비완료"/"대기중" 글자·"N/N" 정원 글은 화면에서 빠짐 → 인원은 머리말 "파티 인원 N명"(aria-label), 정원은 서버 값으로 봄
+// PC·모바일이 같은 부품(frontend matching/components/MatchingParticipantSeat.jsx)을 씀, 비워 둔 방장 자리 칸은 안 셈
+
+/** 사람 앉은 자리 칸들 (들어온 차례) */
+const seats = (page) => page.locator('[data-testid="matching-participant-seat"]');
+
+/** 자리마다 준비 상태 ['ready'|'waiting', ...] (들어온 차례) */
+const seatStates = (page) => seats(page).evaluateAll((els) => els.map((el) => (el.hasAttribute('data-ready') ? 'ready' : 'waiting')));
+
+/** 자리 준비 상태가 그 차례대로 될 때까지 → expectSeatStates(page, ['ready', 'waiting']) */
+async function expectSeatStates(page, list, { timeout = 15_000, message = '자리 준비 표시' } = {}) {
+    await expect.poll(() => seatStates(page), { timeout, message }).toEqual(list);
+}
+
+/** 대기방 인원 머리말 글 "파티 인원 N명" */
+const partyCountText = (n) => `파티 인원 ${n}명`;
+
 // 역할 이름 화면 글자 (시민 직업 화면 이름은 "귀족", 결정 2026-11-16 셋째 8번 — 진영 이름 "시민 진영"은 그대로)
 const ROLE_LABELS = Object.freeze({ JOKER: '광대', CITIZEN: '귀족', DOCTOR: '의사', GUARD: '경비원', WITCH_HUNTER: '마녀사냥꾼' });
 
 module.exports = {
     skipIntro, loginViaUi, loginViaApi, gotoLobby, joinRoomByCodeUi, readyUi, readRoleReveal, closeResultAd, closePhaseNotice,
     OVERLAY_DIALOGS, closeOverlays, closeQuietDawn, confirmQuietDawn, chatLog, sendChat, expectChat, captureAlert, ROLE_LABELS,
+    confirmBox, answerConfirm, autoAnswerConfirms, normalizeConfirmText,
+    seats, seatStates, expectSeatStates, partyCountText,
 };

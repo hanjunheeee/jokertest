@@ -9,7 +9,7 @@ const { joinRoomByCodeUi } = require('../../helpers/ui');
 const { hostGame, createRoomUi } = require('../room/roomHelpers');
 const {
     U, startButton, hostSeat, openHumans, rolesFor, expectRoles, seatTable, killByNight, killByHuman, voteOutWithHumans,
-    allAtResult, pressReturn, leaveToLobby, botReturn, seatsOf, expectParty, startByHuman, startByBot,
+    allAtResult, pressReturn, leaveToLobby, botReturn, seatsOf, expectParty, startByHuman, startByBot, shrinkRoomByBot,
 } = require('./_a08-hard-kit');
 
 const sorted = (list) => [...list].sort();
@@ -26,7 +26,8 @@ test('A08-H-001 [버그 3] 사람 5명 판: ㄱ "로비로", ㄴ~ㅁ "대기방�
     const [a, b, c, d, e] = await openHumans(players, 5);
     // ㄴ이 방장 (ㄱ이 방장인 길은 H-003), 광대 ㄹ·ㅁ 중 ㄹ이 밤에 ㄷ을 암살 → 광대 2 : 나머지 2 → 광대 승 (아무도 안 나감)
     const first = rolesFor([a, b, c, d, e], [d, e]);
-    const t = await hostGame({ host: b, guests: [a, c, d, e], roles: first, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명은 의사 1이 들어감 → 광대 2·귀족 3으로 방장이 조정한 방 (설정 화면 역할 줄)
+    const t = await hostGame({ host: b, guests: [a, c, d, e], roles: first, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     await expectRoles(t.gameId, first);
     await killByHuman(t, d, c);
     await allAtResult([a, b, c, d, e]);
@@ -87,7 +88,8 @@ test('A08-H-003 [버그 3] 5명 판(사람 3 + 봇 2): 원래 방장 ㄱ이 "로
     const botList = await bots.spawn(2);
     // 광대 2(ㄷ + 둘째 봇) → 둘째 봇이 밤에 첫째 봇을 암살 → 광대 2 : 나머지 2 → 광대 승 (아무도 안 나감)
     const first = rolesFor([a, b, c], [c, botList[1]]);
-    const t = await hostGame({ host: a, guests: [b, c], botList, roles: first, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명은 의사 1이 들어감 → 광대 2·귀족 3으로 방장이 조정한 방
+    const t = await hostGame({ host: a, guests: [b, c], botList, roles: first, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     await expectRoles(t.gameId, first);
     await killByNight(t, [botList[1]], [U(botList[0])]);
     await allAtResult([a, b, c]);
@@ -134,6 +136,8 @@ test('A08-H-041 [버그 3] 10명 판(사람 5 + 봇 5): 사람 2 로비로 · 2 
     await expect(e.page).toHaveURL(/\/gameresult/);
 
     // 결과 화면에 머무는 ㅁ·로비 간 둘을 안 기다리고 7명으로 시작
+    // 2026-12-05 정원이 다 차야 시작 → 방장 봇이 정원을 10 → 7로 줄인 뒤 시작 (규칙 바뀜, 역할 수는 지난 판 조정값 그대로)
+    await shrinkRoomByBot(host, 7, rolesFor([c, d], [joker]));
     const t2 = await startByBot(host, [c, d], t.bots, rolesFor([c, d], [joker]));
     expect(t2.gameId, '새 판').not.toBe(t.gameId);
     expect((await e2e.game(t2.gameId)).players, '새 판 7명').toHaveLength(7);

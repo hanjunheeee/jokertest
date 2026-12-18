@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// 브라우저 시험 전용 DB 만들기 파일, docker jokertest-db-1 안에 joker_e2e DB와 그 DB만 쓰는 계정을 만들고 마이그레이션 0001~0029 + 시험 상품
+// 브라우저 시험 전용 DB 만들기 파일, docker jokertest-db-1 안에 joker_e2e DB와 그 DB만 쓰는 계정을 만들고 마이그레이션 전부(backend/scripts/migrate-db.js 목록, 지금 0036 chat_logs까지) + 시험 상품
 // 쓰는 법(e2e 폴더): npm run db:setup (없으면 만들고 마이그레이션만) / npm run db:reset (지우고 새로)
 // - 개발 DB(joker·joker_realgame)와 백엔드 시험 DB(pluto_f01_20260909_al)는 안 건드림: 아래 SQL은 joker_e2e와 mmc_e2e 계정만
 // - 비밀값(DB 비번·JWT·HMAC·내부 열쇠)은 처음 한 번 무작위로 만들어 e2e/.env.e2e에만 씀 (화면에 안 찍음, git 안 올라감)

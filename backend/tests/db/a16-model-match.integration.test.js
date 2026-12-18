@@ -46,10 +46,10 @@ function namedIndexesOf(Model) {
     return [...fromIndexes, ...fromColumns];
 }
 
-test('A16-B-261 모델 표 48개 + 모델 없는 표 2개 = DB 표 50개', async (t) => {
+test('A16-B-261 모델 표 49개 + 모델 없는 표 2개 = DB 표 51개', async (t) => {
     if (noDb(t)) return;
     const modelTables = models().map(tableOf);
-    assert.equal(modelTables.length, 48);
+    assert.equal(modelTables.length, 49);
     assert.deepEqual([...modelTables, ...TABLES_WITHOUT_MODEL].sort(), await h.listTables());
 });
 

@@ -3,6 +3,7 @@
 // 역할 확인 창 브라우저 시험 (PC) — 사람 직업 × 인원마다 창에 닉네임·직업 이름·진영 글이 사람 눈에 읽히는지
 // 목록 A02-판시작-역할.md 번호 A02-E-001~026 — 창은 10초 뒤 저절로 닫혀서 판이 열리자마자 봄 (손잡이 안 씀)
 const { test, expect, ui } = require('../../helpers/fixtures');
+const { recommendedCounts } = require('../../helpers/roles');
 const { expectReadable } = require('../../helpers/visible');
 const night = require('./b-night/_night');
 
@@ -13,15 +14,14 @@ const teamLabelOf = (role) => (role === 'JOKER' ? '광대 진영' : '시민 진�
 const revealDialog = (page) => page.getByRole('dialog', { name: '내 역할 보기' });
 
 /**
- * 직업 수 구성 (결정 "구성 칸")
- * - 자동: 광대 수만 정하고 6명부터 의사·8명부터 경비원·10명부터 마녀사냥꾼, 남는 자리 시민
+ * 직업 수 구성
+ * - 자동: 2026-12-05 정원별 추천 구성 (helpers/roles.js), 남는 자리 시민
  * - 직접: 준 것만, 남는 자리 시민
- * @example countsOf(8) // { JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 0, CITIZEN: 5 }
+ * @example countsOf(8) // { JOKER: 2, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1, CITIZEN: 2 }
  */
-function countsOf(n, { jokers = 1, custom = null } = {}) {
-    const c = custom
-        ? { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, ...custom }
-        : { JOKER: jokers, DOCTOR: n >= 6 ? 1 : 0, GUARD: n >= 8 ? 1 : 0, WITCH_HUNTER: n >= 10 ? 1 : 0 };
+function countsOf(n, { custom = null } = {}) {
+    if (!custom) return recommendedCounts(n);
+    const c = { JOKER: 0, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0, ...custom };
     c.CITIZEN = n - c.JOKER - c.DOCTOR - c.GUARD - c.WITCH_HUNTER;
     return c;
 }
@@ -34,9 +34,9 @@ function botRolesFor(counts, humanRole) {
 }
 
 // n명 판 차리고 사람 직업 고정 (서버 역할을 읽어 맞았는지까지 _night.setup이 봄)
-async function openTable(table, user, { n, role, jokers = 1, custom = null }) {
-    const counts = countsOf(n, { jokers, custom });
-    const settings = custom ? night.custom(custom) : { jokerCount: jokers };
+async function openTable(table, user, { n, role, custom = null }) {
+    const counts = countsOf(n, { custom });
+    const settings = custom ? night.custom(custom) : {};
     return night.setup(table, { humans: [user], bots: n - 1, settings, humanRoles: [role], botRoles: botRolesFor(counts, role) });
 }
 

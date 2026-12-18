@@ -12,7 +12,8 @@ test('A05-H-026 8명 PC 광대 사람 + 모바일 경비원 사람: 광대 화�
     // 이 파일은 모바일 프로젝트에서 돎 → user는 폰 화면, PC 사람은 따로 엶
     const pc = await players.add({ mobile: false });
     const phone = user;
-    const g = await kit.seat(table, { humans: [pc, phone], bots: 6, humanRoles: ['JOKER', 'GUARD'], botRoles: ['DOCTOR'] });
+    // 2026-12-05 추천 구성: 8명 자동은 광대 2라 광대 봇도 내야 차례가 참 → 옛 8명 구성(광대1·의사1·경비원1)을 방장이 정한 구성(custom)으로
+    const g = await kit.seat(table, { humans: [pc, phone], bots: 6, humanRoles: ['JOKER', 'GUARD'], botRoles: ['DOCTOR'], settings: kit.night.custom({ JOKER: 1, DOCTOR: 1, GUARD: 1 }) });
     const [victim] = g.bots.CITIZEN;
     await kit.toNight(g.t, 1);
     // 광대(PC)는 시민을 암살, 의사 봇은 건너뜀, 경비원(폰)은 광대 사람을 조사

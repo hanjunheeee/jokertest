@@ -2,7 +2,7 @@
 
 // 판 끝 뒤 방장 자리 브라우저 시험 (PC, 어려움) — 원래 방장 자리 남겨 두기·정원이 찬 방·방장이 새로고침/탭 닫기/로비로/나가기 했을 때 누가 방장이 되나
 // 목록 A08-판끝-같은방.md 번호 A08-H-008~010·020·025·029·030 (사람이 방장인 판, 180초는 안 기다림)
-const { test, expect } = require('../../helpers/fixtures');
+const { test, expect, ui } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { e2e } = require('../../helpers/internal');
 const { joinRoomByCodeUi } = require('../../helpers/ui');
@@ -152,10 +152,16 @@ test('A08-H-029 6명 판(사람 3 + 봇 3): ㄴ → 원래 방장 ㄱ 순서로 
     await expect(startButton(a.page)).toBeVisible();
     await expect(startButton(b.page)).toHaveCount(0);
 
-    // 방장 화면엔 "방 나가기"가 없어 왼쪽 아래 뒤로 가기로 나감
+    // 2026-12 방장 "뒤로" = 방 삭제 (확인 창 "방을 삭제하면 모든 참가자가 나가게 됩니다.\n삭제하시겠습니까?", 사용자 결정 기준 3번)
+    // → 뒤로는 취소로 방이 그대로인지만 보고, 방장이 방을 나가는 길은 창을 닫고 대기방 다시 잇기 15초(ROOM_RECONNECT_GRACE_MS)가 지나는 것으로 바꿈
+    const asked = ui.answerConfirm(a.page, { accept: false });
     await a.page.getByRole('button', { name: '멀티플레이 선택으로 돌아가기' }).click();
-    await expect(a.page).not.toHaveURL(/\/game-matching/);
-    await expect(startButton(b.page)).toBeVisible();
+    expect(await asked, '방장 뒤로 = 방 삭제 확인 창').toBe('방을 삭제하면 모든 참가자가 나가게 됩니다.\n삭제하시겠습니까?');
+    await expect(a.page).toHaveURL(/\/game-matching/);
+    expect((await e2e.roomOf(U(b)))?.hostUuid, '취소하면 방·방장 그대로').toBe(U(a));
+
+    await a.context.close();
+    await expect(startButton(b.page)).toBeVisible({ timeout: 40_000 });
     const room = await e2e.roomOf(U(b));
     expect(room.hostUuid, '서버 방장 = ㄴ').toBe(U(b));
     expect(room.players.map((p) => p.uuid), '서버 방 명단').toEqual([U(b)]);

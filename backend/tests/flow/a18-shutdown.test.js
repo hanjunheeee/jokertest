@@ -135,3 +135,35 @@ test('A18-B-121 예상 못 한 오류 → 손님 server_shutdown 안내 → 끊�
     assert.deepEqual(a.seen.map((e) => e.name), ['server_shutdown', 'disconnect']);
     assert.deepEqual(a.seen[0].payload, NOTICE);
 });
+
+test('A18-B-122 채팅 기록 넣기가 안 끝남 → 2.5초 뒤 기록만 남기고 Redis·DB 닫기로, 강제 종료 전에 종료 코드 0', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const exits = [];
+    const closed = [];
+    const log = quietLog();
+    const shutdown = createShutdown({
+        server: null, io: null, log,
+        flushChatLogs: () => new Promise(() => {}),
+        closeCluster: async () => { closed.push('redis'); },
+        closeDb: async () => { closed.push('db'); },
+        exit: (code) => exits.push(code),
+    });
+    const proc = new EventEmitter();
+    installProcessHandlers({ shutdown, proc, log });
+    proc.emit('SIGTERM');
+    // 약속 처리 (setImmediate는 가짜 시계가 안 건드림)
+    const flush = async () => { for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
+    // 안내 기다림 1.5초 + 넣기 2.4초: 아직 닫기 전 (타이머가 걸릴 때까지 먼저 약속 처리)
+    await flush();
+    t.mock.timers.tick(1_500);
+    await flush();
+    t.mock.timers.tick(2_400);
+    await flush();
+    assert.deepEqual(closed, []);
+    assert.deepEqual(exits, []);
+    t.mock.timers.tick(100);
+    await flush();
+    assert.deepEqual(closed, ['redis', 'db'], log.lines.join(" / "));
+    assert.deepEqual(exits, [0]);
+    assert.ok(log.lines.some((line) => line.includes('채팅 기록 넣기 2500ms 넘음')));
+});

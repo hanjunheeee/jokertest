@@ -18,7 +18,7 @@ function checkRolesMatch(ctx, game, expectedRoles) {
 async function expectNoOverlapWithChat(frame) {
     return frame.evaluate(() => {
         const chat = document.querySelector('aside[aria-label="채팅"]');
-        const plates = [...document.querySelectorAll('[data-ingame-nameplate-band]')];
+        const plates = [...document.querySelectorAll('[data-ingame-nameplate-plain]')];
         if (plates.length === 0) return '이름표 없음';
         for (const plate of plates) {
             const r = plate.getBoundingClientRect();
@@ -157,14 +157,14 @@ module.exports = async function runEpisode(ctx) {
     const playSlots = ctx.slots(1, 9);
     await ctx.act.loginAll(playSlots);
 
-    // 장면 1 · 대기방 1클릭 추방·3회 차단·방장 승계·9인 시작
+    // 장면 1 · 대기방 추방(확인 창 확인)·3회 차단·방장 "뒤로"는 삭제 확인 창(취소)·방장 끊김 15초 뒤 승계·9인 시작
     await ctx.scene(1);
     const room = await ctx.act.createRoom(1, ctx.story.roomSettings);
     for (const s of ctx.slots(2, 9)) await ctx.act.joinByCode(s, room.roomCode);
 
     // 9번 칸의 초기 계정(차단 확인용)을 3번 추방하고 4번째 입장 차단 확인
     for (let kickNo = 1; kickNo <= 3; kickNo += 1) {
-        await ctx.focus(1, `대기방에서 차단 확인 계정 1클릭 추방 (${kickNo}/3회)`);
+        await ctx.focus(1, `대기방에서 차단 확인 계정 추방 — 확인 창 확인 (${kickNo}/3회)`);
         await ctx.act.kickFromRoom(1, 9);
         await ctx.check(
             async () => (await ctx.e2e.roomOf(ctx.slot(9).account.uuid)) === null
@@ -181,19 +181,29 @@ module.exports = async function runEpisode(ctx) {
     });
     await ctx.check(async () => (await ctx.e2e.roomOf(ctx.slot(9).account.uuid)) === null, '3회 추방 차단 계정이 방에 들어감', { slot: 9 });
 
-    // 1번 방장 나가기로 먼저 들어온 손님 2번에게 방장 승계 확인 뒤 1번·새 9번(10번 예비 계정) 입장
-    await ctx.focus(1, '1번 방장 "방 나가기" — 먼저 들어온 2번에게 방장 승계 확인');
-    await ctx.act.leaveRoom(1);
+    // 방장 "뒤로"는 방 삭제(확인 창, 2026-12 사용자 결정) → 취소하면 방·방장 그대로
+    await ctx.focus(1, '1번 방장 "뒤로" — 방 삭제 확인 창이 뜸, 취소하면 대기방 그대로');
+    await ctx.act.hostBackAsksDelete(1, { accept: false });
+    await ctx.check(
+        async () => (await ctx.e2e.roomOf(ctx.slot(2).account.uuid))?.hostUuid === ctx.slot(1).account.uuid,
+        '취소했는데 방장이 1번이 아님',
+        { slot: 1 },
+    );
 
-    await ctx.focus(2, '2번이 새 방장으로 승계됨 확인');
+    // 방장 승계는 방장 연결이 끊겨 15초(대기방 자리 남김) 지나 빠질 때 일어남 → 먼저 들어온 손님 2번이 방장 (e2e A01-H-507과 같은 길)
+    await ctx.focus(1, '1번 방장 연결 끊김(창 닫음과 같음) — 15초 뒤 방에서 빠짐');
+    await ctx.act.disconnectSlot(1);
+
+    await ctx.focus(2, '15초 뒤 먼저 들어온 2번이 새 방장으로 승계됨 확인');
     const frame2 = ctx.slot(2).frame;
     await ctx.check(
         async () => (await ctx.e2e.roomOf(ctx.slot(2).account.uuid))?.hostUuid === ctx.slot(2).account.uuid
             && await frame2.getByRole('button', { name: '게임시작' }).isVisible().catch(() => false)
             && await frame2.getByRole('button', { name: '참가자 추방' }).isVisible().catch(() => false),
-        '2번에게 방장이 승계되지 않음',
-        { slot: 2 },
+        '2번에게 방장이 승계되지 않음 (방장 끊김 15초 뒤)',
+        { slot: 2, timeoutMs: 35_000 },
     );
+    await ctx.check(async () => (await ctx.e2e.roomOf(ctx.slot(1).account.uuid)) === null, '끊긴 1번이 방에서 안 빠짐', { slot: 1 });
 
     await ctx.act.joinByCode(1, room.roomCode);
     await ctx.act.reloginSlot(9, ctx.slot(10).account);

@@ -14,8 +14,9 @@ const SLOW = Object.freeze({ dayDiscussionTime: 150, dayVoteTime: 90, tribunalTi
 const NIGHT_CLOSED = '밤에는 귀족이 채팅을 쓸 수 없습니다';
 const DAY_NOTICE = '낮이 되었습니다';
 const NIGHT_NOTICE = '밤이 되었습니다';
-// 모바일 같은 직업 말풍선 바탕색 (카톡형 결정: 붉은색)
-const RED_OTHER = 'rgb(74, 20, 20)';
+// 모바일 같은 직업 말풍선 바탕색: 직업마다 다른 색 (2026-12-18 사용자 결정, 광대 = 붉은색 그대로, 의사 = 짙은 녹색)
+// 값은 mobile/_talk.js NIGHT_ROLE_OTHER_BG (frontend-mobile talkStyle.js BUBBLE_CLASS와 같음)
+const DOCTOR_OTHER = m.NIGHT_ROLE_OTHER_BG.DOCTOR;
 
 const { talk } = m;
 
@@ -28,13 +29,14 @@ const bubble = (line) => line.locator('p.whitespace-pre-wrap');
 
 /**
  * 판 차리기: 사람 여럿 + 봇, 직업을 전부 정하고 서버 값으로 한 번 확인 → 역할 확인 창 닫음
- * counts를 주면 직접 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 자동 구성
+ * counts를 주면 그 직접 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 정한 직업 그대로 센 직접 구성
  */
 async function seat(table, humans, { humanRoles, botRoles, counts = null }) {
     const t = await table.setup({
         humans,
         bots: botRoles.length,
-        settings: counts ? customRoleSettings(counts, SLOW) : { ...SLOW },
+        // 2026-12-05 추천 구성: 자동이면 5명도 의사 1 등이라 정한 직업이 안 맞음 → 정한 직업 그대로 방장이 구성
+        settings: customRoleSettings(counts ?? c.roleCountsOf([...humanRoles, ...botRoles]), SLOW),
         roles: ({ bots }) => ({
             ...Object.fromEntries(humans.map((h, i) => [h.account.uuid, humanRoles[i]])),
             ...Object.fromEntries(bots.map((b, i) => [b.account.uuid, botRoles[i]])),
@@ -111,7 +113,7 @@ async function mobileReadable(page, locator) {
     }).toPass({ timeout: 30000 });
 }
 
-test('A06-H-013 PC 의사 + 모바일 의사 (사람 2 + 봇 4 = 6명 직접 의사 2): PC 글은 모바일에 붉은 말풍선 + 띠, 모바일 글은 PC 칸에 보임 @game @hard @smoke', async ({ user, players, table }) => {
+test('A06-H-013 PC 의사 + 모바일 의사 (사람 2 + 봇 4 = 6명 직접 의사 2): PC 글은 모바일에 의사 색 말풍선 + 띠, 모바일 글은 PC 칸에 보임 @game @hard @smoke', async ({ user, players, table }) => {
     test.setTimeout(240_000);
     const pc = user;
     const phone = await players.add({ mobile: true });
@@ -125,13 +127,14 @@ test('A06-H-013 PC 의사 + 모바일 의사 (사람 2 + 봇 4 = 6명 직접 의
     await expect(talk.phaseLine(phone.page)).toContainText('밤', { timeout: 20000 });
     await mobileReady(phone.page);
 
-    // PC → 모바일: 띠가 읽히고 PC 글이 붉은 말풍선으로
-    await mobileReadable(phone.page, talk.nightBanner(phone.page));
+    // PC → 모바일: PC 글이 의사 색(짙은 녹색) 말풍선으로
+    // 모바일 "밤 · 같은 직업끼리" 띠는 baa5c898(사람 커밋, 모바일 단위 시험도 "안 보임"으로 바뀜)에서 빠짐 → 없음을 확인
+    await expect(talk.nightBanner(phone.page)).toHaveCount(0);
     const fromPc = uniq('피시의사');
     await sayAndSee(pc, fromPc);
     const line = talk.others(phone.page).filter({ hasText: fromPc });
     await expectReadable(bubble(line));
-    expect(await m.bgColor(bubble(line))).toBe(RED_OTHER);
+    expect(await m.bgColor(bubble(line))).toBe(DOCTOR_OTHER);
     await expect(line).toContainText(nick(pc));
 
     // 모바일 → PC
@@ -161,7 +164,8 @@ test('A06-H-014 PC 시민 + 모바일 시민 (사람 2 + 봇 4 = 6명): 밤엔 �
     // 다음 낮: 입력칸이 다시 열려 서로 대화
     await t.advanceUntil((s) => s.phase === 'DAY' && s.dayIndex > night.dayIndex);
     await passNotice(pc.page, DAY_NOTICE);
-    await expect(talk.phaseLine(phone.page)).toContainText('낮 토론', { timeout: 20000 });
+    // 모바일 단계 글이 진행 바 글 "[낮 - 토론과 투표]" 모양 (talk.phaseLine = data-ingame-phase-timer-mobile, 옛 "낮 토론" 줄임 글 아님)
+    await expect(talk.phaseLine(phone.page)).toContainText('[낮 - 토론', { timeout: 20000 });
     await mobileReady(phone.page);
     const fromPc = uniq('피시시민');
     await sayAndSee(pc, fromPc);

@@ -80,20 +80,20 @@ test('A16-B-274 허락 안 된 DB 이름(joker)이면 아무것도 안 지움', 
     const wrong = new URL(h.TEST_DB_URL);
     wrong.pathname = '/joker';
     await assert.rejects(iso.resetManagedSchema(db.sequelize, wrong.toString(), schema), { message: /전용 테스트 DB 대상이 아닙니다/ });
-    assert.equal((await h.listTables()).length, 50);
+    assert.equal((await h.listTables()).length, 51);
 });
 
-test('A16-B-275 모르는 표가 있으면 거절, 표 51개 그대로 (끝나면 그 표만 지움)', async (t) => {
+test('A16-B-275 모르는 표가 있으면 거절, 표 52개 그대로 (끝나면 그 표만 지움)', async (t) => {
     if (noDb(t)) return;
     await h.restoreFull();
     await h.createOwnTable('zz_a16_unknown');
     try {
         await assert.rejects(iso.resetManagedSchema(db.sequelize, h.TEST_DB_URL, schema), { message: /관리 목록이 모르는 테이블/ });
-        assert.equal((await h.listTables()).length, 51);
+        assert.equal((await h.listTables()).length, 52);
     } finally {
         await h.dropOwnTables();
     }
-    assert.equal((await h.listTables()).length, 50);
+    assert.equal((await h.listTables()).length, 51);
 });
 
 test('A16-B-276 [지금 동작] 표가 덜 올라간 DB(0033까지)는 줄 비우기 안 함', async (t) => {
@@ -102,7 +102,7 @@ test('A16-B-276 [지금 동작] 표가 덜 올라간 DB(0033까지)는 줄 비�
     const userId = await h.createUser('hp');
     const result = await iso.resetManagedData(db.sequelize, h.TEST_DB_URL, schema);
     assert.equal(result.cleaned, false);
-    assert.deepEqual(result.missingTables, ['ad_banners', 'game_settings']);
+    assert.deepEqual(result.missingTables, ['chat_logs', 'ad_banners', 'game_settings']);
     assert.deepEqual(result.deleted, []);
     assert.equal(await h.count('users', 'uuid = :userId', { userId }), 1);
     assert.equal(await h.count('schema_migrations'), 33);

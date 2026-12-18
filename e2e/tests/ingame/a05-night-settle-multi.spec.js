@@ -223,14 +223,25 @@ async function finishShow(page) {
     }).toPass({ timeout: 30_000 });
 }
 
+/** 광대가 건너뛴 밤 뒤 "아무 일도" 글 창을 닫음 — 개인 결과 창은 낮 시작 글 창이 닫힌 뒤에 뜸 (화면 InGamePage hold: dawnReportPending) */
+async function closeQuietReport(page) {
+    await expect(page.locator('[data-ingame-dawn-report="QUIET"]').getByText(SAVED_TEXT, { exact: true })).toBeVisible({ timeout: 20_000 });
+    await finishShow(page);
+}
+
 /** 판 화면 왼쪽 위 "게임 나가기" → 확인 창 "확인" → 판 화면을 떠남 */
 async function leaveGame(page) {
-    await expect(async () => {
-        await night.closeNotices(page);
-        page.once('dialog', (dialog) => { dialog.accept().catch(() => {}); });
-        await page.getByRole('button', { name: '게임 나가기' }).first().click({ timeout: 1500 });
-        await expect(page).not.toHaveURL(/\/ingame/, { timeout: 3000 });
-    }).toPass({ timeout: 25_000 });
+    // 2026-12 확인 창이 양피지 창으로 바뀜 (window.confirm 아님) → 뒤에서 계속 "확인"을 누름
+    const confirms = ui.autoAnswerConfirms(page);
+    try {
+        await expect(async () => {
+            await night.closeNotices(page);
+            if (/\/ingame/.test(page.url())) await page.getByRole('button', { name: '게임 나가기' }).first().click({ timeout: 1500 });
+            await expect(page).not.toHaveURL(/\/ingame/, { timeout: 3000 });
+        }).toPass({ timeout: 25_000 });
+    } finally {
+        confirms.stop();
+    }
 }
 
 /** 펼친 시간 바 타이머의 남은 초 (접혀 있으면 펼침 단추를 눌러 읽음) */
@@ -354,9 +365,11 @@ test('A05-H-516 경비원 사람 2명 (10명, 경비원 2): 둘 다 같은 사�
     await night.nightActUi(second.page, target.nickname, '조사');
     await each(humans, (h) => expectSettleShown(h.page, marks[humans.indexOf(h)]));
     await waitDay(g.t, 2);
-    await each(humans, (h) => expectReadable(
-        privateResult(h.page).getByText(investigateText(target.nickname, '귀족'), { exact: true }), { timeout: 20_000 },
-    ));
+    // 2026-11-26 개인 결과 창은 낮 시작 글 창("아무 일도")을 닫은 뒤에 뜸 → 글 창부터 닫음
+    await each(humans, async (h) => {
+        await closeQuietReport(h.page);
+        await expectReadable(privateResult(h.page).getByText(investigateText(target.nickname, '귀족'), { exact: true }), { timeout: 20_000 });
+    });
 });
 
 test('A05-H-517 마녀사냥꾼 사람 2명 (10명, 마녀사냥꾼 2, 둘째 밤): 둘 다 같은 죽은 사람을 고르면 5±1.5초 뒤 닫힘 @game @hard @realtime', async ({ user, players, table }) => {
@@ -386,9 +399,11 @@ test('A05-H-517 마녀사냥꾼 사람 2명 (10명, 마녀사냥꾼 2, 둘째 �
     await night.nightActUi(second.page, dead.nickname, '확인');
     await each(humans, (h) => expectSettleShown(h.page, marks[humans.indexOf(h)]));
     await waitDay(g.t, 3);
-    await each(humans, (h) => expectReadable(
-        privateResult(h.page).getByText(confirmText(dead.nickname, '귀족'), { exact: true }), { timeout: 20_000 },
-    ));
+    // 2026-11-26 개인 결과 창은 낮 시작 글 창("아무 일도")을 닫은 뒤에 뜸 → 글 창부터 닫음
+    await each(humans, async (h) => {
+        await closeQuietReport(h.page);
+        await expectReadable(privateResult(h.page).getByText(confirmText(dead.nickname, '귀족'), { exact: true }), { timeout: 20_000 });
+    });
 });
 
 test('A05-H-518 한 광대가 탭을 닫으면 원래 마감 (7명, 사람 2): 남은 광대가 골라도 5초 표시 없이 밤 30초 마감에 닫힘 @game @hard @realtime', async ({ user, players, table }) => {

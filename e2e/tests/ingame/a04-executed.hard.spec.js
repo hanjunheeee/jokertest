@@ -38,7 +38,10 @@ test('A04-H-016 사람 피고 처형: 그 사람은 관전, 다른 사람은 추
     await A.keepWatching(user.page);
     await expect(user.page).toHaveURL(/\/ingame/);
     await expect(trial.seat(user.page, nickname)).toHaveAttribute('data-ingame-player-status', 'dead');
-    await expect(user.page.getByText('죽은 사람끼리', { exact: true })).toBeVisible({ timeout: 15000 });
+    // 죽은 사람 채팅 입력칸이 열려 있음
+    await expect(user.page.getByRole('textbox', { name: '채팅 입력' }).first()).toBeEditable({ timeout: 15000 });
+    // "죽은 사람끼리" 표시는 2026-12-03 화면 개편(b0e78a29)에서 없앰 (2026-12-18 사용자 확인) → 표시 없음 (입력칸이 열린 뒤라 늦게 뜨는 것도 잡음)
+    await expect(user.page.getByText('죽은 사람끼리', { exact: true })).toHaveCount(0);
     // 탭을 닫고 새 탭으로 로비 → 바로 새 방
     await user.page.close();
     const page = await user.context.newPage();

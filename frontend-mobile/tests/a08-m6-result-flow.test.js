@@ -84,6 +84,42 @@ test("A08-M-603 '대기방으로' 거절(SESSION_ENDED) + 방도 없음 → 결�
     assert.equal(buttonNamed("대기방으로").getAttribute("aria-busy"), null)
 })
 
+// 데스크톱 A08-F-038·e2e A08-E-025와 같은 규칙: 누르는 중엔 "이동 중.."·두 단추 꺼짐, 연타는 한 번만 보냄, 답 오면(실패) 원래대로
+test("A08-M-608 '대기방으로' 누르는 중(답 늦음): 바로 '이동 중..'·두 단추 꺼짐·연타 1번만 보냄 → 거절 답 오면 '대기방으로'로 돌아오고 단추 풀림", async () => {
+    let answerReturn = null
+    const late = new Promise((resolve) => { answerReturn = resolve })
+    const socket = await openResult({ return_to_room: () => late, get_current_room: { ok: true, room: null } })
+    await skipIntro()
+    // 같은 순간 두 번 누름 (화면이 다시 그려지기 전)
+    await act(async () => {
+        const first = buttonNamed("대기방으로")
+        first.click()
+        first.click()
+    })
+    await flush(3)
+    assert.equal(socket.sentOf("return_to_room").length, 1, "연타가 두 번 보냄")
+    const pending = buttonNamed("이동 중..")
+    assert.ok(pending, `단추: ${buttonNames().join(" | ")}`)
+    assert.equal(buttonNamed("대기방으로"), null, "누르는 중인데 '대기방으로' 글이 남음")
+    assert.equal(pending.disabled, true, "누르는 중인데 '대기방으로'가 안 꺼짐")
+    assert.equal(pending.getAttribute("aria-busy"), "true")
+    assert.equal(buttonNamed("로비로").disabled, true, "누르는 중인데 '로비로'가 안 꺼짐")
+    // 꺼진 단추는 다시 눌러도 안 보냄
+    await act(async () => { pending.click() })
+    await flush(3)
+    assert.equal(socket.sentOf("return_to_room").length, 1, "꺼진 단추가 또 보냄")
+
+    await act(async () => { answerReturn({ ok: false, code: "ROOM_FULL" }) })
+    await flush(8)
+    await waitUntil(() => buttonNamed("대기방으로") !== null, { label: "'대기방으로' 글로 돌아옴" })
+    assert.equal(buttonNamed("이동 중.."), null)
+    assert.equal(buttonNamed("대기방으로").disabled, false, "실패 뒤 '대기방으로'가 안 풀림")
+    assert.equal(buttonNamed("대기방으로").getAttribute("aria-busy"), null)
+    assert.equal(buttonNamed("로비로").disabled, false, "실패 뒤 '로비로'가 안 풀림")
+    assert.equal(textOf(document.querySelector('[data-testid="result-leave-notice"]')), "대기방 정원이 가득 차 들어갈 수 없습니다.")
+    assert.equal(elsewhere(), null, `다른 화면으로 감: ${elsewhere()}`)
+})
+
 test("A08-M-604 '로비로' → 확인 창 '로비로 나가시겠습니까?': 오프라인이면 result-leave-notice(exit), 연결 후 확인이면 /lobby", async () => {
     const socket = await openResult({ leave_game_session: { ok: true } })
     await skipIntro()

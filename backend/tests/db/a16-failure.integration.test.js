@@ -30,7 +30,7 @@ async function runningState(name) {
     await h.insert('schema_migrations', { name, checksum: '0'.repeat(64), status: 'running', started_at: new Date() });
 }
 
-test('A16-B-121 up이 오류 나면 같은 오류를 던지고 failed로 남음, 앞 35줄은 applied', async (t) => {
+test('A16-B-121 up이 오류 나면 같은 오류를 던지고 failed로 남음, 앞 36줄은 applied', async (t) => {
     if (noDb(t)) return;
     await failedState();
     const row = await h.historyRow(FAIL_NAME);
@@ -38,7 +38,7 @@ test('A16-B-121 up이 오류 나면 같은 오류를 던지고 failed로 남음,
     assert.equal(row.error_message, '시험 실패');
     assert.notEqual(row.finished_at, null);
     const others = (await h.historyRows()).filter((r) => r.name !== FAIL_NAME);
-    assert.equal(others.length, 35);
+    assert.equal(others.length, 36);
     assert.deepEqual([...new Set(others.map((r) => r.status))], ['applied']);
 });
 
@@ -138,11 +138,11 @@ test('A16-B-129 없는 이름은 정리 거절', async (t) => {
     );
 });
 
-test('A16-B-130 상태 보기는 읽기만: 빈 DB면 35개 다 pending, 이력 표도 안 만듦', async (t) => {
+test('A16-B-130 상태 보기는 읽기만: 빈 DB면 36개 다 pending, 이력 표도 안 만듦', async (t) => {
     if (noDb(t)) return;
     await h.emptyDb();
     const rows = await migrationRunner.getStatus({ sequelize: db.sequelize, migrations: MIGRATIONS });
-    assert.equal(rows.length, 35);
+    assert.equal(rows.length, 36);
     assert.deepEqual([...new Set(rows.map((row) => row.status))], ['pending']);
     assert.deepEqual([...new Set(rows.map((row) => row.checksumMatches))], [null]);
     assert.deepEqual(await h.listTables(), []);
@@ -151,7 +151,7 @@ test('A16-B-130 상태 보기는 읽기만: 빈 DB면 35개 다 pending, 이력 
 // 명령 출력에서 이름·상태 줄만 (앞 공백 두 칸 + 네 자리 번호)
 const statusLines = (stdout) => stdout.split(/\r?\n/).filter((line) => /^ {2}\d{4}-\S+\s+\S+/.test(line));
 
-test('A16-B-131 명령 status: 다 적용이면 종료 0·35줄 applied, 0034 failed면 종료 1·복구 안내', async (t) => {
+test('A16-B-131 명령 status: 다 적용이면 종료 0·36줄 applied, 0034 failed면 종료 1·복구 안내', async (t) => {
     if (noDb(t)) return;
     await h.restoreFull();
     const cwd = h.makeTempDir();
@@ -160,8 +160,8 @@ test('A16-B-131 명령 status: 다 적용이면 종료 0·35줄 applied, 0034 fa
     const ok = await h.runMigrateCommand(['status'], { cwd });
     assert.equal(ok.code, 0, ok.stderr);
     const lines = statusLines(ok.stdout);
-    assert.equal(lines.length, 35);
-    assert.equal(lines.filter((line) => /\sapplied\s/.test(line)).length, 35);
+    assert.equal(lines.length, 36);
+    assert.equal(lines.filter((line) => /\sapplied\s/.test(line)).length, 36);
 
     await h.select("UPDATE schema_migrations SET status = 'failed' WHERE name = '0034-add-game-settings'");
     const bad = await h.runMigrateCommand(['status'], { cwd });

@@ -293,7 +293,8 @@ test('A10-H-018 사람 5 = 5명 판 (봇 없음), 3명이 차례로 /lobby → �
     const [host, ...guests] = people;
     const joker = people[4];
     const roles = H.rolesFor(people, [joker]);
-    const t = await hostGame({ host, guests, botList: [], roles, settings: { maxPlayers: 5 } });
+    // 2026-12-05 추천 구성(5명 광1 의1 귀3)엔 시민 넷 자리가 없음 → 방장이 구성을 광대 1·나머지 귀족으로 정한 방 (판 뜻: 시민 넷이 광대 처형)
+    const t = await hostGame({ host, guests, botList: [], roles, settings: { maxPlayers: 5, custom: { JOKER: 1, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0 } } });
     await H.expectRoles(t.gameId, roles);
     await closeReveals(people.map((p) => p.page));
 

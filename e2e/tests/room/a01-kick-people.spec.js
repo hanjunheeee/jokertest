@@ -23,7 +23,7 @@ test('A01-H-501 [버그 7] 사람 방장이 사람 손님을 한 번에 — 방�
     await peopleRoom(a, [b], bots);
 
     await K.openKick(a.page);
-    await K.kickRowButton(a.page, b).click();
+    await K.pressKickRow(a.page, b);
 
     await expect(K.kickDialog(a.page)).toHaveCount(0);
     await K.expectParty(a.page, 4);
@@ -67,7 +67,7 @@ test('A01-H-504 [버그 7] 대상 사람이 먼저 나감 → 방장이 남은 �
     await K.expectParty(a.page, 5);
 
     await K.openKick(a.page);
-    await K.kickRowButton(a.page, b).click();
+    await K.pressKickRow(a.page, b);
 
     const error = K.kickDialog(a.page).getByTestId('kick-error');
     await expect(error).toHaveText(TEXT.alreadyLeft);

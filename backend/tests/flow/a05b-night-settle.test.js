@@ -62,7 +62,7 @@ function setupGame(t, { id, n, jokerCount, roleCounts, turnSec = 30, clock = gf.
     return ctx;
 }
 
-// 밤 시작: 지금 날짜 그대로 밤으로 + 밤 차례 순서를 가짜 시계로 (빈 차례 무작위 = 차례 길이의 40%)
+// 밤 시작: 지금 날짜 그대로 밤으로 + 밤 차례 순서를 가짜 시계로 (빈 차례 고른 척 무작위 0.5 = 열린 뒤 6초)
 function startNight(ctx) {
     ctx.nightStart = ctx.log.length;
     gf.toNight(ctx.s);
@@ -98,15 +98,16 @@ function openTurn(ctx) {
     return null;
 }
 
-// 열린 차례를 마감까지 보냄: 5초 알림이 왔으면 당긴 마감, 산 사람 없는 차례는 길이의 40%, 나머지는 원래 마감
+// 열린 차례를 마감까지 보냄: 5초 알림이 왔으면 당긴 마감, 나머지는 원래 마감
+// 산 사람 없는 차례는 고른 척 때(열린 뒤 6초, 무작위 0.5)까지 먼저 보내 5초 알림을 받은 뒤 당긴 마감 (사용자 결정 2026-12-17)
 function closeOpenTurn(ctx) {
     const p = openTurn(ctx);
     assert.ok(p, '열린 밤 차례 없음');
-    const settled = seen(ctx, 'phase_settle_started', { phase: 'NIGHT', dayIndex: p.dayIndex, role: p.role }).at(-1);
+    const settledOf = () => seen(ctx, 'phase_settle_started', { phase: 'NIGHT', dayIndex: p.dayIndex, role: p.role }).at(-1);
     const empty = core.getAliveActorUuidsForRole(ctx.s, p.role).length === 0;
-    let at = p.deadline;
-    if (settled) at = settled.payload.deadline;
-    else if (empty) at = p.deadline - ctx.turnMs + Math.floor(ctx.turnMs * 0.4);
+    if (!settledOf() && empty) ctx.clock.advance(Math.max(0, p.deadline - ctx.turnMs + 6_000 - ctx.clock.now()));
+    const settled = settledOf();
+    const at = settled ? settled.payload.deadline : p.deadline;
     ctx.clock.advance(Math.max(0, at - ctx.clock.now()));
 }
 
@@ -490,19 +491,22 @@ test('A05-B-675 7명 둘째 밤: 광대 다 고름 → dayIndex 2 알림, 5초 �
     assertClosesAt(ctx, 'JOKER', pickedAt + 5_000);
 });
 
-// ---------- A05-B-676~678 직업이 다 죽었으면 5초가 아니라 무작위 닫힘 ----------
+// ---------- A05-B-676~678 직업이 다 죽었으면 고른 척: 2~10초 무작위(여기선 0.5 → 6초)에 판 전원 5초 알림 → 5초 뒤 닫힘 (사용자 결정 2026-12-17, 전엔 길이의 20~60% 뒤 알림 없이 닫힘) ----------
 for (const [no, role, n, label] of [[676, 'DOCTOR', 6, '의사'], [677, 'GUARD', 8, '경비원'], [678, 'WITCH_HUNTER', 10, '마녀사냥꾼']]) {
-    test(`A05-B-${no} ${n}명: ${label}가 다 죽은 밤 → 그 차례는 길이의 20~60% 사이에 닫힘, 5초 알림 없음`, (t) => {
+    test(`A05-B-${no} ${n}명: ${label}가 다 죽은 밤 → 그 차례 열린 뒤 6초에 판 전원 5초 알림, 11초에 닫힘`, (t) => {
         const ctx = setupGame(t, { id: `b${no}`, n });
         // 첫 밤 광대가 그 직업을 죽임 → 둘째 밤 그 차례는 산 사람 없음
         toSecondNight(ctx, one(ctx, role));
         const turn = skipToTurn(ctx, role);
         const openedAt = turn.deadline - ctx.turnMs;
-        ctx.clock.advance(openedAt + ctx.turnMs * 0.2 - 1 - ctx.clock.now());
-        assert.equal(turnEnded(ctx, role, 2), false, '20% 전에 닫힘');
-        ctx.clock.advance(openedAt + ctx.turnMs * 0.6 - ctx.clock.now());
-        assert.equal(turnEnded(ctx, role, 2), true, '60%까지 안 닫힘');
-        assert.equal(seen(ctx, 'phase_settle_started', { role, dayIndex: 2 }).length, 0);
+        ctx.clock.advance(openedAt + 6_000 - 1 - ctx.clock.now());
+        assert.equal(seen(ctx, 'phase_settle_started', { role, dayIndex: 2 }).length, 0, '6초 전에 알림');
+        ctx.clock.advance(1);
+        const expected = { gameId: ctx.s.id, phase: 'NIGHT', dayIndex: 2, role, deadline: openedAt + 11_000 };
+        for (const uuid of everyone(ctx)) {
+            assert.deepEqual(got(ctx, uuid, 'phase_settle_started', { role, dayIndex: 2 }), [expected], `${uuid} 5초 알림`);
+        }
+        assertClosesAt(ctx, role, openedAt + 11_000);
     });
 }
 

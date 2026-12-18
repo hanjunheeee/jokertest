@@ -13,8 +13,6 @@ const c = require('./c-chat/_lib');
 const SLOW = Object.freeze({ dayDiscussionTime: 150, dayVoteTime: 90, tribunalTime: 120, nightActionTime: 120 });
 const NIGHT_CLOSED = '밤에는 귀족이 채팅을 쓸 수 없습니다';
 const DAY_NOTICE = '낮이 되었습니다';
-// "죽은 사람끼리" 표시 읽힘 확인 값: 표시를 감싼 칸이 눌림을 안 받게 돼 있어 "가려짐" 검사는 못 씀 (보임·화면 안·대비는 봄)
-const BADGE_READABLE = Object.freeze({ uncovered: false });
 
 // 시험마다 다른 글 (다른 시험 채팅과 안 섞이게)
 const uniq = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 7)}`;
@@ -33,13 +31,14 @@ async function pick(t, match) {
 
 /**
  * 판 차리기: 사람 여럿 + 봇, 직업을 전부 정하고 서버 값으로 한 번 확인 → 역할 확인 창 닫음
- * counts를 주면 직접 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 자동 구성
+ * counts를 주면 그 직접 구성(예: { JOKER: 1, DOCTOR: 2 }), 안 주면 정한 직업 그대로 센 직접 구성
  */
 async function seat(table, humans, { humanRoles, botRoles, counts = null }) {
     const t = await table.setup({
         humans,
         bots: botRoles.length,
-        settings: counts ? customRoleSettings(counts, SLOW) : { ...SLOW },
+        // 2026-12-05 추천 구성: 자동이면 5명도 의사 1 등이라 정한 직업이 안 맞음 → 정한 직업 그대로 방장이 구성
+        settings: customRoleSettings(counts ?? c.roleCountsOf([...humanRoles, ...botRoles]), SLOW),
         roles: ({ bots }) => ({
             ...Object.fromEntries(humans.map((h, i) => [h.account.uuid, humanRoles[i]])),
             ...Object.fromEntries(bots.map((b, i) => [b.account.uuid, botRoles[i]])),
@@ -135,7 +134,7 @@ async function sayAndSee(who, text) {
     await c.expectLine(who.page, nick(who), text);
 }
 
-test('A06-H-011 재판 세 화면 (사람 피고·배심·죽은 사람 + 봇 4 = 7명): 피고 반론은 배심·죽은 사람 화면에 보이고 죽은 사람 글은 피고·배심 화면에 없음 @game @hard @smoke', async ({ user, players, table }) => {
+test('A06-H-011 재판 세 화면 (사람 피고·배심·죽은 사람 + 봇 4 = 7명): 피고 반론은 배심·죽은 사람 화면에 보이고 죽은 사람 글은 피고·배심 화면에 없음, "죽은 사람끼리" 표시 없음 @game @hard @smoke', async ({ user, players, table }) => {
     test.setTimeout(300_000);
     const dead = user;
     const defendant = await players.add();
@@ -166,7 +165,8 @@ test('A06-H-011 재판 세 화면 (사람 피고·배심·죽은 사람 + 봇 4 
     const whisper = uniq('죽은말');
     await sayAndSee(dead, whisper);
     expect(await c.lineChannel(dead.page, whisper)).toBe('DEAD');
-    await expectReadable(tribunal(dead.page).getByText('죽은 사람끼리', { exact: true }), BADGE_READABLE);
+    // "죽은 사람끼리" 표시는 2026-12-03 화면 개편(b0e78a29)에서 없앰 (2026-12-18 사용자 확인) → 죽은 사람 재판 창에 표시 없음
+    await expect(tribunal(dead.page).getByText('죽은 사람끼리', { exact: true })).toHaveCount(0);
     const mark = uniq('배심표지');
     await sayAndSee(juror, mark);
     await c.expectLine(defendant.page, nick(juror), mark);

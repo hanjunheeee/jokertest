@@ -69,7 +69,9 @@ for (const [no, path] of SILENT) {
 }
 
 test("A10-F-217 /multiplay → /game-matching → 뒤로 → /multiplay에서 enter_lobby 1개 더", async () => {
-  const room = K.roomOf()
+  // 방 목록에서 들어온 손님 (방장 뒤로 가기는 방 삭제 확인 창으로 막힘, 2026-12-18 — tests/a01-room/host-browser-back.test.js)
+  // 2026-12-18부터 손님 뒤로 가기는 대기방이 leave_room 보내고 방 목록으로 바꿔 넣음 → 방 목록이 다시 열려 enter_lobby 1개 더 (guest-browser-back.test.js)
+  const room = { ...K.roomOf(), hostUuid: "guest-1" }
   const socket = ready({ room })
   const view = openAt(["/multiplay", "/game-matching"], "/multiplay")
   await K.flush()
@@ -80,6 +82,7 @@ test("A10-F-217 /multiplay → /game-matching → 뒤로 → /multiplay에서 en
   await go(view, -1)
   assert.equal(view.path(), "/multiplay")
   assert.equal(socket.countOf("enter_lobby"), 2)
+  assert.equal(socket.countOf("leave_room"), 1)
 })
 
 test("A10-F-218 /lobby → /gameMode → /multiplay → /game-setup → enter_lobby 4개", async () => {

@@ -6,6 +6,8 @@ const { test, expect, ui, e2e } = require('../../helpers/fixtures');
 const { openSetup } = require('../room/roomHelpers');
 const K = require('../ingame/_a09-simple-kit');
 const H = require('../result/_a08-hard-kit');
+const { customRoleSettings } = require('../../helpers/game');
+const { recommendedCounts } = require('../../helpers/roles');
 
 const ALREADY_IN_ROOM = '이미 참여 중인 방이 있습니다.';
 const U = (x) => x.account?.uuid ?? x.uuid;
@@ -37,7 +39,9 @@ for (const { no, n, smoke } of ENDED_SIZES) {
     test(`A10-E-${no} PC ${n}명 판 끝 → 결과 화면에서 주소 /lobby → 방 만들기 → 대기방 @game${smoke ? ' @smoke' : ''}`, async ({ user, table }) => {
         test.setTimeout(240_000);
         const page = user.page;
-        const t = await K.seat(table, user, { n });
+        // 2026-12-05 추천 구성은 8명부터 광대 2 → 광대 처형 한 번으로 끝내려고 추천 구성에서 광대만 1로 둔 방 (판 뜻: 끝난 판 → 로비)
+        const { CITIZEN, ...specials } = recommendedCounts(n);
+        const t = await K.seat(table, user, { n, settings: customRoleSettings({ ...specials, JOKER: 1 }) });
         await K.toCitizenWin(t, page);
         await ui.gotoLobby(page);
         await expect(page).toHaveURL(/\/lobby/);

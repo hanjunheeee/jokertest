@@ -65,7 +65,10 @@ test('A05-H-028 7명 광대·의사 사람 2명: 첫 밤 의사가 살린 사람
 
 test('A05-H-029 10명 경비원 사람이 셋째 밤까지 매 밤 다른 사람을 조사: 결과 창은 그 밤 것만, 지난 결과 창은 다시 안 뜸 @game @hard', async ({ user, table }) => {
     test.setTimeout(300_000);
-    const g = await kit.seat(table, { humans: [user], bots: 9, humanRoles: ['GUARD'], botRoles: ['JOKER', 'DOCTOR'] });
+    // 2026-12-05 추천 구성(10명 경비원 2)이면 안 내는 경비원 봇이 남음 → 옛 10명 구성(직업마다 1) 직접 구성
+    const g = await kit.seat(table, {
+        humans: [user], bots: 9, humanRoles: ['GUARD'], botRoles: ['JOKER', 'DOCTOR'], settings: night.custom({ JOKER: 1, DOCTOR: 1, GUARD: 1, WITCH_HUNTER: 1 }),
+    });
     const page = user.page;
     // 밤마다 조사할 사람: 시민 → 광대 → 의사
     const picks = [

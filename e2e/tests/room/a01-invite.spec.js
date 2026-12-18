@@ -5,7 +5,8 @@
 const { test, expect, ui } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { customRoleSettings } = require('../../helpers/game');
-const { createRoomUi } = require('./roomHelpers');
+const { createRoomUi, botUpdateSettings } = require('./roomHelpers');
+const { e2e } = require('../../helpers/internal');
 const K = require('./_a01b-join-kit');
 
 const { R, W, seats, MSG, U } = K;
@@ -130,13 +131,18 @@ test('A01-E-554 시작된 방 초대 (판 5명 봇) → 대기방 때 받은 초
     // 판이 시작되면 서버가 그 방 초대를 취소하고 알림을 보냄 → 그 알림만 늦게 온 때를 만듦 (안 막으면 수락 단추가 사라짐)
     const lateUpdate = K.eventFrame('game_invite_updated');
     const tap = await K.tapSocket(page, { down: (m, t) => (t.on && lateUpdate(m) ? 'drop' : null) });
-    const r = await friendRoom(bots, user, { max: 6, count: 5, ready: true, settings: customRoleSettings({ JOKER: 1 }) });
-    const { host, room } = r;
-    await K.fixBotRoles(r);
+    const r = await friendRoom(bots, user, { max: 6, count: 5, settings: customRoleSettings({ JOKER: 1 }) });
+    const { host } = r;
     await K.botInvite(host, U(user));
     const row = await inviteRowOf(page, host);
+    // 2026-12-05 정원이 다 차야 시작 → 초대를 보낸 뒤(꽉 찬 방엔 초대가 안 감) 방장 봇이 정원을 5로 줄이고 봇 5명 준비 → 시작
+    const shrunk = await botUpdateSettings(host, { maxPlayers: 5, accessType: 'code', roleCounts: { JOKER: 1, DOCTOR: 0, GUARD: 0, WITCH_HUNTER: 0 } });
+    expect(shrunk?.ok, `정원 5로 줄임 ${JSON.stringify(shrunk)}`).toBe(true);
+    const live = await e2e.roomOf(U(host));
+    for (const b of r.all) await b.setReady(live.roomId, live.settingsVersion);
+    await K.fixBotRoles(r);
     tap.on = true;
-    await host.startGame(room.roomId, room.settingsVersion);
+    await host.startGame(live.roomId, live.settingsVersion);
     await K.acceptButton(row).click();
     await expect(K.inviteError(row)).toHaveText(MSG.ROOM_GONE);
     await expectReadable(K.inviteError(row));

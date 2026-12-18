@@ -36,7 +36,9 @@ async function expectGoesOn(t, page, gone, aliveLeft) {
 test('A09-E-097 PC 7명 판, 봇 3명이 나가도 판이 다음 단계로 계속 @game @smoke', async ({ user, table }) => {
     const page = user.page;
     const t = await K.seat(table, user, { n: 7 });
-    const gone = K.botsOf(t, await t.state(), 'CITIZEN').slice(0, 3);
+    // 2026-12-05 추천 구성: 귀족 봇이 모자람 → 광대 아닌 봇 3명 (광대가 남아 승부가 안 나는 것은 그대로)
+    const s0 = await t.state();
+    const gone = t.bots.filter((b) => K.roleOf(s0, K.U(b)) !== 'JOKER').slice(0, 3);
     expect(gone).toHaveLength(3);
     await K.toDay(t);
     await K.clear(page);
@@ -47,7 +49,9 @@ test('A09-E-097 PC 7명 판, 봇 3명이 나가도 판이 다음 단계로 계�
 test('A09-E-098 PC 10명 판, 봇 4명이 60초(손잡이)로 빠져도 판이 다음 단계로 계속 @game', async ({ user, table }) => {
     const page = user.page;
     const t = await K.seat(table, user, { n: 10 });
-    const gone = K.botsOf(t, await t.state(), 'CITIZEN').slice(0, 4);
+    // 2026-12-05 추천 구성: 귀족 봇이 모자람 → 광대 아닌 봇 4명 (광대가 남아 승부가 안 나는 것은 그대로)
+    const s0 = await t.state();
+    const gone = t.bots.filter((b) => K.roleOf(s0, K.U(b)) !== 'JOKER').slice(0, 4);
     expect(gone).toHaveLength(4);
     await K.toDay(t);
     await K.clear(page);

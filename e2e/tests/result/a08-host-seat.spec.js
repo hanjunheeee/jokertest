@@ -13,19 +13,20 @@ const HOST_SEAT_NOTICE = '방장 자리를 비워 두었습니다. 지난 판 �
 const HOST_BUTTONS = ['게임시작', '방 설정 변경', '참가자 추방'];
 const startButton = (page) => page.getByRole('button', { name: '게임시작' });
 // 대기방 자리 그림: 사람 자리 / "방장 자리" 칸까지 전부
-const seats = (page) => page.getByRole('img', { name: /^(준비 완료한 참가자|준비 전 참가자)$/ });
-const allSeats = (page) => page.getByRole('img', { name: /^(비워 둔 방장 자리|준비 완료한 참가자|준비 전 참가자)$/ });
+// 2026-12-03 대기방 개편: 자리 그림 alt 가 "닉네임, 준비 완료한 참가자" 꼴 → 자리 칸(data-testid)으로 셈
+const seats = (page) => page.locator('[data-testid="matching-participant-seat"]');
+const allSeats = (page) => page.locator('[data-testid="matching-participant-seat"], [data-testid="matching-reserved-host-slot"]');
 const reservedSeat = (page) => page.getByTestId('matching-reserved-host-slot');
 const reservedLabel = (page) => reservedSeat(page).getByText('방장 자리', { exact: true });
 const seatNotice = (page) => page.getByText(HOST_SEAT_NOTICE, { exact: true });
-// 대기방 방 정보 줄의 "앉은 수/정원" 숫자 칸 (결정 2026-11-16 오전 2번 — 보이는 글 "2/7", 읽어 주는 글 "앉은 사람 2명, 정원 7명")
-const seatCount = (page) => page.getByTestId('matching-party-capacity');
-
-// 앉은 수/정원 숫자가 그 값으로 읽히는지 (보이는 글·읽어 주는 글 둘 다)
-async function expectSeatCount(page, seated, max) {
-    await expect(seatCount(page).locator('[aria-hidden="true"]')).toHaveText(`${seated}/${max}`);
-    await expect(seatCount(page)).toContainText(`앉은 사람 ${seated}명, 정원 ${max}명`);
-    await expectReadable(seatCount(page));
+// 2026-12-03 대기방 개편: "앉은 수/정원" 숫자 칸(matching-party-capacity)이 화면에서 빠짐
+// → 인원은 머리말 aria-label "파티 인원 N명", 정원은 서버 방 값(settings.maxPlayers)으로 봄
+async function expectSeatCount(page, who, seated, max) {
+    const header = page.locator(`[aria-label="${ui.partyCountText(seated)}"]`);
+    await expect(header).toHaveCount(1);
+    // 읽어 주는 글만 있고 숨어 있으면 안 됨 → 화면에 실제로 읽히는지 (A08-E-053과 같음)
+    await expectReadable(header);
+    await expect.poll(async () => (await waitRoom(U(who)))?.settings?.maxPlayers, { message: '서버 방 정원' }).toBe(max);
 }
 
 // 그림 단추가 읽히는지: 단추 자체는 보임·화면 안·안 가려짐, 대비는 단추 위에 얹은 글 칸에서 잼
@@ -90,14 +91,11 @@ async function botBack(bot, gameId) {
 }
 
 // 결과 화면 "로비로" → 확인 창에서 "확인" (창 글 돌려줌)
+// 2026-12 확인 창이 양피지 창 → 공용 ui.answerConfirm 로 답함 (옛 page.once('dialog') 로는 안 잡힘)
 async function leaveToLobby(page) {
-    let message = null;
-    page.once('dialog', (dialog) => {
-        message = dialog.message();
-        dialog.accept().catch(() => {});
-    });
+    const asked = ui.answerConfirm(page, { accept: true });
     await page.getByRole('button', { name: '로비로', exact: true }).click();
-    await expect.poll(() => message, { message: '"로비로" 확인 창' }).not.toBeNull();
+    const message = await asked;
     await expect(page).toHaveURL(/\/lobby/, { timeout: 15_000 });
     return message;
 }
@@ -109,7 +107,8 @@ test('A08-E-012 6명 판: 방장 아닌 사람이 먼저 "대기방으로" → �
 
     // 자리 2칸: 맨 앞이 비워 둔 방장 자리, 그다음이 나
     await expect(allSeats(page)).toHaveCount(2);
-    await expect(allSeats(page).first()).toHaveAttribute('alt', '비워 둔 방장 자리');
+    // 2026-12-03 대기방 개편: 비워 둔 방장 자리 칸은 data-testid 로 봄 (그림 alt 는 그 칸 안)
+    await expect(allSeats(page).first()).toHaveAttribute('data-testid', 'matching-reserved-host-slot');
     await expect(reservedSeat(page)).toHaveCount(1);
     // 이름표는 그림 위에 얹혀 누르기를 안 받는 글이라 가려짐 검사만 뺌 (크기·화면 안·대비는 봄)
     await expectReadable(reservedLabel(page), { uncovered: false });
@@ -221,7 +220,7 @@ test('A08-E-050 7명 판: 사람 + 봇 1 들어감(방장 자리 남김) → 인
     // 칸은 3개(방장 자리 + 2명)지만 인원은 2
     await expect(reservedSeat(page)).toHaveCount(1);
     await expect(seats(page)).toHaveCount(2);
-    await expectSeatCount(page, 2, 7);
+    await expectSeatCount(page, user, 2, 7);
 });
 
 test('A08-E-062 6명 판: "방장 자리" 이름표 글자 대비 4.5 이상 @game', async ({ user, table }) => {
@@ -266,7 +265,7 @@ test('A08-E-075 6명 판(정원 6): 봇 5가 먼저 들어가 정원이 찼어�
     await backToRoom(page);
 
     await expect(seats(page)).toHaveCount(6);
-    await expectSeatCount(page, 6, 6);
+    await expectSeatCount(page, user, 6, 6);
     await expectButtonReadable(startButton(page));
     const room = await waitRoom(U(user), (r) => r.players.length === 6);
     expect(room.hostUuid).toBe(U(user));

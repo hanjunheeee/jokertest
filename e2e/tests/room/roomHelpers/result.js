@@ -5,6 +5,7 @@
 const { expect } = require('@playwright/test');
 const ui = require('../../../helpers/ui');
 const { sleep } = require('../../../helpers/wait');
+const { customRoleSettings } = require('../../../helpers/game');
 
 /** 판 끝날 때까지 단계 넘기기 → 마지막 판 요약 (끝나 장부에서 빠지면 null) */
 async function finishGame(t, { stepDelayMs = 900, maxSteps = 40 } = {}) {
@@ -72,7 +73,8 @@ async function playToResult({ user, table, kind = 'jokerWin', extraHumans = [] }
     const t = await table.setup({
         humans,
         bots: botCount,
-        settings: kind === 'citizenWin' ? {} : { jokerCount: 2 },
+        // 2026-12-05 추천 구성(5명 광1 의1)이 미리 들어감 → 판 모양을 직접 구성으로 고정: 시민 승은 광대 1·나머지 귀족, 광대 승·패는 광대 2·나머지 귀족 (옛 자동 구성과 같은 모양)
+        settings: kind === 'citizenWin' ? customRoleSettings({ JOKER: 1 }) : customRoleSettings({ JOKER: 2 }),
         roles: ({ bots }) => {
             const out = Object.fromEntries(extraUuids.map((u) => [u, 'CITIZEN']));
             const b = bots.map((x) => x.account.uuid);

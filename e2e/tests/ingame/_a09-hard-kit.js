@@ -7,6 +7,7 @@ const { E2E } = require('../../helpers/env');
 const ui = require('../../helpers/ui');
 const { query } = require('../../helpers/db');
 const admins = require('../../helpers/adminAccounts');
+const { recommendedSpecials } = require('../../helpers/roles');
 const K = require('./_a09-simple-kit');
 const A = require('./_a04-multi');
 const night = require('./b-night/_night');
@@ -47,16 +48,13 @@ async function openPeople(user, players, count, { mobile = [] } = {}) {
     return list;
 }
 
-// 자동 역할 구성 (광대 수만 정하고 6명부터 의사·8명부터 경비원·10명부터 마녀사냥꾼, 남는 자리 시민)
+// 판 역할 구성: 직접(custom)이면 그 수, 아니면 정원별 추천 구성 (2026-12-05 추천 구성 — 옛 "광대 수 + 6명 의사·8명 경비원·10명 마녀" 대신, 자동 방은 jokerCount 를 안 봄)
 function compositionOf(n, settings = {}) {
     const list = [];
     if (settings.roleCompositionMode === 'custom') {
         for (const [role, k] of Object.entries(settings.roleCounts ?? {})) for (let i = 0; i < k; i += 1) list.push(role);
     } else {
-        for (let i = 0; i < (settings.jokerCount ?? 1); i += 1) list.push('JOKER');
-        if (n >= 6) list.push('DOCTOR');
-        if (n >= 8) list.push('GUARD');
-        if (n >= 10) list.push('WITCH_HUNTER');
+        list.push(...recommendedSpecials(n));
     }
     while (list.length < n) list.push('CITIZEN');
     return list;
@@ -274,7 +272,8 @@ async function deadlineOf(t, bot = t.bots.find(K.isUp)) {
 }
 
 // 펼친 시간 바 단계 글 ("[낮-토론과 투표]"·"[밤 - 보호]" 같은 모양)
-const phaseLabel = (page) => K.timebar(page).getByText(/^\[.+-.+\]$/).first();
+// 2026-12-11 재판 중엔 단계 글이 재판 창 안 → 시간 바·재판 창 둘 다 보는 K.phaseClock
+const phaseLabel = (page) => K.phaseClock(page).getByText(/^\[.+-.+\]$/).first();
 
 /** PC: 시간 바를 펼쳐 단계 글과 남은 초 읽기 → { label, seconds } */
 async function readClock(page, { locked = false } = {}) {

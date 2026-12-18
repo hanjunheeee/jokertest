@@ -8,23 +8,18 @@ const D = require('./a-day/_lib');
 
 // ── 이 파일 도우미 (공용으로 올릴 후보: 사람 여럿 낮 투표 묶음 — PC·모바일 화면 섞임) ──
 
-// 자동 역할 구성 (광대 1, 6명부터 의사, 8명부터 경비원, 10명부터 마녀사냥꾼, 남는 자리 시민)
-function autoRoles(n) {
-    const list = ['JOKER'];
-    if (n >= 6) list.push('DOCTOR');
-    if (n >= 8) list.push('GUARD');
-    if (n >= 10) list.push('WITCH_HUNTER');
-    while (list.length < n) list.push('CITIZEN');
-    return list;
+// 자동 역할 구성 (2026-12-05 정원별 추천 구성), 사람이 다 귀족이라 귀족 자리가 모자라면 마녀→경비→의사 차례로 줄임 (a-day/_lib dayRoleList)
+function autoRoles(n, citizenHumans = 0) {
+    return D.dayRoleList(n, citizenHumans);
 }
 
-// 봇 직업 차례: 시민 먼저·광대 마지막 → 봇 0·1(X·Y)은 늘 시민이라 재판·퇴장에도 판이 안 끝남
+// 봇 직업 차례: 시민 먼저·광대 마지막 → 봇 0·1(X·Y)은 광대가 아님(귀족 자리가 남으면 귀족)이라 재판·퇴장에도 판이 안 끝남
 const BOT_ORDER = ['CITIZEN', 'WITCH_HUNTER', 'GUARD', 'DOCTOR', 'JOKER'];
 
 // 직업 고정 계획: 사람은 받은 직업(기본 시민), 남은 직업을 봇에 → { uuid: 직업 }
 function rolePlan(n, humanRoles = []) {
     return ({ humans, bots }) => {
-        const pool = autoRoles(n);
+        const pool = autoRoles(n, humans.filter((h, i) => (humanRoles[i] ?? 'CITIZEN') === 'CITIZEN').length);
         const out = {};
         humans.forEach((h, i) => {
             const role = humanRoles[i] ?? 'CITIZEN';
@@ -72,7 +67,7 @@ test('A03-H-014 5명 판(사람 4) 토론 전원 준비 → 마지막 준비에 
     const humans = [{ ...user, mobile: false }];
     for (let i = 1; i < 4; i += 1) humans.push(await addPerson(players));
     const roles = rolePlan(5);
-    const t = await table.setup({ humans, bots: 1, roles, settings: { dayDiscussionTime: 150 } });
+    const t = await table.setup({ humans, bots: 1, roles, settings: { ...D.dayRoleSettings(5, humans.length), dayDiscussionTime: 150 } });
     await expectRoles(t, roles);
     await D.toDay(t);
     // 봇·사람 3 준비 → 마지막 사람 준비 → 150초 안 기다리고 바로 투표

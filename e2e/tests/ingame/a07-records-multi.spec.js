@@ -88,8 +88,10 @@ async function roomFromResult(page) {
 // 결과 화면 "로비로" → 브라우저 확인 창 수락 → 로비 (로비에 오면 끝난 판 자리가 정리돼 다음 방에 들어갈 수 있음)
 async function lobbyFromResult(page) {
     await toResult(page);
-    page.once('dialog', (dialog) => { dialog.accept().catch(() => {}); });
+    // 2026-12 확인 창이 양피지 창이라 ui.answerConfirm (옛 브라우저 창도 받음)
+    const asked = ui.answerConfirm(page);
     await page.getByRole('button', { name: '로비로', exact: true }).click();
+    await asked;
     await expect(page).toHaveURL(/\/lobby/, { timeout: 15_000 });
 }
 
@@ -113,14 +115,13 @@ async function startAgain(host, guests, { roles, prevGameId }) {
     return t;
 }
 
-// 브라우저 확인 창(window.confirm)을 수락하며 fn을 돌림 (나가기 확인)
+// 확인 창을 수락하며 fn을 돌림 (나가기 확인) — 2026-12 확인 창이 양피지 창이라 ui.autoAnswerConfirms (옛 브라우저 창도 받음)
 async function acceptingConfirm(page, fn) {
-    const onDialog = (dialog) => { dialog.accept().catch(() => {}); };
-    page.on('dialog', onDialog);
+    const answer = ui.autoAnswerConfirms(page);
     try {
         return await fn();
     } finally {
-        page.off('dialog', onDialog);
+        answer.stop();
     }
 }
 
@@ -184,7 +185,8 @@ test('A07-H-024 사람 5명이 같은 방에서 3판 연달아 → 3판째 끝�
 
     // 판 하나: ㄱ·ㄴ 광대가 1일 밤 화면으로 같은 시민을 암살 → 광대 2 : 나머지 2 → 광대 승 (다섯 다 판 끝까지 있음)
     const gameIds = [];
-    let t = await hostGame({ host: j1, guests: people.slice(1), roles, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명 자동은 의사 1 → 시험 뜻(광대 N·나머지 귀족)대로 방장이 역할 줄을 맞춤
+    let t = await hostGame({ host: j1, guests: people.slice(1), roles, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     for (let round = 1; round <= 3; round += 1) {
         expectRoles(await t.state(), roles);
         if (round === 3) {

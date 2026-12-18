@@ -2,7 +2,7 @@
 
 // 모바일 화면 키보드 브라우저 시험 — 키보드가 올라와도 치는 칸·보내기·닫기가 보이는 칸 안, 내리면 표시·광고 줄·창 자리가 그대로
 // 안드로이드식(창 높이 줄임)·iOS식(visualViewport만 줄임) 흉내는 helpers/keyboard.js — 진짜 폰 키보드가 아니라 사파리 자체 끌어올림 등은 못 봄
-// 목록 A18 A18-E-023~038 (쓰는 동안 안 돌림: npx playwright test --list tests/mobile/a18-keyboard.spec.js)
+// 목록 A18 A18-E-023~039 (쓰는 동안 안 돌림: npx playwright test --list tests/mobile/a18-keyboard.spec.js)
 const { test, expect, ui } = require('../../helpers/fixtures');
 const kb = require('../../helpers/keyboard');
 const J = require('../room/_a01b-join-kit');
@@ -390,6 +390,40 @@ test.describe('A18 모바일 키보드', () => {
         await expectMark(page, null);
         await field.focus();
         await kb.androidUp(page, { height: TALL.keyboard });
+        await expectMark(page, 'shrink');
+        await expectVisible(field, send);
+        await kb.androidDown(page);
+        await expectMark(page, null);
+    });
+
+    test('A18-E-039 가로 판 화면(812×375) 채팅 입력 줄: iOS식 키보드면 입력 줄 아래 끝이 키보드 바로 위(두 번 올려 화면 위로 나가지 않음), 안드로이드식도 보임, 내리면 제자리 @game', async ({ user, table }) => {
+        test.setTimeout(180_000);
+        const page = user.page;
+        await prepare(page, TALL);
+        await ui.gotoLobby(page);
+        await m.startTalkGame(table, [user], { bots: 4 });
+        const field = m.talk.input(page);
+        const send = m.talk.send(page);
+        await expect(async () => {
+            await m.clearOverlays(page);
+            expect(await field.evaluate((el) => !el.disabled && !el.closest('[inert]'), null, { timeout: 1000 })).toBe(true);
+        }).toPass({ timeout: 40_000 });
+        await kb.resize(page, LAND.size);
+        // 가로는 넓은 배치: 입력 줄이 채팅 칸(aside) 안
+        const bar = page.getByRole('complementary', { name: '채팅' }).locator('[data-chat-composer]');
+        await expect(bar).toBeVisible();
+        const before = await settledBoxes(page, [bar]);
+        await field.focus();
+        await kb.iosUp(page, { height: LAND.keyboard });
+        await expectMark(page, 'cover');
+        await expectVisible(field, send);
+        // 입력 줄 아래 끝(반올림) = 보이는 칸 아래 끝 375 - 190 = 185 (예전엔 두 번 올려 -24~51 자리, 화면 위로 나감)
+        await expect.poll(async () => { const b = await bar.boundingBox(); return Math.round(b.y + b.height); }).toBe(LAND.size.height - LAND.keyboard);
+        await kb.iosDown(page);
+        await expectMark(page, null);
+        expect(await settledBoxes(page, [bar])).toEqual(before);
+        await field.focus();
+        await kb.androidUp(page, { height: LAND.keyboard });
         await expectMark(page, 'shrink');
         await expectVisible(field, send);
         await kb.androidDown(page);

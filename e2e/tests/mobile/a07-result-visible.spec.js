@@ -81,7 +81,8 @@ test('A07-H-029 모바일 사람 3 + 봇 7 = 10명 판 끝 → 세 화면 모두
     const t = await table.setup({
         humans: phones,
         bots: 7,
-        settings: PACE,
+        // 2026-12-05 추천 구성: 10명 자동은 광대 2·귀족 2라 사람 셋이 다 귀족일 수 없고 광대 하나가 나가도 안 끝남 → 추천 구성에서 광대만 1인 방(귀족 3)
+        settings: customRoleSettings({ JOKER: 1, DOCTOR: 2, GUARD: 2, WITCH_HUNTER: 2 }, PACE),
         roles: ({ bots }) => ({ [U(bots[0])]: 'JOKER', [U(bots[1])]: 'WITCH_HUNTER', ...humanRoles }),
     });
     const [jokerBot, hunterBot] = t.bots;

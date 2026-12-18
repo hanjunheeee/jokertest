@@ -70,7 +70,8 @@ test('A02-H-011 사람 5명 판 끝 → 모두 "대기방으로" → 둘째 판 
     const [a, b, c] = people;
     // 첫 판: A·B 광대(서로 동료), 나머지 시민
     const first = Object.fromEntries(people.map((h, i) => [U(h), i < 2 ? 'JOKER' : 'CITIZEN']));
-    const t = await hostGame({ host: a, guests: people.slice(1), roles: first, settings: { jokers: 2 } });
+    // 2026-12-05 추천 구성: 5명 방은 의사 1이 미리 들어감 → J2C3이 되게 의사 0으로 내림
+    const t = await hostGame({ host: a, guests: people.slice(1), roles: first, settings: { custom: { JOKER: 2, DOCTOR: 0 } } });
     expectRoles(await t.state(), first);
     // 첫 판 A 창에 동료 B (둘째 판에서 사라지는지 볼 바탕)
     const firstDialog = await openReveal(a.page);

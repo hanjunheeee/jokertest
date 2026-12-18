@@ -48,15 +48,16 @@ for (const plat of PLATS) {
             await shot(N1.page, '재판-최후의변론채팅');
             const end = await K.judge(t, { guilty: [N1, D, G, W], notGuilty: [N2] }, {
                 before: async () => {
-                    // 2026-12-03 모바일 개편: 최후의 변론 동안에도 목록에 지금 표(피고 유죄 표)가 보여야 함
+                    // 재판 유죄 수는 숨김 (결정 2026-11-16 C-002·2026-11-18 "재판 표 수는 그대로", 2026-12-12 66916afd: 재판 중 publicVoteReceiptCounts 안 실음)
+                    // → 모바일 목록 표 그림은 낮 투표 때만 (frontend ingame/utils/rosterVoteReceipts.js), 재판 중엔 피고 줄에 유죄 표 그림이 없어야 함
                     if (plat === 'mobile') {
-                        const ok = await expect(async () => {
-                            await K.T.openRoster(N3.page, { timeout: 5_000 });
-                            await expect(K.T.rosterRowOf(N3.page, nick(J)).locator('[data-roster-vote-receipts] img')).toHaveCount(4, { timeout: 1_500 });
-                        }).toPass({ timeout: 15_000 }).then(() => true, () => false);
-                        await shot(N3.page, ok ? '재판중-목록-유죄4표' : '재판중-목록-표안보임');
+                        await K.T.openRoster(N3.page, { timeout: 15_000 });
+                        const row = K.T.rosterRowOf(N3.page, nick(J));
+                        await expect(row).toBeVisible();
+                        await expect(row.locator('[data-roster-vote-receipts] img'), '재판 중 목록에 피고 유죄 표 그림 없음 (유죄 수 숨김)').toHaveCount(0);
+                        await expect(N3.page.locator('[data-roster-vote-receipts]'), '재판 중 목록 어느 줄에도 표 그림 없음').toHaveCount(0);
+                        await shot(N3.page, '재판중-목록-유죄표숨김');
                         await K.T.closeRoster(N3.page).catch(() => {});
-                        expect.soft(ok, '재판(최후의 변론) 중 플레이어 목록에 피고 유죄 표 4개가 보임').toBe(true);
                     } else {
                         await shot(N3.page, '재판중-유죄4무죄1');
                     }
@@ -108,14 +109,19 @@ for (const plat of PLATS) {
             await shot(W1.page, '낮3-확인결과-귀족');
         });
 
-        test(`S07-3 [${plat}] 7명 다 찬 대기방에서 방장이 나감 → 먼저 들어온 사람이 방장 → 6명이라 시작 막힘 → 정원 6으로 줄여 시작 @scenario`, async ({ browser }) => {
+        // 2026-12 뜻 바꿈(사용자 결정): 방장 "뒤로" = 방 삭제 확인 창 (room A01-E-628) → 취소면 그대로
+        // 방장 넘김은 방장 연결이 끊겨 15초 지나 빠질 때 일어남 (room A01-H-507과 같은 길: 탭 닫음)
+        test(`S07-3 [${plat}] 7명 다 찬 대기방: 방장 "뒤로"는 방 삭제 확인 창(취소) → 방장 탭 닫음 15초 → 먼저 들어온 사람이 방장 → 6명이라 시작 막힘 → 정원 6으로 줄여 시작 @scenario`, async ({ browser }) => {
             test.setTimeout(360_000);
             const shot = K.camera(plat, 'S07-3');
             const ps = await K.openPlayers(browser, 7, plat, opened);
             const [oldHost, newHost, ...rest] = ps;
             await fullRoom(ps, shot);
             await shot(oldHost.page, '대기방-7명다참');
-            await K.leaveWaitingRoom(oldHost);
+            await K.hostBackAsksDelete(oldHost, { accept: false });
+            await shot(oldHost.page, '방장뒤로-삭제확인창-취소뒤-그대로');
+            await K.waitRoomCount(U(newHost), 7);
+            await K.dropFromWaitingRoom(oldHost, { other: newHost });
             await expect.poll(async () => (await K.e2e.roomOf(U(newHost)))?.hostUuid, { message: '새 방장' }).toBe(U(newHost));
             await expect(newHost.page.getByRole('button', { name: '게임시작' })).toBeVisible({ timeout: 15_000 });
             await K.expectStartBlocked(newHost, '정원 7명이 모두 모여야 시작할 수 있습니다. (지금 6명)');

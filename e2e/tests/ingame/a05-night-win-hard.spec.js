@@ -11,7 +11,7 @@ test('A05-H-016 5명 광대2 광대 사람 2명 처음부터 끝까지: 첫날 �
     test.setTimeout(300_000);
     const jokers = [user, await players.add()];
     // 낮 투표는 사람이 화면으로 내서 넉넉히 90초 (마감은 손잡이로 넘김)
-    const g = await kit.seat(table, { humans: jokers, bots: 3, humanRoles: ['JOKER', 'JOKER'], settings: { jokerCount: 2, dayVoteTime: 90 } });
+    const g = await kit.seat(table, { humans: jokers, bots: 3, humanRoles: ['JOKER', 'JOKER'], settings: night.custom({ JOKER: 2 }, { dayVoteTime: 90 }) }); // 2026-12-05 추천 구성은 5명 광대1·의사1 → 광대2 판은 직접 구성
     const [voterA, voterB, defendant] = g.bots.CITIZEN;
 
     // 첫날 낮 투표: 사람 둘은 화면으로, 봇 둘은 요청으로 시민 하나에게 (4표 > 기권 1) → 재판
@@ -42,7 +42,10 @@ test('A05-H-016 5명 광대2 광대 사람 2명 처음부터 끝까지: 첫날 �
 test('A05-H-017 6명 광대1 시민 사람 3명 + 봇 3: 밤 암살이 이어져 1:1이 되는 밤에 광대 승, 사람 3명(살아 있던 사람 포함) 결과 화면 패배 @game @hard', async ({ user, players, table }) => {
     test.setTimeout(300_000);
     const people = [user, await players.add(), await players.add()];
-    const g = await kit.seat(table, { humans: people, bots: 3, humanRoles: ['CITIZEN', 'CITIZEN', 'CITIZEN'], botRoles: ['JOKER', 'DOCTOR'] });
+    // 2026-12-05 추천 구성(6명 경비원 1)이면 시민 봇이 없음 → 옛 6명 구성(광대1·의사1) 직접 구성
+    const g = await kit.seat(table, {
+        humans: people, bots: 3, humanRoles: ['CITIZEN', 'CITIZEN', 'CITIZEN'], botRoles: ['JOKER', 'DOCTOR'], settings: night.custom({ JOKER: 1, DOCTOR: 1 }),
+    });
     const [joker] = g.bots.JOKER;
     const [doctor] = g.bots.DOCTOR;
     const [citizen] = g.bots.CITIZEN;

@@ -40,7 +40,9 @@ test('A09-E-070 [B07-1] 모바일 8명 판, 죽고 끊긴 봇 카드에 다음 �
     test.setTimeout(180_000);
     const page = user.page;
     const t = await K.seat(table, user, { n: 8 });
-    const [dead, living] = K.botsOf(t, await t.state(), 'CITIZEN');
+    // 2026-12-05 추천 구성: 8명 자동은 귀족 2(사람 1·봇 1)뿐 → 광대 아닌 봇 둘을 고름 (광대 2라 둘이 빠져도 승부 안 남)
+    const first = await t.state();
+    const [dead, living] = t.bots.filter((b) => first.players.find((p) => p.uuid === K.U(b))?.role !== 'JOKER');
     await executeThenDrop(t, dead);
     await K.pastExpulsion(page);
     // 다음 날(2일) 낮 투표

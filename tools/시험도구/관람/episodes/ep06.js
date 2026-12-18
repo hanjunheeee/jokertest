@@ -20,7 +20,7 @@ async function expectTenCardsReadable(frame) {
         const cards = document.querySelectorAll('[data-ingame-player-nickname]');
         if (cards.length !== 10) return `카드 수 불일치: ${cards.length}`;
         const chat = document.querySelector('aside[aria-label="채팅"]');
-        const plates = [...document.querySelectorAll('[data-ingame-nameplate-band]')];
+        const plates = [...document.querySelectorAll('[data-ingame-nameplate-plain]')];
         if (plates.length !== 10) return `이름표 수 불일치: ${plates.length}`;
 
         for (const plate of plates) {

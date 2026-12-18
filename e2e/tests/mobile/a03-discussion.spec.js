@@ -3,21 +3,15 @@
 // 모바일 낮 토론 시험: "낮이 되었습니다" 창·전원 준비면 바로 투표·일부만 준비·준비 단추 글·죽은 사람·나간 사람·토론/투표 시간 설정·채팅(150자·0.5초·투표 중)
 // 목록 A03-낮투표.md A03-E-161·163·167·168·170·172·174·176·178~186 짝수·188·190·192·194·196·198 (모바일 몫), 돌리지 않고 모임만: npx playwright test --list tests/mobile/a03-discussion.spec.js
 const { test, expect } = require('../../helpers/fixtures');
+const { recommendedRoleList } = require('../../helpers/roles');
 const ui = require('../../helpers/ui');
 const { sleep } = require('../../helpers/wait');
 const { talk, startTalkGame, toDay, toVote, clearOverlays, getExecuted, say, CHAT_GAP_MS, expectDayLine } = require('./_talk');
 
 // ── 이 파일 도우미 (공용으로 올릴 후보: 모바일 낮 투표 묶음) ──
 
-// 자동 역할 구성 (광대 1, 6명부터 의사, 8명부터 경비원, 10명부터 마녀사냥꾼, 남는 자리 시민)
-function autoRoles(n) {
-    const list = ['JOKER'];
-    if (n >= 6) list.push('DOCTOR');
-    if (n >= 8) list.push('GUARD');
-    if (n >= 10) list.push('WITCH_HUNTER');
-    while (list.length < n) list.push('CITIZEN');
-    return list;
-}
+// 자동 역할 구성 = 정원별 추천 구성 (2026-12-05 추천 구성: 5명도 의사 1, 6명 경비원, 7명 마녀사냥꾼, 8명부터 광대·의사 2 — helpers/roles.js)
+const autoRoles = (n) => recommendedRoleList(n);
 
 // 봇 직업 차례: 시민 먼저·광대 마지막 → 봇 0·1(X·Y)은 늘 시민이라 재판·퇴장에도 판이 안 끝남
 const BOT_ORDER = ['CITIZEN', 'WITCH_HUNTER', 'GUARD', 'DOCTOR', 'JOKER'];

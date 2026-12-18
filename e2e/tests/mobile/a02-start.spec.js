@@ -1,6 +1,7 @@
 'use strict';
 
-// 모바일 사람 방장 시작 브라우저 시험 — 폰 화면으로 방 만들고 봇 모아 시작하면 역할 창, 4명이면 "게임시작" 뒤 막힘 창 거절 글 + 역할 확인 중 광대가 나가면 시민 승
+// 모바일 사람 방장 시작 브라우저 시험 — 폰 화면으로 방 만들고 봇 모아 시작하면 역할 창, 4명이면 "게임시작" 꺼짐 + 까닭 글 + 역할 확인 중 광대가 나가면 시민 승
+// 2026-12-05 정원이 다 차야 시작: 시작이 요점인 시험은 정원 = 인원으로 방을 만듦, 모바일도 모자라면 "게임시작"을 미리 끄고 까닭 글 (frontend-mobile matching/components/actions/ActionBar.jsx)
 // 목록 A02-판시작-역할.md 번호 A02-E-177~180 (사파리도: E-177)
 const { test, expect } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
@@ -8,17 +9,17 @@ const { e2e } = require('../../helpers/internal');
 const ui = require('../../helpers/ui');
 const { botsJoinAndReady, waitResult, blockedDialog } = require('../room/roomHelpers');
 const { botLeave } = require('./_talk');
+const K = require('../room/_a01a-kit');
 
 const revealDialog = (page) => page.getByRole('dialog', { name: '내 역할 보기' });
-// 인원이 모자라 시작을 거절할 때 서버 글 (막힘 창에 그대로)
-const START_REJECTED_TEXT = '게임을 시작하기 위한 인원 조건을 아직 충족하지 못했습니다.';
 
-// 폰 설정 화면에서 처음 값(정원 10·자동 구성)으로 방 만들기 → 서버 방 요약
-async function createRoomOnPhone(user) {
+// 폰 설정 화면에서 방 만들기 (maxPlayers를 주면 정원 칸만 바꿈, 안 주면 처음 값 정원 10·추천 구성) → 서버 방 요약
+async function createRoomOnPhone(user, { maxPlayers } = {}) {
     const page = user.page;
     await page.goto('/game-setup');
     const make = page.getByRole('button', { name: '게임 만들기' });
     await expect(make).toBeEnabled();
+    if (maxPlayers !== undefined) await K.fill(page, { maxPlayers });
     await make.click();
     await expect(page).toHaveURL(/\/game-matching/);
     let room = null;
@@ -50,7 +51,8 @@ async function startAndSeeReveal(user, bots, room) {
 }
 
 test('A02-E-177 모바일 사람 방장 5명 시작 → 역할 창 뜸 @game @safari @smoke', async ({ user, bots }) => {
-    const room = await createRoomOnPhone(user);
+    // 2026-12-05 정원이 다 차야 시작 → 정원 5 (옛 처음 값 정원 10이면 5명에선 단추가 꺼짐)
+    const room = await createRoomOnPhone(user, { maxPlayers: 5 });
     const list = await bots.spawn(4);
     await fillRoom(user, list, room);
     await startAndSeeReveal(user, list, room);
@@ -63,19 +65,15 @@ test('A02-E-178 모바일 사람 방장 10명 시작 → 역할 창 뜸 @game', 
     await startAndSeeReveal(user, list, room);
 });
 
-// 5명보다 적으면 시작 안 됨 — 모바일(상대 화면)은 "게임시작"을 미리 안 끄고, 누르면 서버 거절 글이 막힘 창에 뜸 (frontend-mobile matching/components/startBlocked/StartBlockedSheet.jsx)
-test('A02-E-179 모바일 사람 방장 4명 전원 준비 → "게임시작" → 막힘 창 인원 조건 글 읽힘, 대기방 그대로', async ({ user, bots }) => {
+// 정원(처음 값 10)이 안 차면 시작 안 됨 — 2026-12-05 규칙 바뀜: 모바일도 "게임시작"을 미리 끄고 까닭 글 "정원 10명이 모두 모여야 … (지금 4명)" (옛: 누르면 막힘 창 인원 조건 글)
+test('A02-E-179 모바일 사람 방장 4명 전원 준비 → "게임시작" 꺼짐 + 까닭 글 읽힘, 막힘 창 없음, 대기방 그대로', async ({ user, bots }) => {
     const page = user.page;
     const room = await createRoomOnPhone(user);
     const list = await bots.spawn(3);
     await fillRoom(user, list, room);
-    await page.getByRole('button', { name: '게임시작' }).click();
-    const reason = blockedDialog(page).getByRole('alert');
-    await expect(reason).toHaveText(START_REJECTED_TEXT);
-    await expectReadable(reason);
-    await expect(page).toHaveURL(/\/game-matching/);
-    expect(await e2e.gameOf(user.account.uuid), '판이 안 생김').toBeNull();
-    expect(await e2e.roomOf(user.account.uuid), '대기방이 없어짐').not.toBeNull();
+    await K.expectStartRejected(user, K.MSG.MIN_PLAYERS);
+    await expect(K.startLockedReason(page)).toHaveText(K.startLockedText(4, room.settings.maxPlayers));
+    await expect(blockedDialog(page)).toHaveCount(0);
 });
 
 test('A02-E-180 모바일 5명(광대 1·사람 시민) 역할 확인 중 광대 봇 나감 → 결과 화면 시민 승 @game', async ({ user, table }) => {

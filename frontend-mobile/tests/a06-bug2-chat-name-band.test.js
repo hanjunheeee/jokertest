@@ -1,5 +1,5 @@
 // 모바일 채팅 줄 이름 띠·본문 기본색·죽은 사람끼리 배지 시험: 이름만 테마 색+배경 띠, 말 본문은 기본 글자색, 죽은 사람 채널 회색 이름 띠
-// 목록 A06 모바일 A06-M-013~019 (돌리기: frontend-mobile 폴더에서 node --test tests/a06-bug2-chat-name-band.test.js)
+// 목록 A06 모바일 A06-M-013~020 (돌리기: frontend-mobile 폴더에서 node --test tests/a06-bug2-chat-name-band.test.js)
 import "./helpers/mobileLoader.mjs"
 import { React, render } from "./helpers/dom.mjs"
 import { test, afterEach } from "node:test"
@@ -14,6 +14,8 @@ const { default: CloseupSheet } = await import("@m/domains/game/ingame/component
 const { default: TribunalChatRow } = await import("@m/domains/game/ingame/components/overlays/tribunal/TribunalChatRow.jsx")
 const { default: TribunalChat } = await import("@m/domains/game/ingame/components/overlays/tribunal/TribunalChat.jsx")
 const { default: TalkBubble } = await import("@m/domains/game/ingame/components/talk/TalkBubble.jsx")
+const { default: ChatPanel } = await import("@m/domains/game/ingame/components/chat/ChatPanel.jsx")
+const { InGameChatSessionContext } = await import("@/domains/game/ingame/components/chat/InGameChatSessionContext.js")
 
 const h = React.createElement
 const firstChatChecks = useSettingsStore.getState().chatChecks
@@ -128,4 +130,24 @@ test("A06-M-019 재판 채팅·크게 보기 창 죽은 사람 채널에 '죽은
     )
     assert.equal(drawn.container.querySelector("[data-dead-chat-badge]"), null)
     assert.equal(document.querySelector('[role="dialog"][aria-label="채팅 클로즈업"] [data-dead-chat-badge]'), null)
+})
+
+// 넓은 배치(폰 가로·태블릿) 채팅 칸에 남아 있던 표시도 뺌 (2026-12-18 사용자 결정: 모든 배치에서 없음)
+test("A06-M-020 넓은 배치 채팅 칸(ChatPanel) 죽은 사람 채널: '죽은 사람끼리' 표시 없음, 죽은 사람 글·입력칸은 그대로", () => {
+    const session = { players: [], localPlayerId: "p0", getThemeStylesByPlayerId: () => null }
+    const deadLine = { ...message("DEAD"), text: "죽은 사람 말" }
+    const chatSession = { draft: "", messages: [deadLine], status: null, error: null, isDeadChat: true, onDraftChange: () => {}, onSend: () => {} }
+    drawn = render(
+        h(
+            InGamePlayerSessionContext.Provider,
+            { value: session },
+            h(InGameChatSessionContext.Provider, { value: chatSession }, h(ChatPanel)),
+        ),
+    )
+    const panel = drawn.container.querySelector('aside[aria-label="채팅"]')
+    assert.ok(panel, "넓은 배치 채팅 칸이 안 그려짐")
+    assert.equal(panel.querySelector("[data-dead-chat-badge], [data-dead-chat-banner]"), null)
+    assert.equal(panel.textContent.includes("죽은 사람끼리"), false, "없앤 '죽은 사람끼리' 표시가 다시 보임")
+    assert.ok(panel.textContent.includes("죽은 사람 말"), "죽은 사람 글이 목록에 안 보임")
+    assert.ok(panel.querySelector("textarea"), "죽은 사람 입력칸이 없음")
 })

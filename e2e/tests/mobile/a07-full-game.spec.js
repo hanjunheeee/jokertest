@@ -141,7 +141,8 @@ test('A07-H-041 모바일 사람 5명 판 처음부터 끝까지 시민 승 — 
     const [joker, ...citizens] = people;
     const before = await Promise.all(people.map((h) => goldOf(U(h))));
     const roles = Object.fromEntries(people.map((h) => [U(h), h === joker ? 'JOKER' : 'CITIZEN']));
-    const t = await hostPhoneGame({ host: joker, guests: citizens, roles, settings: { jokers: 1 } });
+    // 2026-12-05 정원이 다 차야 시작 → 정원 5, 추천 구성(5명 의사 1)에서 의사를 빼 광대 1·나머지 귀족 (방장이 조정)
+    const t = await hostPhoneGame({ host: joker, guests: citizens, roles, settings: { maxPlayers: 5, custom: { JOKER: 1, DOCTOR: 0 } } });
     expectRoles(await t.state(), roles);
 
     // 1일 낮: 시민 넷이 광대를 찍고 광대는 기권 → 다섯 다 내서 5초 뒤 재판
@@ -169,7 +170,8 @@ test('A07-H-042 모바일 사람 5명 판(광대 2) 처음부터 끝까지 광�
     const [j1, j2, victim] = people;
     const before = await Promise.all(people.map((h) => goldOf(U(h))));
     const roles = Object.fromEntries(people.map((h, i) => [U(h), i < 2 ? 'JOKER' : 'CITIZEN']));
-    const t = await hostPhoneGame({ host: j1, guests: people.slice(1), roles, settings: { jokers: 2 } });
+    // 2026-12-05 정원이 다 차야 시작 → 정원 5, 추천 구성에서 광대 2·의사 0 (방장이 조정)
+    const t = await hostPhoneGame({ host: j1, guests: people.slice(1), roles, settings: { maxPlayers: 5, custom: { JOKER: 2, DOCTOR: 0 } } });
     expectRoles(await t.state(), roles);
     for (const h of people) await ui.readRoleReveal(h.page);
 

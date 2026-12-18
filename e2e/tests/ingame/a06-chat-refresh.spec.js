@@ -72,7 +72,7 @@ test('A06-E-110 새로고침 뒤 밤 의사 말함 (6명 판) → 밤에 의사�
     expect((await t.state()).phase, '아직 밤').toBe('NIGHT');
 });
 
-test('A06-E-111 새로고침 뒤 죽은 사람 표시 그대로 (8명 판) → 죽은 사람이 새로고침해도 "죽은 사람끼리"가 보임 @game', async ({ user, table }) => {
+test('A06-E-111 새로고침 뒤 죽은 사람 칸 그대로 (8명 판) → 죽은 사람이 새로고침해도 입력칸이 열리고 "죽은 사람끼리" 표시 없음 @game', async ({ user, table }) => {
     test.setTimeout(240_000);
     const t = await dayTable(table, user, 8);
     const page = user.page;

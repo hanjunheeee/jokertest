@@ -83,24 +83,57 @@ test("A06-M-006 죽은 사람 밤 채팅방: 죽은 사람 말이 보임, '밤 �
     assert.ok(!text.includes("죽은 사람끼리"), "없앤 '죽은 사람끼리' 띠가 다시 보임")
 })
 
-// 줄 하나를 말풍선으로 그려 바탕색(bg-[#rrggbb]) 꺼내기
-function bubbleColorOf(channel) {
-    const [line] = buildTalkFeed({ messages: [{ id: `m-${channel}`, playerId: "p1", senderName: NAMES[1], text: "안녕", sentAt: 1_000, channel }], localPlayerId: "p0" })
+// 줄 하나를 말풍선으로 그려 바탕색(bg-[#rrggbb])·글자색(text-[#rrggbb]) 꺼내기 (mine: 내 말이면 p0이 씀)
+function bubbleColorsOf(channel, { mine = false } = {}) {
+    const playerId = mine ? "p0" : "p1"
+    const [line] = buildTalkFeed({ messages: [{ id: `m-${channel}`, playerId, senderName: NAMES[mine ? 0 : 1], text: "안녕", sentAt: 1_000, channel }], localPlayerId: "p0" })
     const drawn = render(React.createElement("ul", null, React.createElement(TalkBubble, { line, groupStart: true, player: null, themeColor: null, showTime: false })))
     const bubble = [...drawn.container.querySelectorAll("p")].find((p) => p.textContent === "안녕")
-    const hex = bubble?.className.match(/bg-\[#([0-9a-f]{6})\]/i)?.[1] ?? null
+    const bg = bubble?.className.match(/bg-\[#([0-9a-f]{6})\]/i)?.[1] ?? null
+    const fg = bubble?.className.match(/text-\[#([0-9a-f]{6})\]/i)?.[1] ?? null
     drawn.unmount()
-    return hex
+    return { bg, fg }
 }
+const bubbleColorOf = (channel) => bubbleColorsOf(channel).bg
 const isGray = (hex) => hex !== null && hex.slice(0, 2) === hex.slice(2, 4) && hex.slice(2, 4) === hex.slice(4, 6)
 
-test("A06-M-007 줄 모양: 채널 DOCTOR 줄 → 낮과 같은 밝은 말풍선, JOKER만 붉음", () => {
+// WCAG 상대 밝기·대비 (예: contrast("000000", "ffffff") → 21)
+function luminance(hex) {
+    const lin = (c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+    const n = parseInt(hex, 16)
+    return 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255)
+}
+function contrast(a, b) {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+}
+
+const NIGHT_ROLES = ["JOKER", "DOCTOR", "GUARD", "WITCH_HUNTER"]
+
+// 2026-12-18 사용자 결정: 밤 같은 직업 채팅의 남의 말 말풍선은 직업마다 다른 색 (광대 붉은색 그대로)
+test("A06-M-007 줄 모양: 밤 직업 채널 남의 말 → 직업마다 다른 색(낮·죽은 사람·서로 안 겹침), 광대는 붉은색 그대로, 글자 대비 4.5 이상", () => {
     const day = bubbleColorOf("DAY")
-    const doctor = bubbleColorOf("DOCTOR")
-    const joker = bubbleColorOf("JOKER")
-    assert.ok(day && doctor && joker, "말풍선 바탕색을 못 읽음")
-    assert.equal(doctor, day, "의사 밤 채팅은 낮 말풍선과 같음")
-    assert.notEqual(joker, day, "광대 밤 채팅은 붉은 말풍선")
+    const dead = bubbleColorOf("DEAD")
+    const colors = Object.fromEntries(NIGHT_ROLES.map((role) => [role, bubbleColorsOf(role)]))
+    assert.ok(day && dead, "말풍선 바탕색을 못 읽음")
+    assert.equal(colors.JOKER.bg, "4a1414", "광대 밤 채팅은 붉은 말풍선 그대로")
+    for (const role of NIGHT_ROLES) {
+        const { bg, fg } = colors[role]
+        assert.ok(bg && fg, `${role} 말풍선 색을 못 읽음`)
+        assert.notEqual(bg, day, `${role} 밤 말풍선이 낮 말풍선과 같음`)
+        assert.notEqual(bg, dead, `${role} 밤 말풍선이 죽은 사람 말풍선과 같음`)
+        assert.ok(contrast(bg, fg) >= 4.5, `${role} 글자 대비 ${contrast(bg, fg).toFixed(2)} < 4.5`)
+    }
+    const bgs = NIGHT_ROLES.map((role) => colors[role].bg)
+    assert.equal(new Set(bgs).size, NIGHT_ROLES.length, `직업끼리 색이 겹침: ${bgs.join(",")}`)
+})
+
+test("A06-M-007-2 줄 모양: 밤 직업 채널 내 말 → 광대만 붉은 내 말풍선, 의사·경비원·마녀사냥꾼은 보통 내 말풍선 그대로", () => {
+    const dayMine = bubbleColorsOf("DAY", { mine: true }).bg
+    assert.equal(bubbleColorsOf("JOKER", { mine: true }).bg, "7a2418", "광대 내 말풍선은 붉은색")
+    for (const role of ["DOCTOR", "GUARD", "WITCH_HUNTER"]) {
+        assert.equal(bubbleColorsOf(role, { mine: true }).bg, dayMine, `${role} 내 말풍선이 보통 내 말풍선과 다름`)
+    }
 })
 
 test("A06-M-008 줄 모양: 채널 DEAD 줄 → 회색 모양", () => {

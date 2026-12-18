@@ -5,6 +5,7 @@
 const { test, expect } = require('../../helpers/fixtures');
 const { expectReadable } = require('../../helpers/visible');
 const { resultRow } = require('../room/roomHelpers');
+const { customRoleSettings } = require('../../helpers/game');
 const H = require('../result/_a08-hard-kit');
 const K = require('../social/_a13-kit');
 
@@ -49,7 +50,8 @@ test('A13-E-094 모바일 5명 판 기타 + 빈 메모 → "기타 사유는 메
 test('A13-E-095 모바일 8명 판 끝 → 결과 목록 봇 줄 신고 → 접수 글 @game', async ({ user, table }) => {
     test.setTimeout(GAME_MS);
     const page = user.page;
-    const t = await K.seatGame(table, user, 8, { toDay: false });
+    // 2026-12-05 추천 구성: 8명 자동은 광대 2라 광대 하나가 나가도 판이 안 끝남 → 추천 구성에서 광대만 1인 방(방장이 조정)
+    const t = await K.seatGame(table, user, 8, { toDay: false, settings: customRoleSettings({ JOKER: 1, DOCTOR: 2, GUARD: 1, WITCH_HUNTER: 1 }) });
     const target = t.bots[0];
     await K.jokerQuits(t);
     await H.allAtResult([user]);

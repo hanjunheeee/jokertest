@@ -1,5 +1,5 @@
-// 화면 부품 시험: 대기방 화면의 "참가자 추방" — 방장·확인 끝이면 켜짐, 확인 전엔 꺼지고 까닭 글, 성공하면 창 사라짐, 방장 바뀜
-// 목록 A01-F-636~647·721·729~730 (docs/게임_의도_2026-11-15/시험목록/A01b-입장-준비-추방-초대.md), 돌리기: node --experimental-test-module-mocks --test tests/a01-room/kick-page.test.js
+// 화면 부품 시험: 대기방 화면의 "참가자 추방" — 방장·확인 끝이면 켜짐, 확인 전엔 꺼지고 까닭 글, 줄 추방 → 확인 창(확인·취소), 성공하면 창 사라짐, 방장 바뀜
+// 목록 A01-F-636~647·645-2·721·729~730 (docs/게임_의도_2026-11-15/시험목록/A01b-입장-준비-추방-초대.md), 돌리기: node --experimental-test-module-mocks --test tests/a01-room/kick-page.test.js
 // 까닭 글 색은 클래스 값까지만 봄 (jsdom은 그림을 안 그림), 진짜 보이는지는 브라우저 시험 몫
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -21,7 +21,7 @@ const KICK = "참가자 추방"
 // 대기방 화면 그리기: me로 로그인, 방 확인 답은 verified면 바로 / 아니면 쥐고 있음
 async function openPage({ me = "host", room = roomOf({ n: 5, max: 6 }), verified = true } = {}) {
   signIn(me)
-  installDialogs(dom)
+  const dialogs = installDialogs(dom)
   installFakeFetch({ "GET /friends": { body: { data: [] } } })
   const fake = useFakeSocket()
   fake.answer("get_current_room", verified ? { ok: true, room } : HOLD)
@@ -32,7 +32,7 @@ async function openPage({ me = "host", room = roomOf({ n: 5, max: 6 }), verified
       h(Route, { path: "/multiplay", element: h("div", null, "방 목록") }),
     )))
   await act(async () => { await flush() })
-  return { fake, room }
+  return { fake, room, dialogs }
 }
 
 const kickDialog = () => screen.queryByRole("dialog", { name: "플레이어 추방" })
@@ -102,14 +102,26 @@ test("A01-F-644 닫기 단추(읽기 이름 \"플레이어 추방 닫기\") 클�
   assert.equal(kickDialog(), null)
 })
 
-test("A01-F-645 [버그 7] 창 열고 줄 클릭 → 성공 답 → 창 없음, 방장 단추 줄 다시 보임", async () => {
-  const { fake } = await openPage()
+test("A01-F-645 [버그 7] 창 열고 줄 클릭 → 확인 창(대상 닉네임) 확인 → 성공 답 → 창 없음, 방장 단추 줄 다시 보임", async () => {
+  const { fake, dialogs } = await openPage()
   fake.answer("kick_room_player", { ok: true, status: "KICKED" })
   fireEvent.click(kickButton())
   await act(async () => { fireEvent.click(within(kickDialog()).getAllByRole("button", { name: "추방" })[0]); await flush() })
+  assert.deepEqual(dialogs.confirms, ["사람2 님을 대기방에서 추방하시겠습니까?"])
   assert.equal(fake.sentOf("kick_room_player").length, 1)
   assert.equal(kickDialog(), null)
   assert.ok(kickButton())
+})
+
+test("A01-F-645-2 창 열고 줄 클릭 → 확인 창에서 취소 → 보냄 0번, 추방 창 그대로·오류 글 없음", async () => {
+  const { fake, dialogs } = await openPage()
+  dialogs.confirmAnswer = false
+  fireEvent.click(kickButton())
+  await act(async () => { fireEvent.click(within(kickDialog()).getAllByRole("button", { name: "추방" })[0]); await flush() })
+  assert.equal(dialogs.confirms.length, 1)
+  assert.equal(fake.sentOf("kick_room_player").length, 0)
+  assert.ok(kickDialog())
+  assert.equal(screen.queryByTestId("kick-error"), null)
 })
 
 test("A01-F-646 거절 답 → 창 그대로 + kick-error", async () => {

@@ -1,7 +1,7 @@
 'use strict';
 
 // A16 DB·마이그레이션 시험 공용 준비 (a16- DB 시험 파일만 씀)
-// 시험 DB 비우기·앞 n개 올리기·줄 넣기·겹침/외래키 거절 보기·명령 파일 따로 띄우기·끝나면 35개 처음 모양으로 되돌리기
+// 시험 DB 비우기·앞 n개 올리기·줄 넣기·겹침/외래키 거절 보기·명령 파일 따로 띄우기·끝나면 36개 처음 모양으로 되돌리기
 const TEST_DB_URL = process.env.F01_TEST_DATABASE_URL;
 // 모델이 읽는 주소를 시험 DB로 (값 없으면 닿지 않는 곳 → 시험에서 건너뜀), 꼭 models require보다 먼저
 process.env.DATABASE_URL = TEST_DB_URL || 'mysql://blocked:blocked@127.0.0.1:1/blocked_test_db';
@@ -30,7 +30,7 @@ const schema = iso.buildManagedSchema({
     baseline: M('0001'), addRefreshTokenHistory: M('0004'), addSocialAuth: M('0005'), migrationRunner,
 });
 
-// 목록 부록 1: 끝까지 올린 DB 표 50개
+// 목록 부록 1: 끝까지 올린 DB 표 51개
 const EXPECTED_TABLES = Object.freeze([
     'users', 'account_find_requests', 'password_reset_tokens', 'user_sessions', 'user_bans', 'user_stats',
     'login_history', 'online_presence', 'friend_requests', 'friendships', 'game_results', 'game_result_players',
@@ -54,6 +54,7 @@ const EXPECTED_TABLES = Object.freeze([
     'game_desertions',
     'game_settings',
     'ad_banners',
+    'chat_logs',
     'schema_migrations',
 ].slice().sort());
 
@@ -95,14 +96,14 @@ async function emptyDb() {
     await iso.resetManagedSchema(db.sequelize, TEST_DB_URL, schema);
 }
 
-// 빈 DB에 앞 n개만 올림 (n = 35면 끝까지)
+// 빈 DB에 앞 n개만 올림 (n = 36이면 끝까지)
 async function migrateTo(n = MIGRATIONS.length) {
     await emptyDb();
     if (n === 0) return { applied: [] };
     return migrationRunner.applyMigrations({ sequelize: db.sequelize, migrations: MIGRATIONS.slice(0, n) });
 }
 
-// 다음 사람(B-A18·전체 실행)이 쓰는 처음 모양: 35개 다 올리고 처음 값만 있는 DB
+// 다음 사람(B-A18·전체 실행)이 쓰는 처음 모양: 36개 다 올리고 처음 값만 있는 DB
 const restoreFull = () => migrateTo(MIGRATIONS.length);
 
 // 마이그레이션 함수 직접 부르기 (실행기와 같은 세 인자)

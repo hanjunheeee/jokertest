@@ -16,7 +16,8 @@ const MATE_PICK_TEXT = { same: '같은 대상', other: '다른 대상', skip: '�
 for (const [no, matePick, expected, mark] of JOKERS) {
     test(`${no} 7명 광대2 광대 사람 + 광대 봇: ${MATE_PICK_TEXT[matePick]} → ${expected} @game${mark}`, async ({ user, table }) => {
         const { t, page } = await k.open(table, user, {
-            bots: 6, settings: { jokerCount: 2 }, me: 'JOKER', botRoles: ['JOKER', 'CITIZEN', 'CITIZEN'],
+            // 2026-12-05 추천 구성은 7명 광대 1 → 옛 자동 구성(광대2·의사1·시민4)을 방장이 직접 구성
+            bots: 6, settings: n.custom({ JOKER: 2, DOCTOR: 1 }), me: 'JOKER', botRoles: ['JOKER', 'CITIZEN', 'CITIZEN'],
         });
         const [mate, a, b] = t.bots;
         const mateTarget = { same: a, other: b, skip: null }[matePick];
@@ -85,7 +86,7 @@ for (const [no, same] of [['A05-E-082', true], ['A05-E-083', false]]) {
 }
 
 test('A05-E-164 7명 광대2 광대 봇이 첫날 처형된 뒤 남은 광대 사람 혼자: 사람이 고른 대로 죽음 @game', async ({ user, table }) => {
-    const { t, page } = await k.open(table, user, { bots: 6, settings: { jokerCount: 2 }, me: 'JOKER', botRoles: ['JOKER', 'CITIZEN'] });
+    const { t, page } = await k.open(table, user, { bots: 6, settings: n.custom({ JOKER: 2, DOCTOR: 1 }), me: 'JOKER', botRoles: ['JOKER', 'CITIZEN'] }); // 2026-12-05 광대2는 직접 구성
     const [mate, victim] = t.bots;
     await k.execute(t, mate);
     await k.playNight({ t, page, me: 'JOKER', picks: { JOKER: victim } });
