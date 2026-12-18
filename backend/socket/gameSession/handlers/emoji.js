@@ -1,10 +1,33 @@
 // 이모티콘 핸들러 파일
 // 판 안 이모티콘 말풍선 보내기 (지도 13-⑤), register가 등록·시험은 gameSession.js로 바로 부름
+const { randomUUID } = require('node:crypto')
 const gameSessionCore = require('../../../game-core/gameSession')
 const { rejectedReply, respond } = require('../../common/replies')
 const { pickGameItem, readRequest } = require('../core/requests')
 const { isEligibleRecipient } = require('../delivery/eligibility')
 const { emitToGameChannel } = require('../delivery/broadcast')
+const { attempt } = require('../../common/isolate')
+// 운영: 채팅 기록 30일 보관 (이모티콘도 사람이 보낸 말로 남김, 글 칸 = 이모티콘 id)
+const chatLogWriter = require('../../../services/ops/chatLogWriter')
+
+// 보낸 이모티콘 30일 기록에 넣기 (모아 두기만, 실패해도 말풍선은 계속)
+// 예) itemId 'emo-smile' → { scope:'GAME', channel:'EMOJI', text:'emo-smile', phase:'DAY', … }
+function keepEmojiLog(session, uuid, itemId, sentAt) {
+    attempt(() => chatLogWriter.enqueueChatLog({
+        scope: 'GAME',
+        gameId: session.id,
+        roomId: session.roomId,
+        roomCode: session.roomCode,
+        dayIndex: session.dayIndex,
+        phase: session.phase,
+        channel: 'EMOJI',
+        messageId: randomUUID(),
+        senderUuid: uuid,
+        nickname: session.players?.get?.(uuid)?.nickname ?? null,
+        text: itemId,
+        sentAt,
+    }))
+}
 
 // 이모티콘 보내기: 낮에만, 판에 있고 가진 것·팔레트에 넣은 것만, 너무 빠르면 거절 (지도 13-⑤)
 function handleSendEmoji(io, socket, uuid, payload, callback) {
@@ -70,6 +93,7 @@ function handleSendEmoji(io, socket, uuid, payload, callback) {
 
     // 여기부터 진짜 바뀜: 보낸 시각 기록, 판 전체에 말풍선
     rateLimit?.set(uuid, sentAt)
+    keepEmojiLog(session, uuid, itemId, sentAt)
     emitToGameChannel(io, session, 'emoji_shown', { gameId: session.id, uuid, itemId, sentAt })
     respond(callback, { ok: true, sentAt })
 }

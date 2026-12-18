@@ -146,6 +146,7 @@ if (isMain) {
             server, io, closeDb: () => db.sequelize.close(), logFile,
             markDraining: () => require("./cluster").nodes.setDraining(true),
             closeCluster: () => require("./cluster").close(),
+            flushChatLogs: () => require("./services/ops/chatLogWriter").flushChatLogs(),
         }),
     });
 }
@@ -185,6 +186,9 @@ schemaReadiness.ensureSchemaReady(db.sequelize)
             .catch((err) => console.warn("[STARTUP] 접속 상태 못 되돌림 —", err?.name ?? "Error"));
         // 관리자 표 정리 6시간마다 (관리자 켜짐일 때만, unref라 서버 끄기 안 막음, Node마다 돌아도 지우기만이라 겹쳐도 됨)
         if (require("./admin").isAdminEnabled()) require("./admin/services/core/cleanup").startAdminCleanup();
+        // 채팅 기록: 1초마다 모아 넣기 + 30일 지난 줄 1시간마다 나눠 지우기 (관리자 꺼져도 돎, Node 여럿이면 잠금 잡은 하나만 지움)
+        require("./services/ops/chatLogWriter").startChatLogWriter();
+        require("./services/ops/chatLogRetention").startChatLogRetention();
         const pool = db.sequelize.options.pool ?? {};
         // Node 수 × 풀 최대가 MySQL 한도에 가까우면 경고만 (MN-138)
         const poolWarning = require("./config/cluster").describePoolWarning({ mode: require("./cluster").mode(), poolMax: pool.max });

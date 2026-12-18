@@ -22,6 +22,8 @@ const names = [
     'PRODUCT_CREATE', 'PRODUCT_UPDATE', 'COUPON_CREATE', 'COUPON_TOGGLE', 'TERMS_CREATE',
     // 우리 배너 (모바일 하단 광고 줄)
     'AD_BANNER_CREATE', 'AD_BANNER_TOGGLE', 'AD_BANNER_DELETE',
+    // 채팅 기록 (30일 보관) 보기 · 지우기
+    'VIEW_CHAT_LOG', 'CHAT_LOG_DELETE',
 ];
 
 // 이름 → 같은 글자 (예: AUDIT_ACTIONS.BAN === 'BAN'), 오타는 undefined라 기록 도우미가 거절

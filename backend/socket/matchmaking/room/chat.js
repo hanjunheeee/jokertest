@@ -1,10 +1,11 @@
 // 대기방 채팅 파일
 // 방에 앉은 사람끼리 말 주고받기 + 남의 말 신고, registerEvents.js가 사건 받아 부름
-// 글 검사·간격·금지어 가리기는 인게임 채팅 규칙 그대로, DB엔 안 쌓고 메모리 보관(chatBuffer)만 → 신고 때만 DB
+// 글 검사·간격·금지어 가리기는 인게임 채팅 규칙 그대로, 메모리 보관(chatBuffer, 신고 증거) + 30일 채팅 기록(chatLogWriter, 모아서 DB)
 const { randomUUID } = require('node:crypto')
 const { sanitizeChatText } = require('../../../game-core/chat/rules')
 const { CHAT_MIN_INTERVAL_MS } = require('../../../game-core/chat/constants')
 const chatBuffer = require('../../../services/ops/chatBuffer')
+const chatLogWriter = require('../../../services/ops/chatLogWriter')
 const bannedWords = require('../../../services/ops/bannedWords')
 const reportService = require('../../../services/ops/report')
 const { isPlainObject } = require('../../common/shape')
@@ -107,6 +108,8 @@ function handleSubmitRoomChatMessage(io, socket, uuid, payload, callback, getCur
     }
     // 원문 보관 (신고 증거), 보내는 글만 금지어 가림
     attempt(() => chatBuffer.recordRoomChatMessage(room.id, message))
+    // 30일 채팅 기록 (모아 두기만, 실패해도 채팅 전송은 계속)
+    attempt(() => chatLogWriter.enqueueChatLog({ ...message, scope: 'ROOM', channel: 'ROOM', roomCode: room.code ?? null }))
     const outbound = { ...message, text: maskedText(message.text) }
 
     respond(callback, { ok: true, message: outbound })

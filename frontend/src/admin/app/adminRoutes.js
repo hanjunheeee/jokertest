@@ -16,6 +16,7 @@ import CouponsPage from '@/admin/domains/coupons/pages/CouponsPage'
 import AdBannersPage from '@/admin/domains/adBanners/pages/AdBannersPage'
 import StatsPage from '@/admin/domains/stats/pages/StatsPage'
 import GamesPage from '@/admin/domains/games/pages/GamesPage'
+import ChatLogsPage from '@/admin/domains/chatLogs/pages/ChatLogsPage'
 import TermsPage from '@/admin/domains/terms/pages/TermsPage'
 import LivePage from '@/admin/domains/live/pages/LivePage'
 
@@ -39,6 +40,7 @@ export const adminRoutes = Object.freeze([
   { path: '/ad-banners', label: '배너 광고', page: AdBannersPage },
   { path: '/stats', label: '통계', page: StatsPage },
   { path: '/games', label: '지난 판', page: GamesPage },
+  { path: '/chat-logs', label: '채팅 기록', page: ChatLogsPage },
   { path: '/terms', label: '약관', page: TermsPage },
   { path: '/live', label: '열린 방', page: LivePage },
 ])

@@ -30,6 +30,8 @@ const ACTION_LABELS = Object.freeze({
   AD_BANNER_DELETE: '배너 지우기',
   TERMS_CREATE: '약관 새 버전',
   GAME_SETTING_UPDATE: '판 골드 바꿈',
+  VIEW_CHAT_LOG: '채팅 기록 보기',
+  CHAT_LOG_DELETE: '채팅 기록 지우기',
 })
 
 const actionLabel = (action) => ACTION_LABELS[action] ?? action

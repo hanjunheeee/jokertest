@@ -35,6 +35,7 @@ const AREA_MOUNTS = Object.freeze([
     { path: '/live', file: 'live' },
     { path: '/inquiries', file: 'inquiries' },
     { path: '/ad-banners', file: 'adBanners' },
+    { path: '/chat-logs', file: 'chatLogs' },
 ]);
 const MOUNTS = Object.freeze([AUTH_MOUNT, ...AREA_MOUNTS]);
 

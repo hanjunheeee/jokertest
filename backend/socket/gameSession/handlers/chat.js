@@ -27,10 +27,26 @@ const {
 // 운영: 판 채팅 보관(신고 증거, 원문) · 금지어 가리기(보내는 글만)
 const chatBuffer = require('../../../services/ops/chatBuffer')
 const bannedWords = require('../../../services/ops/bannedWords')
+// 운영: 채팅 기록 30일 보관 (Node 메모리에 모았다가 1초마다 DB)
+const chatLogWriter = require('../../../services/ops/chatLogWriter')
 
 // 확정된 채팅 원문 보관 (실패해도 채팅 전송은 계속)
 function keepForEvidence(gameId, entry) {
     attempt(() => chatBuffer.recordGameChatMessage(gameId, entry))
+}
+
+// 확정된 채팅 30일 기록에 넣기 (모아 두기만, 실패해도 채팅 전송은 계속), 판·방·몇 일째·단계는 판에서
+function keepChatLog(session, messageId, entry) {
+    attempt(() => chatLogWriter.enqueueChatLog({
+        scope: 'GAME',
+        gameId: session?.id,
+        roomId: session?.roomId,
+        roomCode: session?.roomCode,
+        dayIndex: session?.dayIndex,
+        phase: session?.phase,
+        ...entry,
+        messageId,
+    }))
 }
 
 // 금지어 가린 글 (가리다 던지면 원문 그대로)
@@ -105,14 +121,16 @@ function handleSubmitJokerChatMessage(io, socket, uuid, payload, callback, deps 
         commitLogs(label, uuid, prepared.session.id))
     if (!committed) return
 
-    // 원문 보관 (같은 직업 밤 채팅, 채널 = 직업)
-    keepForEvidence(prepared.session.id, {
+    // 원문 보관 (같은 직업 밤 채팅, 채널 = 직업) + 30일 기록
+    const kept = {
         channel: prepared.channel ?? gameSessionCore.CHAT_CHANNELS.JOKER,
         senderUuid: prepared.actorUuid,
         nickname: prepared.session.players?.get?.(prepared.actorUuid)?.nickname ?? null,
         text: prepared.sanitizedText,
         sentAt: prepared.sentAt,
-    })
+    }
+    keepForEvidence(prepared.session.id, kept)
+    keepChatLog(prepared.session, messageId, kept)
     const outboundText = maskedText(prepared.sanitizedText)
 
     // 답 먼저, 그다음 소켓마다 보내기 직전 자격 다시 보고 하나씩
@@ -191,14 +209,16 @@ function handleSubmitGameChatMessage(io, socket, uuid, payload, callback, deps =
         return
     }
 
-    // 원문 보관 (낮·재판·죽은 사람 채팅, 채널 그대로)
-    keepForEvidence(outbound.gameId, {
+    // 원문 보관 (낮·재판·죽은 사람 채팅, 채널 그대로) + 30일 기록 (몇 일째는 메시지 값)
+    const kept = {
         channel: prepared.channel,
         senderUuid: outbound.senderUuid,
         nickname: outbound.nickname,
         text: outbound.text,
         sentAt: outbound.sentAt,
-    })
+    }
+    keepForEvidence(outbound.gameId, kept)
+    keepChatLog(prepared.session, outbound.messageId, { ...kept, gameId: outbound.gameId, dayIndex: outbound.dayIndex })
     const outboundText = maskedText(outbound.text)
 
     // 답 먼저, 그다음 소켓마다 보내기 직전 자격 다시 보고 하나씩
