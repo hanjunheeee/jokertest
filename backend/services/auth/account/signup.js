@@ -14,7 +14,7 @@ const bannedWords = require("../../ops/bannedWords");
 // 약관 동의·만 14세 확인 (입구 객체로 불러 시험 갈아끼우기 먹게)
 const termsService = require("../terms");
 
-// 입력 검사 → 증명 있나 → 약관·만 14세 → 해시 → (트랜잭션) 증명 소비 → 이메일·닉네임 중복 → 만들기 → 동의 기록
+// 입력 검사 → 증명 있나 → 약관·만 14세 → 증명 미리 보기 → 해시 → (트랜잭션) 증명 소비 → 이메일·닉네임 중복 → 만들기 → 동의 기록
 exports.signup = async (userData) => {
     // 이메일·비번·닉네임·생일 모양 먼저 검사
     const parsed = validateSignupPayload(userData);
@@ -38,6 +38,13 @@ exports.signup = async (userData) => {
         ageConfirmed: userData.ageConfirmed,
         birthDate,
     });
+
+    // 증명 미리 보기 (잠금 없이 한 번 읽기): 가짜 증명 대량 요청이 bcrypt로 서버를 붙잡지 못하게 (보안 조사 2026-12-17 M3)
+    // 진짜 소비·확정은 아래 트랜잭션에서 다시 함
+    const peeked = await signupEmailVerificationService.peekSignupProof({ email: normalizeSignupEmail(normalizedEmail), signupProof });
+    if (!peeked.ok) {
+        throw createError("이메일 인증 증명이 유효하지 않습니다.", 401, peeked.code ?? "SIGNUP_PROOF_INVALID");
+    }
 
     // bcrypt 해시는 느려서 트랜잭션 열기 전에 미리
     const password_hash = await hashPassword(password);

@@ -6,13 +6,14 @@
 // requestSignupCode는 request.js 값으로 이어 둠 (request.js가 자기 다시 부르기를 입구 없이 해도 패치 먹게)
 const requestModule = require('./request');
 const { forwardExports } = require('../../../utils/forwardExports');
-const { verifySignupCode, consumeSignupProof } = require('./verify');
+const { verifySignupCode, consumeSignupProof, peekSignupProof } = require('./verify');
 const { PURPOSE } = require('./config');
 const { __testables } = require('./testing');
 
 module.exports = {
     verifySignupCode,
     consumeSignupProof,
+    peekSignupProof,
     PURPOSE,
     __testables,
 };

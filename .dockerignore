@@ -8,6 +8,11 @@ node_modules
 **/.env
 .env.*
 !.env.example
+# 하위 폴더의 .env.*도 (backend/.env.testdb·.env.production 등 DB 비번 든 파일이 COPY backend/ 로 들어가던 것 막기, 보안 조사 2026-12-17 L18)
+**/.env.*
+!**/.env.example
+# 로컬 로그 (요청·오류 기록이 이미지에 남지 않게)
+**/logs
 
 .git
 .gitignore
@@ -18,3 +23,6 @@ npm-debug.log*
 
 # 디자인 참고 원본(PNG 등)은 빌드에 안 씀, 빌드 자료 크기만 키움
 frontend/design-reference
+
+# 시험·개발 도구는 이미지에 안 씀 (Dockerfile COPY는 backend/·frontend/·frontend-mobile/·nginx/만), tools/시험도구/영상/out 영상만 1.8GB
+tools/

@@ -31,6 +31,7 @@ const REJECTIONS = {
     WITHDRAW_PASSWORD_REQUIRED: [400, "비밀번호를 입력해주세요."],
     WITHDRAW_PASSWORD_INVALID: [400, "비밀번호가 올바르지 않습니다."],
     WITHDRAW_CONFIRM_MISMATCH: [400, "계정 이메일을 정확히 입력해주세요."],
+    WITHDRAW_LOCKED: [429, "여러 번 잘못 입력했습니다. 잠시 후 다시 시도해주세요."],
 };
 
 // 이메일 바꾸기 인증 줄이 이 사람이 만든 줄인지 (요청한 사람 표시로 봄)
@@ -80,7 +81,10 @@ exports.withdrawAccount = async ({ uuid, password, confirmEmail }, { now = Date.
         // 같은 계정 동시 탈퇴·비번 바꾸기 겹치지 않게 행 잠금
         const user = await userRepository.findByUuid(uuid, { transaction, lock: transaction.LOCK.UPDATE });
         if (!user) throw createError("계정을 찾을 수 없습니다.", 404, "USER_NOT_FOUND");
+        // 행 잠금 안에서 다시 셈 + 틀림도 잠금 안에서 기록 (동시 요청으로 5번 제한 넘기 막기, 보안 조사 2026-12-17 M5)
+        if ((await wrongAttempts.count(uuid, now())) >= MAX_WRONG_ATTEMPTS) return "WITHDRAW_LOCKED";
         const failed = await confirmOwner(user, { password, confirmEmail });
+        if (failed === "WITHDRAW_PASSWORD_INVALID") await wrongAttempts.record(uuid, now());
         if (failed) return failed;
 
         // 여기부터 진짜 바뀜: 연결 정리 → 계정 닫기 (하나라도 실패하면 전부 되돌림)
@@ -92,7 +96,6 @@ exports.withdrawAccount = async ({ uuid, password, confirmEmail }, { now = Date.
     });
 
     if (rejection) {
-        if (rejection === "WITHDRAW_PASSWORD_INVALID") await wrongAttempts.record(uuid, now());
         const [status, message] = REJECTIONS[rejection];
         throw createError(message, status, rejection);
     }

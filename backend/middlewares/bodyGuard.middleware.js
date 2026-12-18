@@ -35,10 +35,11 @@ const rejectForbiddenKeys = (req, res, next) => {
     return next();
 };
 
-// 붙일 차례: JSON → 폼(겹친 키 안 풂) → 읽기 실패 응답 → 금지 키 거절
+// 붙일 차례: JSON → 읽기 실패 응답 → 금지 키 거절
+// 폼 본문(urlencoded)은 안 읽음: 화면·관리자·토스 모두 JSON만 씀, 남의 사이트 폼으로 공격자 계정에 로그인시키기(로그인 CSRF) 막기 (보안 조사 2026-12-17 M4)
+// 폼·text/plain 본문은 req.body가 비어 입력 검사에서 4xx로 끝남 (JSON 본문은 CORS 사전 확인을 거쳐야 남의 사이트가 못 보냄)
 const bodyGuards = () => [
     express.json({ limit: BODY_LIMIT }),
-    express.urlencoded({ extended: false, limit: BODY_LIMIT }),
     bodyParseErrorHandler,
     rejectForbiddenKeys,
 ];

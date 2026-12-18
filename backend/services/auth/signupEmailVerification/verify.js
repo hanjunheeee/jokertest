@@ -58,6 +58,14 @@ exports.verifySignupCode = async ({ email, code }, { now = () => new Date() } = 
     });
 };
 
+// 증명이 지금 쓸 수 있는지: 행·증명 있음, 안 썼음, 안 지남, 지금 세대 해시와 같음
+// 소비(잠가 읽기)·미리 보기(그냥 읽기)가 같이 씀
+function isUsableProof(row, normalizedEmail, signupProof, nowMs, hmacSecret) {
+    if (!row || !row.proof_hash || row.proof_consumed_at) return false;
+    if (!row.proof_expires_at || new Date(row.proof_expires_at).getTime() <= nowMs) return false;
+    return hashProof(normalizedEmail, row.generation, signupProof, hmacSecret) === row.proof_hash;
+}
+
 // 가입 트랜잭션 안에서 증명 한 번만 쓰기 (가입 실패면 소비도 같이 되돌아감)
 exports.consumeSignupProof = async ({ email, signupProof }, { transaction, now = () => new Date() } = {}) => {
     // 설정 먼저 확인, 증명 없으면 DB 안 감
@@ -70,23 +78,27 @@ exports.consumeSignupProof = async ({ email, signupProof }, { transaction, now =
 
     // 부르는 쪽 트랜잭션으로 행 잠금 (같은 증명 동시 가입 줄 세움)
     const row = await verificationRepository.lockByEmail({ email: normalizedEmail, purpose: PURPOSE }, transaction);
-
-    // 증명 없거나 이미 썼거나 만료면 거절
-    if (!row || !row.proof_hash || row.proof_consumed_at) {
-        return { ok: false, code: 'SIGNUP_PROOF_INVALID' };
-    }
-    if (!row.proof_expires_at || new Date(row.proof_expires_at).getTime() <= nowMs) {
-        return { ok: false, code: 'SIGNUP_PROOF_INVALID' };
-    }
-
-    // 지금 세대 증명 해시와 다르면 거절
-    const presentedHash = hashProof(normalizedEmail, row.generation, signupProof, config.hmacSecret);
-    if (presentedHash !== row.proof_hash) {
+    if (!isUsableProof(row, normalizedEmail, signupProof, nowMs, config.hmacSecret)) {
         return { ok: false, code: 'SIGNUP_PROOF_INVALID' };
     }
 
     // 여기부터 진짜 바뀜: 증명 쓴 표시 (같은 증명으로 두 번 가입 막기)
     await verificationRepository.updateVerification(row.id, { proof_consumed_at: new Date(nowMs) }, transaction);
 
+    return { ok: true };
+};
+
+// 증명 미리 보기: 잠금·소비 없이 맞는지만 (가입이 느린 bcrypt 전에 불러 가짜 증명 요청을 싸게 거절, 보안 조사 2026-12-17 M3)
+// 진짜 확정은 가입 트랜잭션 안 consumeSignupProof가 다시 함 (그 사이 남이 써도 거기서 거절)
+exports.peekSignupProof = async ({ email, signupProof }, { now = () => new Date() } = {}) => {
+    const config = requireConfig();
+    if (typeof signupProof !== 'string' || !signupProof) {
+        return { ok: false, code: 'SIGNUP_PROOF_INVALID' };
+    }
+    const normalizedEmail = normalizeEmail(email);
+    const row = await verificationRepository.findByEmail({ email: normalizedEmail, purpose: PURPOSE });
+    if (!isUsableProof(row, normalizedEmail, signupProof, now().getTime(), config.hmacSecret)) {
+        return { ok: false, code: 'SIGNUP_PROOF_INVALID' };
+    }
     return { ok: true };
 };

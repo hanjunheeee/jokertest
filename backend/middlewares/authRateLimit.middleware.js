@@ -122,7 +122,21 @@ const buildAccountRateLimiters = (env, createRateLimiter) => {
         keyOf:    (req) => `social-signup-ip:${req.ip}`,
         message:  TOO_MANY_MESSAGE,
     });
-    return { login, checkEmail, refresh, socialSignup };
+    // 이메일 가입: 소셜 가입과 같은 수준 (요청마다 DB·bcrypt가 돌아 부하 공격 막기, 보안 조사 2026-12-17 M3)
+    const signup = createRateLimiter({
+        windowMs: toPositiveInt(env.SIGNUP_SUBMIT_IP_WINDOW_MS, tenMinutes),
+        max:      toPositiveInt(env.SIGNUP_SUBMIT_IP_MAX, 60),
+        keyOf:    (req) => `signup-ip:${req.ip}`,
+        message:  TOO_MANY_MESSAGE,
+    });
+    // 구글·디스코드 로그인 시작: 부를 때마다 oauth_states 줄이 쌓여 마구 부르기 막기, 로그인과 같은 수준 (보안 조사 2026-12-17 L4)
+    const socialStart = createRateLimiter({
+        windowMs: toPositiveInt(env.SOCIAL_START_IP_WINDOW_MS, tenMinutes),
+        max:      toPositiveInt(env.SOCIAL_START_IP_MAX, 60),
+        keyOf:    (req) => `social-start-ip:${req.ip}`,
+        message:  TOO_MANY_MESSAGE,
+    });
+    return { login, checkEmail, refresh, socialSignup, signup, socialStart };
 };
 
 module.exports = {

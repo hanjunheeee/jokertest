@@ -2,6 +2,9 @@
 // controllers/profile.controller.js가 입력 검사 뒤 account 입구로 부름, 응답 문구·상태는 컨트롤러 몫
 // 저장소는 모듈 객체로 불러 시험 패치 먹게
 const userRepository = require("../../../repositories/user");
+const resetTokenRepository = require("../../../repositories/auth/passwordResetToken");
+// 비번 재설정 확정(토큰 → 계정 차례 잠금)과 반대 차례(계정 → 토큰)라 드물게 데드락 → 처음부터 다시
+const { withDeadlockRetry } = require("../passwordReset/retry");
 const { comparePassword,
         hashPassword } = require("../../../utils/auth/credentials");
 const { createAttemptCounter } = require("./attemptCounter");
@@ -17,27 +20,35 @@ const wrongAttempts = createAttemptCounter({ kind: "pw", windowMs: WRONG_CURRENT
 // 맞으면 새 해시 저장 + 온라인 세션 끊고 { ok: true }
 // 해시는 검사 결과 .value 아닌 newPassword 원문 그대로 씀 (지금 검사기는 같은 값 돌려줌)
 exports.changePassword = async ({ uuid, currentPassword, newPassword }, { now = Date.now } = {}) => {
+    // 잠금 전 빠른 거절 (이미 넘었으면 DB 행 잠금도 안 감)
     if ((await wrongAttempts.count(uuid, now())) >= MAX_WRONG_CURRENT_PASSWORD) {
         return { ok: false, locked: true };
     }
-    const outcome = await userRepository.withTransaction(async (transaction) => {
+    const outcome = await withDeadlockRetry(async (transaction) => {
         // 같은 계정 동시 바꾸기 겹치지 않게 행 잠금
         const user = await userRepository.findByUuid(uuid, { transaction, lock: transaction.LOCK.UPDATE });
         // 소셜로만 가입한 계정은 비번이 없음 → 비교 없이 거절 (늘 틀려서 틀림 횟수만 오르는 것 막기)
         if (user.has_local_password === false) return { ok: false, socialOnly: true };
+        // 행 잠금 안에서 다시 셈: 동시에 보낸 요청이 다 "0번 틀림"을 보고 줄 서서 비교되던 것 막기 (보안 조사 2026-12-17 M5)
+        if ((await wrongAttempts.count(uuid, now())) >= MAX_WRONG_CURRENT_PASSWORD) return { ok: false, locked: true };
         const isMatch = await comparePassword(currentPassword, user.password_hash);
-        if (!isMatch) return { ok: false };
+        // 틀림 기록도 잠금 안에서 (다음 줄 선 요청이 바로 늘어난 횟수를 봄)
+        if (!isMatch) {
+            await wrongAttempts.record(uuid, now());
+            return { ok: false };
+        }
 
         // 여기부터 진짜 바뀜: 새 해시 저장, 지금 세션 포함 전부 끊어 다시 로그인하게
         const password_hash = await hashPassword(newPassword);
         await userRepository.updateUser(uuid, { password_hash }, { transaction });
         await userRepository.markOnlineSessionsOffline(uuid, { transaction });
+        // 이미 보낸 비번 재설정 링크도 폐기 (옛 메일함 쥔 사람이 바꾼 뒤에 다시 빼앗기 막기, 보안 조사 2026-12-17 M6)
+        await resetTokenRepository.revokeOpenTokens(uuid, transaction);
         return { ok: true };
     });
     if (outcome.socialOnly) throw createError("소셜 로그인 계정은 비밀번호가 없습니다.", 400, "SOCIAL_ONLY");
-    // 틀리면 횟수 올리고, 바뀌면 지움
+    // 바뀌면 틀린 횟수 지움 (틀림은 위 잠금 안에서 이미 셈)
     if (outcome.ok) await wrongAttempts.clear(uuid);
-    else await wrongAttempts.record(uuid, now());
     return outcome;
 };
 

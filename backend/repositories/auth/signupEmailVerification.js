@@ -10,6 +10,12 @@ const lockByEmail = ({ email, purpose }, transaction) => db.SignupEmailVerificat
     transaction, lock: transaction.LOCK.UPDATE, logging: false,
 });
 
+// 이메일·목적 인증 행 그냥 읽기 (잠금 없음, 가입 전 증명 미리 보기용)
+const findByEmail = ({ email, purpose }) => db.SignupEmailVerification.findOne({
+    where: { email, purpose },
+    logging: false,
+});
+
 // 인증 행 한 줄 만들기 (그 주소로 처음 보낼 때)
 const createVerification = (row, transaction) => db.SignupEmailVerification.create(row, { transaction, logging: false });
 
@@ -29,6 +35,7 @@ const updateVerification = (id, patch, transaction) => db.SignupEmailVerificatio
 
 module.exports = {
     lockByEmail,
+    findByEmail,
     createVerification,
     ensureVerificationRow,
     updateVerification,

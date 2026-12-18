@@ -84,8 +84,20 @@ expect "admin /admin-api → 백엔드" 'stub=n[12] path=/admin-api/auth/me' "$r
 expect "Access 머리글 넘김" 'access=fake\.jwt\.value' "$r"
 r="$(req admin.localhost 'http://127.0.0.1/admin-api/auth/me?node=n2')"
 expect "admin ?node=n2 → n2" 'stub=n2 ' "$r"
+# 보안 조사 2026-12-17 L1: 끝 빗금을 붙여도 앞단 제한을 못 건너뜀 (Express는 끝 빗금·대소문자를 안 가림) — 빈 제한 칸에서 먼저 봄
+codes="$(for _ in $(seq 1 12); do docker exec "$NAME-nginx" curl -s -o /dev/null -w '%{http_code} ' -X POST -H 'Host: admin.localhost' http://127.0.0.1/admin-api/auth/login/; done)"
+expect "admin 로그인/ 앞단 제한 429" '429' "$codes"
 codes="$(for _ in $(seq 1 12); do docker exec "$NAME-nginx" curl -s -o /dev/null -w '%{http_code} ' -X POST -H 'Host: admin.localhost' http://127.0.0.1/admin-api/auth/login; done)"
 expect "admin 로그인 앞단 제한 429" '429' "$codes"
+# api 사이트 로그인 앞단 제한: 끝 빗금·대문자 주소도 같은 제한 (L1)
+codes="$(for _ in $(seq 1 12); do docker exec "$NAME-nginx" curl -s -o /dev/null -w '%{http_code} ' -X POST -H 'Host: api.localhost' http://127.0.0.1/auth/login/; done)"
+expect "api 로그인/ 앞단 제한 429" '429' "$codes"
+codes="$(for _ in $(seq 1 12); do docker exec "$NAME-nginx" curl -s -o /dev/null -w '%{http_code} ' -X POST -H 'Host: api.localhost' http://127.0.0.1/AUTH/LOGIN; done)"
+expect "api /AUTH/LOGIN 앞단 제한 429" '429' "$codes"
+codes="$(for _ in $(seq 1 12); do docker exec "$NAME-nginx" curl -s -o /dev/null -w '%{http_code} ' -X POST -H 'Host: api.localhost' http://127.0.0.1/auth/login; done)"
+expect "api 로그인 앞단 제한 429" '429' "$codes"
+r="$(req api.localhost http://127.0.0.1/auth/login-history)"
+expect "api 로그인 말고 비슷한 주소는 제한 밖 그대로 백엔드" 'stub=n[12] path=/auth/login-history' "$r"
 
 # AD-291 api 사이트 /admin-api 404 (대소문자 상관없이), 플레이어 사이트엔 관리자 없음
 r="$(req api.localhost http://127.0.0.1/admin-api/auth/me)"

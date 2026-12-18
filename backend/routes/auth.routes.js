@@ -31,7 +31,7 @@ const { getCurrentTerms } = require("../controllers/auth/terms");
 const accountLimiters = buildAccountRateLimiters(process.env, createRateLimiter);
 
 // 이메일·비번 가입, 이메일 중복 확인, 로그인 (로그인 전이라 verifyToken 없음)
-router.post("/signup", signup);
+router.post("/signup", accountLimiters.signup, signup);
 router.get("/check-email", accountLimiters.checkEmail, checkEmail);
 router.post("/login", accountLimiters.login, login);
 // 지금 약관 목록 (가입 화면·전체 보기 창, 로그인 전)
@@ -109,9 +109,9 @@ router.post("/social/signup/complete", accountLimiters.socialSignup, completeSoc
 router.post("/social/signup/intent", accountLimiters.socialSignup, getSocialSignupIntent);
 
 // 구글·디스코드 로그인 시작·콜백
-router.get("/google", googleAuthStart);
+router.get("/google", accountLimiters.socialStart, googleAuthStart);
 router.get("/google/callback", googleAuthCallback);
-router.get("/discord", discordAuthStart);
+router.get("/discord", accountLimiters.socialStart, discordAuthStart);
 router.get("/discord/callback", discordAuthCallback);
 
 // 디스코드 계정 연결은 로그인한 사람만 (콜백도 시작한 세션과 같은지 봄)

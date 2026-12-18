@@ -57,10 +57,20 @@ const couponIpRateLimit = createRateLimiter({
 });
 router.post("/coupons/redeem", verifyToken, couponRateLimit, couponIpRateLimit, playerOpsController.redeemCoupon);
 
+// 충전 주문 만들기·승인 확인: 한 사람 1분에 각 10번, 쿠폰과 같은 수준 (주문 행 쌓기·토스 조회 한도 쓰기 막기, 보안 조사 2026-12-17 L7)
+const topupLimit = (name) => createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 10,
+    keyOf: (req) => `topup-${name}:${req.user.uuid}`,
+    message: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
+});
+const topupCreateRateLimit = topupLimit("create");
+const topupConfirmRateLimit = topupLimit("confirm");
+
 // 재화 상품·다이아 충전 주문 (오류 응답 모양은 errorHandler 충전 범위가 정함)
 router.get("/currency-products",               verifyToken, requireSelf, listCurrencyProducts);
-router.post("/topup/orders",                   verifyToken, requireSelf, createOrder);
-router.post("/topup/orders/:orderId/confirm",  verifyToken, requireSelf, confirmOrder);
+router.post("/topup/orders",                   verifyToken, requireSelf, topupCreateRateLimit, createOrder);
+router.post("/topup/orders/:orderId/confirm",  verifyToken, requireSelf, topupConfirmRateLimit, confirmOrder);
 router.get("/topup/orders",                    verifyToken, requireSelf, listOpenOrders);
 router.get("/topup/orders/:orderId",           verifyToken, requireSelf, getOrder);
 

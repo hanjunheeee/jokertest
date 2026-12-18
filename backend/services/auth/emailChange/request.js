@@ -12,15 +12,24 @@ const { generateNumericCode } = require('../signupEmailVerification/codes');
 const { PURPOSE, hashChangeCode, ownerTagOf, parseNewEmail } = require('./codes');
 const { currentPasswordAttempts } = require('../account/password');
 
+// 현재 비번 너무 많이 틀림 (비번 바꾸기와 같이 셈)
+const lockedError = () => createError('현재 비밀번호를 여러 번 잘못 입력했습니다. 잠시 후 다시 시도해주세요.', 429, 'EMAIL_CHANGE_LOCKED');
+
 // 트랜잭션 안: 계정 잠금 → 본인 확인 → 같은 주소·남이 쓰는 주소 거절 → 인증 행 잠금 → 대기 시간 → 새 번호
 const prepareCode = async ({ uuid, email, currentPassword, config, nowMs }, transaction) => {
     const user = await userRepository.findByUuid(uuid, { transaction, lock: transaction.LOCK.UPDATE });
     if (!user) throw createError('계정을 찾을 수 없습니다.', 404, 'USER_NOT_FOUND');
     // 비번 있는 계정은 현재 비번 확인 (세션만 훔쳐 이메일 바꾸고 비번 재설정하기 막기), 소셜 전용은 번호만
     if (user.has_local_password !== false) {
-        const matched = typeof currentPassword === 'string' && currentPassword
-            && await comparePassword(currentPassword, user.password_hash);
-        if (!matched) throw createError('현재 비밀번호가 올바르지 않습니다.', 400, 'CURRENT_PASSWORD_INVALID');
+        // 행 잠금 안에서 다시 셈 + 틀림도 잠금 안에서 기록 (동시 요청으로 5번 제한 넘기 막기, 보안 조사 2026-12-17 M5)
+        if (await currentPasswordAttempts.isLocked(uuid, nowMs)) throw lockedError();
+        const typed = typeof currentPassword === 'string' && currentPassword;
+        const matched = typed && await comparePassword(currentPassword, user.password_hash);
+        if (!matched) {
+            // 친 현재 비번이 틀렸으면 횟수 올림 (빈 칸은 안 셈)
+            if (typed) await currentPasswordAttempts.recordWrong(uuid, nowMs);
+            throw createError('현재 비밀번호가 올바르지 않습니다.', 400, 'CURRENT_PASSWORD_INVALID');
+        }
     }
     if (String(user.email).toLowerCase() === email) {
         throw createError('지금 쓰는 이메일과 같습니다.', 400, 'EMAIL_SAME');
@@ -68,21 +77,12 @@ exports.requestEmailChangeCode = async (
     const nowMs = now().getTime();
 
     // 현재 비번을 너무 많이 틀렸으면 비교 없이 거절 (세션 훔친 사람이 여기서 끝없이 맞혀 보기 막기, 비번 바꾸기와 같이 셈)
-    if (await currentPasswordAttempts.isLocked(uuid, nowMs)) {
-        throw createError('현재 비밀번호를 여러 번 잘못 입력했습니다. 잠시 후 다시 시도해주세요.', 429, 'EMAIL_CHANGE_LOCKED');
-    }
+    // 잠금 전 빠른 거절 (이미 넘었으면 DB 행 잠금도 안 감), 틀림 세기는 prepareCode가 행 잠금 안에서
+    if (await currentPasswordAttempts.isLocked(uuid, nowMs)) throw lockedError();
 
-    let outcome;
-    try {
-        outcome = await userRepository.withTransaction((transaction) => prepareCode(
-            { uuid, email, currentPassword, config, nowMs }, transaction,
-        ));
-    } catch (error) {
-        // 친 현재 비번이 틀렸으면 횟수 올림 (빈 칸은 안 셈)
-        const typed = typeof currentPassword === 'string' && currentPassword;
-        if (error?.code === 'CURRENT_PASSWORD_INVALID' && typed) await currentPasswordAttempts.recordWrong(uuid, nowMs);
-        throw error;
-    }
+    const outcome = await userRepository.withTransaction((transaction) => prepareCode(
+        { uuid, email, currentPassword, config, nowMs }, transaction,
+    ));
     if (outcome.tooSoonSec) {
         const error = createError(`${outcome.tooSoonSec}초 뒤에 다시 보낼 수 있습니다.`, 429, 'RESEND_TOO_SOON');
         error.resendAfterSec = outcome.tooSoonSec;

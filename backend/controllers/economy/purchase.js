@@ -118,7 +118,8 @@ exports.grantReward = async (req, res, next) => {
         const body = req.body ?? {};
         rejectUnknownFields(body, ALLOWED_GRANT_FIELDS, "UNKNOWN_GRANT_FIELD");
         const { userId, reason, referenceEventId } = body;
-        if (typeof userId !== "string" || typeof referenceEventId !== "string") {
+        // 참조 id 길이 상한은 DB 칸 크기 150 (넘으면 500 대신 400)
+        if (typeof userId !== "string" || typeof referenceEventId !== "string" || referenceEventId.length > 150) {
             throw createError("userId와 referenceEventId가 필요합니다.", 400, "INVALID_GRANT_REQUEST");
         }
         // 카탈로그에 없는 사유는 거절 (본문으로 금액 못 정하게)

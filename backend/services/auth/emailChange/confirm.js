@@ -4,6 +4,9 @@
 // 이메일 바꾸기 입구로 controllers/auth/emailChange.js가 부름
 const userRepository = require('../../../repositories/user');
 const verificationRepository = require('../../../repositories/auth/signupEmailVerification');
+const resetTokenRepository = require('../../../repositories/auth/passwordResetToken');
+// 비번 재설정 확정(토큰 → 계정 차례 잠금)과 반대 차례(계정 → 토큰)라 드물게 데드락 → 처음부터 다시
+const { withDeadlockRetry } = require('../passwordReset/retry');
 const mailAdapterModule = require('../../../utils/adapters/mail');
 const { createError } = require('../../../utils/appError');
 const { requireConfig } = require('../signupEmailVerification/config');
@@ -39,6 +42,8 @@ const applyChange = async ({ uuid, email, code, config, nowMs }, transaction) =>
     const oldEmail = user.email;
     await verificationRepository.updateVerification(row.id, { code_consumed_at: new Date(nowMs) }, transaction);
     await userRepository.updateUser(uuid, { email, email_verified: true }, { transaction });
+    // 옛 주소로 이미 보낸 비번 재설정 링크 폐기 (옛 메일함 쥔 사람이 바꾼 뒤에 계정 빼앗기 막기, 보안 조사 2026-12-17 M6)
+    await resetTokenRepository.revokeOpenTokens(uuid, transaction);
     return { oldEmail };
 };
 
@@ -50,7 +55,7 @@ exports.confirmEmailChange = async ({ uuid, newEmail, code }, { mailAdapter, now
     if (!email || typeof code !== 'string' || !codePattern.test(code)) {
         throw createError('입력 형식이 올바르지 않습니다.', 400, 'INVALID_INPUT');
     }
-    const outcome = await userRepository.withTransaction((transaction) => applyChange(
+    const outcome = await withDeadlockRetry((transaction) => applyChange(
         { uuid, email, code, config, nowMs: now().getTime() }, transaction,
     ));
     if (outcome.code) {
