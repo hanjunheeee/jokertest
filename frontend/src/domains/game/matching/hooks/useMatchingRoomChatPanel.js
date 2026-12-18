@@ -21,7 +21,7 @@ import {
   MATCHING_CHAT_REPORT_QUOTE_TRIM_CLASS,
 } from "../constants/matchingChatAssets.js"
 import { onRoomChat, sendRoomChat, sendRoomChatReport } from "../socket/chat.js"
-import { loadMatchingRoomChat, saveMatchingRoomChat } from "../utils/matchingRoomChatMemory.js"
+import { clearMatchingRoomChat, loadMatchingRoomChat, saveMatchingRoomChat } from "../utils/matchingRoomChatMemory.js"
 import { appendRoomChatLine, roomChatSendErrorMessage, toRoomChatLine } from "../utils/roomChatMessages.js"
 
 const NO_ANSWER_MESSAGE = "요청이 응답하지 않습니다. 다시 시도해주세요."
@@ -56,6 +56,14 @@ export function useMatchingRoomChatPanel() {
 
   useEffect(() => {
     if (!isInRoom) setCloseupOpen(false)
+  }, [isInRoom])
+
+  // 방에 있다가 나가면(뒤로·추방·방 삭제) 탭 저장소 말도 지움 (다시 들어오면 나간 사이 말이 빠진 옛 말이 되살아났음, 2026-12-17)
+  // 처음 그릴 때부터 방 밖(새로고침 직후 방 확인 전)은 나감이 아님 → 안 지움
+  const wasInRoomRef = useRef(isInRoom)
+  useEffect(() => {
+    if (wasInRoomRef.current && !isInRoom) clearMatchingRoomChat()
+    wasInRoomRef.current = isInRoom
   }, [isInRoom])
 
   // 방·인스턴스가 바뀌면 창·입력·목록 새로 (같은 방이면 탭 저장소에서 채팅 다시 읽음)

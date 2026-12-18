@@ -17,8 +17,9 @@ const RAISED_CLASS =
     "mt-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6b4321]"
 
 // 글자 모양은 데스크톱 LABEL_CLASS의 최대 크기
+// 글자 세로 자리: 위 여백 0.18em만 둬 그림 면 가운데로 (데스크톱 0.2em보다 조금 작게 — 작은 글(0.84rem) 단추가 너무 내려가지 않게)
 const LABEL_CLASS =
-    "pointer-events-none absolute inset-0 flex items-center justify-center pb-[2%] pt-[0.12rem] font-subheading text-[0.92rem] font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.75)]"
+    "pointer-events-none absolute inset-0 flex items-center justify-center pt-[0.18em] font-subheading text-[0.92rem] font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.75)]"
 
 // 그림 버튼 하나, ref로 바깥에서 초점 줄 수 있음
 const ConfirmButton = forwardRef(function ConfirmButton(

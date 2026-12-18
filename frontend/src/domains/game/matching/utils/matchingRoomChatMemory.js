@@ -64,6 +64,17 @@ export function loadMatchingRoomChat(identity) {
   }
 }
 
+// 기억 지우기 (방을 나갈 때, 같은 방에 다시 들어와 나간 사이 말이 빠진 옛 말이 되살아나지 않게)
+export function clearMatchingRoomChat() {
+  const store = storage()
+  if (!store) return
+  try {
+    store.removeItem(STORAGE_KEY)
+  } catch {
+    // 막힌 저장소: 못 지움
+  }
+}
+
 export function saveMatchingRoomChat(identity, lines) {
   if (!isIdentity(identity)) return
   const store = storage()

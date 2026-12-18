@@ -4,8 +4,12 @@
 import { getSocket } from '@/shared/socket/socketClient.js'
 import { CHECK_TIMEOUT_MS, READY_TIMEOUT_MS, START_TIMEOUT_MS } from '../constants/roomTiming.js'
 
-// 지금 내 방 묻기 (응답 기다림)
-export const askRoom = (socket) => socket.timeout(CHECK_TIMEOUT_MS).emitWithAck('get_current_room', {})
+// 지금 내 방 묻기 (응답 기다림), 대기방 방 확인은 { kickNotice: true }를 실어 끊긴 동안 추방 안내도 받음
+export const askRoom = (socket, payload = {}) => socket.timeout(CHECK_TIMEOUT_MS).emitWithAck('get_current_room', payload)
+
+// 방 확인·방 목록 답의 추방 안내를 띄웠다고 알림 (답 안 기다림) → 서버가 그 안내를 지움
+// 예: sendKickNoticeSeen(socket, "n-1") → emit('kick_notice_seen', { id: "n-1" })
+export const sendKickNoticeSeen = (socket, id) => socket.emit('kick_notice_seen', { id })
 
 // 지금 내 방 묻기 (콜백으로 받음, 강퇴 전 소속 확인용)
 // 응답이 시간 안에 안 오면 null로 한 번만 부름 (끊겨도 소속 확인이 끝나게)

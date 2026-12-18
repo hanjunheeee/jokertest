@@ -27,8 +27,9 @@ export const DEAD_CHOICE_TITLE_CLASS =
 export const DEAD_CHOICE_BODY_CLASS =
   "px-1 font-subheading app-text-scaled [--app-text-size:clamp(0.72rem,3.1cqi,0.84rem)] font-semibold leading-relaxed text-[#3a1a0c]/90"
 
+// 안내 글색: 같은 갈색 계열에서 밝기만 낮춤 (#8b4513 → #5a2d0c, 양피지 위 대비 2.85 → 4.64)
 export const DEAD_CHOICE_NOTICE_CLASS =
-  "px-1 font-subheading app-text-scaled [--app-text-size:clamp(0.72rem,3.1cqi,0.84rem)] font-semibold leading-relaxed text-[#8b4513]"
+  "px-1 font-subheading app-text-scaled [--app-text-size:clamp(0.72rem,3.1cqi,0.84rem)] font-semibold leading-relaxed text-[#5a2d0c]"
 
 export const DEAD_CHOICE_BUTTON_ROW_CLASS =
   "mt-auto flex w-full flex-col items-center justify-center gap-[clamp(0.35rem,1.6cqi,0.55rem)] pt-[clamp(0.2rem,1cqi,0.45rem)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-center"
@@ -39,5 +40,6 @@ const DEAD_CHOICE_BTN_BASE =
 export const DEAD_CHOICE_ACTION_BTN_CLASS =
   `${DEAD_CHOICE_BTN_BASE} shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6b4321]`
 
+// 글자 세로 자리: 위아래 여백 없이 단추 한가운데 (아래 여백 pb-[7%]가 글을 위로 약 4px 밀어 올리던 것 뺌, 단추 그림 면 가운데 = 단추 가운데)
 export const DEAD_CHOICE_BUTTON_LABEL_CLASS =
-  "pointer-events-none absolute inset-0 flex items-center justify-center whitespace-nowrap px-[6%] pb-[7%] pt-[clamp(0.06rem,0.45cqi,0.14rem)] text-center font-subheading text-[clamp(0.78rem,3.5cqi,0.88rem)] font-bold leading-none text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.75)]"
+  "pointer-events-none absolute inset-0 flex items-center justify-center whitespace-nowrap px-[6%] py-0 text-center font-subheading text-[clamp(0.78rem,3.5cqi,0.88rem)] font-bold leading-none text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.75)]"

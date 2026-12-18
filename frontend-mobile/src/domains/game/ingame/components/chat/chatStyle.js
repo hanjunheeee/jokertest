@@ -70,11 +70,6 @@ export const CHAT_SENDER_NAME_CLASS =
 export const TEXTAREA_CLASS =
     `block h-11 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 py-[0.7rem] outline-none placeholder:text-[#140c08] placeholder:opacity-100 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${TEXT_CLASS}`
 
-// 죽은 사람끼리 표시 (가로 채팅·크게 보기 목록 칸 위 가운데, 어두운 바탕 위 밝은 글자)
-export const DEAD_CHAT_BADGE_TEXT = "죽은 사람끼리"
-export const DEAD_CHAT_BADGE_CLASS =
-    "absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#9a9a9a]/60 bg-black/80 px-2 py-0.5 text-[0.62rem] font-semibold tracking-wide text-[#e5e5e5]"
-
 // 아이콘 버튼 (누르는 자리 44px)
 export const ICON_BTN_CLASS =
     "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 transition-transform duration-200 ease-out active:scale-[0.99]"

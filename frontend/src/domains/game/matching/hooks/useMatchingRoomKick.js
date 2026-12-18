@@ -1,11 +1,12 @@
-// 대기방 강퇴: 대상 목록·강퇴 창 열고 닫기·누르면 바로 강퇴
+// 대기방 강퇴: 대상 목록·강퇴 창 열고 닫기·누르면 확인 창(appConfirm) 뒤 강퇴
 // useMatchingPage가 씀, 요청 보내기·결과 확인은 인게임과 같이 쓰는 useKickPlayerRequest에 맡김
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useMatchingStore, selectRoomMembershipId } from "../store/matchingStore.js"
 import { useAuthStore } from "../../../auth/store/auth.store.js"
 import { getSocket } from "../../../../shared/socket/socketClient.js"
 import { askRoomCb } from "../socket/room.js"
-import { KICK_LOCKED_REASONS } from "../constants/roomMessages.js"
+import { KICK_LOCKED_REASONS, buildKickConfirmMessage } from "../constants/roomMessages.js"
+import { appConfirm, getAppConfirmOpenCount } from "../../../../shared/utils/appConfirm.js"
 import { captureVerificationGuard } from "../../ingame/hooks/kick/guards.js"
 import { KICK_REQUEST_STATUS, useKickPlayerRequest } from "../../ingame/hooks/useKickPlayerRequest.js"
 
@@ -95,7 +96,7 @@ export function useMatchingRoomKick({ isRoomVerified = false, roomSyncStatus = "
 
   // 보내기·결과 확인은 강퇴 요청 훅에 맡김
   const kick = useKickPlayerRequest({ buildRequest, getMembershipScopeId, verifyMembership })
-  const { reset: resetKick, status: kickStatus } = kick
+  const { reset: resetKick, status: kickStatus, kickPlayer } = kick
 
   // 강퇴 대상: 나를 뺀, 소속 id가 있는 사람
   const targets = useMemo(() => (players ?? [])
@@ -132,6 +133,59 @@ export function useMatchingRoomKick({ isRoomVerified = false, roomSyncStatus = "
   // 창 열림 값도 보내는 중·결과 확인 중엔 자격을 안 봄 (자격까지 보면 방 확인이 한 번 끊기는 순간 창이 사라짐)
   const effectiveOpen = modalOpen && (canKick || kickInProgress) && kickStatus !== KICK_REQUEST_STATUS.SUCCEEDED
 
+  // 확인 창 기다리는 동안 바뀔 수 있는 값 (await 뒤에 새 값을 보려고 ref로 둠)
+  const canKickRef = useRef(canKick)
+  const kickBusyRef = useRef(false)
+  const confirmingRef = useRef(false)
+  // 내 확인 창이 몇 번째로 연 창인지 · 지금 기다리는 확인 차례 (덮여서 버린 창의 늦은 답은 무시)
+  const confirmOpenNoRef = useRef(0)
+  const confirmTurnRef = useRef(0)
+  const kickBusy = Boolean(kickInProgress || kickStatus === KICK_REQUEST_STATUS.UNKNOWN)
+  useEffect(() => {
+    canKickRef.current = canKick
+    kickBusyRef.current = kickBusy
+  }, [canKick, kickBusy])
+
+  // 지금 내가 방에 있는 방장인지 (스토어 새 값)
+  const isHostNow = useCallback(() => {
+    const state = useMatchingStore.getState()
+    const authUuid = useAuthStore.getState().user?.uuid ?? null
+    return Boolean(state.isInRoom && authUuid && state.hostUuid === authUuid)
+  }, [])
+
+  // 줄 "추방" 누름 → 확인 창("○○ 님을 추방하시겠습니까?") → 확인이면 강퇴, 취소면 아무것도 안 함
+  // 확인 창이 떠 있으면 다시 눌러도 창 하나만 (양피지 확인 창은 겹쳐 부르면 앞 답을 버려서)
+  // 단 내 창이 다른 확인 창("다시 확인할까요" 등)에 덮였으면 답이 영영 안 옴 → 기다림을 풀고 새로 엶 (안 풀면 새로고침 전까지 추방 먹통)
+  // 확인 뒤 방장 아님·강퇴 잠김·대상이 이미 나감이면 안 보냄 (자리 번호 바뀜은 kickPlayer가 NOT_READY로 막음)
+  const requestKickConfirm = useCallback(async (picked) => {
+    if (!picked || typeof picked.uuid !== "string" || !picked.uuid) return
+    if (confirmingRef.current) {
+      if (getAppConfirmOpenCount() === confirmOpenNoRef.current) return
+      confirmingRef.current = false
+    }
+    if (!canKickRef.current || kickBusyRef.current || !isHostNow()) return
+    confirmingRef.current = true
+    confirmTurnRef.current += 1
+    const turn = confirmTurnRef.current
+    let accepted
+    try {
+      const answer = appConfirm(buildKickConfirmMessage(picked.nickname))
+      confirmOpenNoRef.current = getAppConfirmOpenCount()
+      accepted = await answer
+    } catch {
+      accepted = false
+    } finally {
+      if (confirmTurnRef.current === turn) confirmingRef.current = false
+    }
+    // 덮였다가 늦게 온 답이면 버림 (그 뒤 새로 연 창의 답만 씀)
+    if (confirmTurnRef.current !== turn) return
+    if (accepted !== true) return
+    if (!canKickRef.current || kickBusyRef.current || !isHostNow()) return
+    const stillHere = (useMatchingStore.getState().players ?? []).some((p) => p?.uuid === picked.uuid)
+    if (!stillHere) return
+    kickPlayer(picked)
+  }, [isHostNow, kickPlayer])
+
   return {
     canKick,
     isKickHost: isHost,
@@ -146,8 +200,8 @@ export function useMatchingRoomKick({ isRoomVerified = false, roomSyncStatus = "
     isKicking: kick.isSending,
     canLookupKickResult: kick.canLookupResult,
     isAwaitingKickResolution: kick.isAwaitingResolution,
-    // 줄 "추방" 누름 = 바로 강퇴 (이름은 대기방 페이지가 읽는 옛 이름 그대로)
-    requestKickConfirm: kick.kickPlayer,
+    // 줄 "추방" 누름 = 확인 창 뒤 강퇴 (PC 추방 창·모바일 추방 시트 둘 다 이 이름을 씀)
+    requestKickConfirm,
     lookupKickResult: kick.lookupResult,
   }
 }

@@ -6,11 +6,15 @@ const FORCE_LOBBY_REASONS = new Set([
     "room_deleted_event",
     "socket_stale",
     "self_left_room",
+    // 끊긴 동안 추방됨 (방 확인 답의 추방 안내), 안내는 방 목록 추방 안내 창이 띄움
+    "room_kicked",
 ])
 
 // 이유별 안내 (없으면 기본 문구)
+// room_kicked는 null (알림 창 대신 방 목록 "추방 안내" 창이 뜸, 두 번 안 뜨게)
 export function matchingRoomExitMessage(meta) {
     const reason = meta?.reason ?? null
+    if (reason === "room_kicked") return null
     if (reason === "room_deleted_event") return ROOM_MESSAGES.ROOM_DISBANDED
     if (reason === "socket_stale") return ROOM_MESSAGES.SESSION_LOST
     if (reason === "self_left_room") return ROOM_MESSAGES.SESSION_LOST

@@ -2,6 +2,7 @@
 // 판 진행 이벤트 훅이 구독 붙일 때마다 새로 만듦 (끊김 때는 판 정리 안 함, 판 정리는 판 끝·나가기·판 없음 응답만, 판 안 추방은 기능을 뺌)
 import { useMatchingStore, isCurrentRoomKickEvent } from "../../../matching/store/matchingStore.js"
 import { ROOM_MESSAGES } from "../../../matching/constants/roomMessages.js"
+import { markKickNoticeShown } from "../../../matching/utils/kickNotice.js"
 import { useInGameStore } from "../../store/ingameStore.js"
 import { useInGameEmojiBubbleStore } from "../../store/inGameEmojiBubble.store.js"
 import { createGameEndedHandler, createSessionEndFinalizer } from "../../utils/sessionEnd.js"
@@ -41,11 +42,16 @@ export function createRoomHandlers(registered, navigate) {
   })
 
   // 내가 지금 방에서 추방됨: 방 비우고, 판에도 없으면 멀티 화면으로
-  const roomKicked = (payload) => {
+  // 안내를 띄우면 서버에 받았다고 답함(ack) → 서버가 기억한 추방 안내를 지워 다시 붙어도 두 번 안 뜸
+  const roomKicked = (payload, ack) => {
     if (!isPlainObject(payload)) return
     const accountId = currentAccountId()
     if (accountId === null || payload.targetUuid !== accountId) return
     if (!isCurrentRoomKickEvent(useMatchingStore.getState(), payload)) return
+    if (typeof ack === "function") {
+      try { ack({ ok: true }) } catch { /* 답 보내기 실패는 무시 (다시 붙으면 방 확인이 안내를 받음, 같은 추방은 아래 기록으로 안 겹침) */ }
+    }
+    markKickNoticeShown(payload)
     useMatchingStore.getState().setMatchingLobbyNotice(ROOM_MESSAGES.ROOM_KICKED)
     useMatchingStore.getState().clearRoom()
     if (useInGameStore.getState().gameId !== null) return

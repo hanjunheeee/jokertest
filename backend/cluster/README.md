@@ -42,7 +42,7 @@ init 전에 붙인 처리기(bus.on·rpc.register·onStateChange·onResync)도 i
 | `nodes.isAlive(id, bootEpoch?)` | `→ bool` | bootEpoch 주면 그 부팅까지 같아야 true |
 | `nodes.setDraining(bool)` / `isDraining()` | | 하트비트에 바로 실음 |
 | `nodes.refresh()` | `→ Promise` | 목록은 하트비트마다(3초) 다시 읽음, 바로 필요하면 |
-| `directory.keys()` | `{loc,conn,connseq,room,roomcode,startedcode,game,roomsNode,lock}` 함수 묶음 | 키 이름은 이것만 써서 만들기 (prefix 붙음) |
+| `directory.keys()` | `{loc,conn,connseq,room,roomcode,startedcode,game,roomsNode,lock,kicked,kickseat}` 함수 묶음 | 키 이름은 이것만 써서 만들기 (prefix 붙음) |
 | `directory.read(key)` | `→ {available, value}` | value: JSON이면 객체, 없으면 null |
 | `directory.locate(key)` | `→ {available, value, node, alive, self}` | 값의 `node`(글자 값이면 그 글자)와 살아 있음 |
 | `directory.write(key, value, {ttlMs, nx})` | `→ bool` | nx = 없을 때만 (방 코드 잡기). 켤 때 정리 목록에 남음 |

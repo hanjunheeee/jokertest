@@ -1,16 +1,17 @@
 // 카톡형 채팅방 한 줄 목록 만들기: 채팅 말·시스템 알림·이모티콘을 시각 순으로 섞음
 // useTalkFeed가 씀, 순수 함수라 tests/talk에서 바로 시험
 
-// 밤 같은 직업 채널 (광대만 붉은 말풍선, 나머지 직업 밤 채팅은 낮과 같음)
+// 밤 같은 직업 채널 (남의 말 말풍선이 직업마다 다른 색, 2026-12-18 사용자 결정)
 const NIGHT_ROLE_CHANNELS = new Set(["JOKER", "DOCTOR", "GUARD", "WITCH_HUNTER"])
 
-// 줄 모양: 채널 기준 (DEAD=회색, JOKER=붉음, 그 외 밤·낮=밝은 말풍선)
+// 줄 모양: 채널 기준 (DEAD=회색, JOKER=붉음, 의사·경비원·마녀사냥꾼=nightRole로 직업 색, 낮=밝은 말풍선)
+// 예: 채널 "GUARD" → { joker: false, dead: false, nightRole: "GUARD" }
 function lineLook(message, joker) {
-    if (message.channel === "DEAD") return { joker: false, dead: true }
-    if (message.channel === "JOKER") return { joker: true, dead: false }
-    if (message.channel === "DAY") return { joker: false, dead: false }
-    if (NIGHT_ROLE_CHANNELS.has(message.channel)) return { joker: false, dead: false }
-    return { joker: false, dead: false }
+    if (message.channel === "DEAD") return { joker: false, dead: true, nightRole: null }
+    if (message.channel === "JOKER") return { joker: true, dead: false, nightRole: "JOKER" }
+    if (message.channel === "DAY") return { joker: false, dead: false, nightRole: null }
+    if (NIGHT_ROLE_CHANNELS.has(message.channel)) return { joker: false, dead: false, nightRole: message.channel }
+    return { joker: false, dead: false, nightRole: null }
 }
 
 // 시각이 이상하면 맨 뒤로 (정렬은 같은 시각끼리 들어온 순서 유지)

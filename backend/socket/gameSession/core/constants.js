@@ -60,6 +60,11 @@ const ROLE_REVEAL_DEADLINE_MS = 10000
 // 판 중 산 사람이 끊기면 기다려 주는 시간 60초: 서버가 끊김을 알아챈 때부터 셈, 단계가 바뀌어도 그대로 (사용자 결정 2026-11-16)
 const DISCONNECT_GRACE_MS = 60000
 
+// 빈 차례(그 직업 산 사람 0명) "고른 척" 시각: 차례 열린 뒤 2~10초 무작위에 진짜 다 고름처럼 마감 5초 당김 (사용자 결정 2026-12-17, 안 C)
+// 예 무작위 0 → 2초에 "[5초 뒤 마감]" → 7초에 닫힘 / 무작위 1 → 10초 → 15초
+const EMPTY_TURN_FAKE_PICK_MIN_MS = 2000
+const EMPTY_TURN_FAKE_PICK_MAX_MS = 10000
+
 // 타이머 쪽 판정·확정 실패 때 다시 해 보기: 1초 간격 최대 5번 (그사이 겹친 요청이 끝나면 풀림)
 const PHASE_RETRY_DELAY_MS = 1000
 const PHASE_RETRY_MAX = 5
@@ -79,6 +84,8 @@ module.exports = {
     NIGHT_TURN_STAGES,
     ROLE_REVEAL_DEADLINE_MS,
     DISCONNECT_GRACE_MS,
+    EMPTY_TURN_FAKE_PICK_MIN_MS,
+    EMPTY_TURN_FAKE_PICK_MAX_MS,
     PHASE_RETRY_DELAY_MS,
     PHASE_RETRY_MAX,
 }

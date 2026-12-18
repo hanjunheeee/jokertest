@@ -2,6 +2,7 @@
 // run 시계·타이머 함수 고르기·끄기·밤 턴 시간 정하기 + 마감 때 기권 채우기, 밤 턴·낮·끊김 유예 run이 같이 씀
 const gameSessionCore = require('../../../game-core/gameSession')
 const { isolate } = require('../../common/isolate')
+const { EMPTY_TURN_FAKE_PICK_MIN_MS, EMPTY_TURN_FAKE_PICK_MAX_MS } = require('./constants')
 const { isE2eHooksEnabled } = require('../../../config/e2eHooks')
 const e2eTimers = require('../../e2e/timers')
 
@@ -31,11 +32,14 @@ function clearRunTimer(run) {
     }
 }
 
-// 산 행동자 없는 턴도 바로 안 끝내고 턴 길이의 20~60% 무작위 뒤 끝냄 (역할 전멸이 새지 않게)
-function computeEmptyTurnDelayMs(durationMs, randomFn = Math.random) {
+// 빈 턴 "고른 척" 시각: 턴 열린 뒤 2~10초 무작위 (역할 전멸이 새지 않게, 사용자 결정 2026-12-17)
+// 차례 길이와 상관없음, 남은 시간이 5초 이하면 당김 없이 원래 마감은 부르는 쪽(밤 턴)이 진짜 당김 규칙으로 정함
+// 예 무작위 0 → 2000, 0.5 → 6000, 1 → 10000 (숫자 아님·범위 밖이면 0~1로 자름)
+function computeEmptyTurnDelayMs(randomFn = Math.random) {
     const raw = Number(randomFn())
     const bounded = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 1) : 0
-    return Math.floor(durationMs * (0.2 + bounded * 0.4))
+    const span = EMPTY_TURN_FAKE_PICK_MAX_MS - EMPTY_TURN_FAKE_PICK_MIN_MS
+    return EMPTY_TURN_FAKE_PICK_MIN_MS + Math.floor(span * bounded)
 }
 
 // 역할 턴 길이: 시험 주입 → 방 설정 역할별 → 방 설정 밤 공통 → 기본값 순서

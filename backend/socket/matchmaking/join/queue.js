@@ -14,6 +14,7 @@ const { INIT_SETTINGS_VERSION } = require('../settings/receipts')
 const { buildRoomPayload } = require('../room/view')
 const { ROLE_COMPOSITION_MODES, getRecommendedRoleCounts } = require('../../../game-core/core/rules/roleComposition')
 const cluster = require('../../../cluster')
+const { forgetKickNotice } = require('../room/kickNotice')
 
 // 빠른 매칭 줄은 Node마다 따로라 Node 여러 개(REDIS_URL 있음)면 끔, 켜 놨으면 처음 한 번 경고 (MN-028)
 let clusterWarned = false
@@ -118,7 +119,11 @@ function openMatchedRoom(io, queuedPlayers, roomSize) {
         settingsVersion: INIT_SETTINGS_VERSION,
     }
     gameRooms.set(roomId, room)
-    players.forEach((p) => playerRoom.set(p.uuid, roomId))
+    players.forEach((p) => {
+        playerRoom.set(p.uuid, roomId)
+        // 새 방에 앉음 → 앞 방 추방 안내 버림
+        forgetKickNotice(p.uuid)
+    })
 
     const payload = buildRoomPayload(room)
 

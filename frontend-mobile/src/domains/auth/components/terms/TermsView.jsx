@@ -8,7 +8,8 @@ import { PARCHMENT_ALERT_MSG_CLASS } from "@m/shared/ui/modal/parchment/parchmen
 import { DIALOG_META_CLASS, TEXT_BTN_CLASS } from "@m/shared/ui/modal/textDialogStyle.js"
 
 const COMPACT_BTN = "!w-[6.6rem]"
-const COMPACT_LABEL = "px-0.5 !text-[0.84rem] leading-none whitespace-nowrap"
+// 작은 글(0.84rem)은 위 여백 0이 단추 가운데 (확인 단추 기본 위 여백 0.18em을 빼서 전 자리 그대로)
+const COMPACT_LABEL = "px-0.5 !pt-0 !text-[0.84rem] leading-none whitespace-nowrap"
 
 const BODY_PANEL_CLASS =
     "max-h-[min(44svh,22rem)] w-full min-h-0 overflow-y-auto overscroll-contain whitespace-pre-wrap px-0.5 py-1 text-left font-subheading font-semibold leading-relaxed text-[#2a1208] app-text-scaled [--app-text-size:0.86rem] land:max-h-[min(52svh,26rem)]"

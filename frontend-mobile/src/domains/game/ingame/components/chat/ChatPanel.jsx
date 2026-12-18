@@ -10,15 +10,10 @@ import ExpandButton from "./ExpandButton.jsx"
 import FrameSlice from "./FrameSlice.jsx"
 import MessageList from "./MessageList.jsx"
 import { selectTribunalPresentationOpen } from "@m/domains/game/ingame/utils/tribunalOpen.js"
-import {
-    DEAD_CHAT_BADGE_CLASS,
-    DEAD_CHAT_BADGE_TEXT,
-    FRAME_ROOT_CLASS,
-    FRAME_SLICE,
-    listInsetStyle,
-} from "./chatStyle.js"
+import { FRAME_ROOT_CLASS, FRAME_SLICE, listInsetStyle } from "./chatStyle.js"
 
 // 넓은 배치(폰 가로·태블릿) 전용: 목록 + 입력 줄 이어 붙여 데스크톱 틀 한 장 모양 (폰 세로는 TalkLayout)
+// "죽은 사람끼리" 표시는 모든 배치에서 없음 (2026-12-18 사용자 결정), 죽은 사람 채팅 자체는 세션이 그대로 고름
 export default function ChatPanel() {
     const session = useInGameChatSessionContext()
     const tribunalOpen = useInGameStore(selectTribunalPresentationOpen)
@@ -48,13 +43,6 @@ export default function ChatPanel() {
                 <div className="relative min-h-0 flex-1 overflow-hidden">
                     <FrameSlice slice={slice} />
                     <MessageList messages={session.messages} insetStyle={insetStyle} />
-                    {session.isDeadChat ? (
-                        <div className="pointer-events-none absolute" style={insetStyle}>
-                            <p className={DEAD_CHAT_BADGE_CLASS} data-dead-chat-badge="" data-dead-chat-banner="">
-                                {DEAD_CHAT_BADGE_TEXT}
-                            </p>
-                        </div>
-                    ) : null}
                     <ExpandButton onOpen={openCloseup} />
                 </div>
                 <Composer

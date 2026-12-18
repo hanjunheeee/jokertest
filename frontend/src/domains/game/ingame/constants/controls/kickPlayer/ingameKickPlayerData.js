@@ -4,7 +4,7 @@
 export const INGAME_KICK_PLAYER_MODAL_COPY = {
   title: "플레이어 추방",
   subtitle: "추방할 플레이어를 선택하세요.",
-  notice: "추방을 누르면 확인 없이 바로 내보냅니다.",
+  notice: "추방을 누르면 한 번 더 확인한 뒤 내보냅니다.",
   kickActionLabel: "추방",
   pendingLabel: "보내는 중",
   pendingAriaLabel: "추방 보내는 중",

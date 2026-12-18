@@ -4,6 +4,11 @@ import InGameParchmentPanelBase from "@/domains/game/ingame/components/parchment
 import PublicAsset from "@/shared/ui/PublicAsset.jsx"
 import RoomSetupTipTitle from "./RoomSetupTipTitle.jsx"
 import {
+  ROOM_SETUP_TIP_HEADING,
+  ROOM_SETUP_TIP_LEGEND,
+  ROOM_SETUP_TIP_LINES,
+} from "../../constants/roomSetupTipContent.js"
+import {
   ROOM_SETUP_TIP_ANCHOR_INLINE_CLASS,
   ROOM_SETUP_TIP_ANCHOR_PC_CLASS,
   ROOM_SETUP_TIP_BODY_CLASS,
@@ -58,7 +63,11 @@ export default function RoomSetupTipHoverGuide({ placement = "corner" } = {}) {
           >
             <InGameParchmentPanelBase {...ROOM_SETUP_TIP_POPOVER_PARCHMENT}>
               <RoomSetupTipTitle layout="popover" />
-              <div className={ROOM_SETUP_TIP_BODY_CLASS} data-room-setup-tip-body="" />
+              <div className={ROOM_SETUP_TIP_BODY_CLASS} data-room-setup-tip-body="">
+                <p>{ROOM_SETUP_TIP_HEADING}</p>
+                {ROOM_SETUP_TIP_LINES.map((line) => <p key={line.maxPlayers}>{line.text}</p>)}
+                <p>{ROOM_SETUP_TIP_LEGEND}</p>
+              </div>
             </InGameParchmentPanelBase>
           </div>
         </div>

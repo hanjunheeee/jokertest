@@ -1,7 +1,7 @@
 // 점검 대기방 닫기 파일, 점검 시작 시각에 이 Node 대기방 전부 닫고 방 사람들을 로비로
 // 점검 시계(services/ops/maintenanceClock.js)가 부름, 방장 방 지우기(host.js handleDeleteRoom)와 같은 정리 + room_deleted에 code·message만 더함
 const channelMembership = require('../../channelMembership')
-const { playerRoom, gameRooms } = require('../core/state')
+const { playerRoom, gameRooms, presenceConfirmedTick } = require('../core/state')
 const { cancelRoomRetention } = require('./leave')
 const { disposeRoom } = require('./dispose')
 const { emitPublicRoomList } = require('./view')
@@ -16,7 +16,10 @@ function closeRoom(io, roomId, room, payload) {
     const memberUuids = [...room.players.keys()]
     for (const uuid of memberUuids) {
         // 다른 방으로 이미 옮긴 사람 기록은 안 지움
-        if (playerRoom.get(uuid) === roomId) playerRoom.delete(uuid)
+        if (playerRoom.get(uuid) === roomId) {
+            playerRoom.delete(uuid)
+            presenceConfirmedTick.delete(uuid)
+        }
         cancelRoomRetention(uuid)
     }
     disposeRoom(roomId, MAINTENANCE_CODE)

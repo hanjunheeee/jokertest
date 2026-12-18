@@ -1,7 +1,7 @@
 // 판 띄우기 파일
 // 검사 끝난 방으로 판 만들기(판 골드 값·추방 횟수 옮겨 담음) → 방 지우기(코드 키는 판 동안 잡아 둠) → 시작 방송 → 옛 판에서 뺀 죽은 사람 알리기, start.js handleStartGame이 부름 (지도 02)
 const gameSession = require('../../../game-core/gameSession')
-const { playerRoom } = require('../core/state')
+const { playerRoom, presenceConfirmedTick } = require('../core/state')
 const { deps } = require('../core/deps')
 const { resolveParticipantSockets } = require('./membership')
 const { disposeRoom } = require('./dispose')
@@ -123,7 +123,11 @@ function commitLaunch(room, roomId, captured, session, respond) {
             : new Map()
         session.emojiRateLimit = new Map()
         if (session.returnRoomSource) session.returnRoomSource.kickCounts = copyRoomKicks(room)
-        room.players.forEach((_, u) => playerRoom.delete(u))
+        // 방 확인 순번 칸도 같이 지움 (나가기만 지우고 시작·삭제·점검 닫기는 안 지워 사람마다 쌓였음, 2026-12-17)
+        room.players.forEach((_, u) => {
+            playerRoom.delete(u)
+            presenceConfirmedTick.delete(u)
+        })
         holdRoomCodeForGame(room)
         disposeRoom(roomId, 'ROOM_STARTED')
         rememberStartedRoom(room, session.id)

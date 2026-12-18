@@ -15,6 +15,7 @@ const { generateUniqueRoomCode } = require('../../../utils/roomCode')
 const { isRoomRoutingEnabled, rejectCreateOnDrainingNode } = require('../cluster/roomRouting')
 const { reserveRoomCode, releaseRoomCode } = require('../cluster/roomDirectory')
 const { logMatchingFlow } = require('../debug/matchingFlowLog')
+const { forgetKickNotice } = require('../room/kickNotice')
 
 // 기다리는 사이 바뀌었을 때 거절 문구 (채널 넣기 전·뒤 둘 다 씀)
 const DISCONNECTED_MESSAGE = '연결이 끊어져 방을 생성하지 못했습니다.'
@@ -181,6 +182,8 @@ function registerRoom(io, socket, uuid, room) {
     room.players.get(uuid).membershipId = kickReceiptStore.nextMembershipId()
     gameRooms.set(room.id, room)
     playerRoom.set(uuid, room.id)
+    // 새 방에 앉음 → 앞 방 추방 안내 버림
+    forgetKickNotice(uuid)
     socket.data.activeRoomId = room.id
     emitPublicRoomList(io)
 }

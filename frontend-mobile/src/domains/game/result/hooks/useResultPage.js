@@ -22,12 +22,21 @@ export function useResultPage() {
     const live = useGameResultData()
     const preview = useGameResultPreview()
     // "로비로" 실패 안내는 단추 줄 위에 인라인으로 그리므로 알림 창은 끔
-    const { requestExit, exitStatus, exitErrorCode, isExitPending } =
+    const { requestExit, exitStatus, exitErrorCode, exitAttemptId, isExitPending } =
         useInGameExit({ destination: "/lobby", alertExitFailure: false })
     const { requestReturnToMatching, isReturning, returnError, clearReturnError } =
         useGameResultReturnToMatching()
     const { closesAt } = useGameResultCloseTimer()
     const [noticeSource, setNoticeSource] = useState(null)
+    // 폰 뒤로 가기(useBlocker)가 requestExit를 불러도 실패 안내가 보이게 시도 번호 바뀜을 따라감 (데스크톱 useResultLeave와 같음, 2026-12-17)
+    const [seenExitAttemptId, setSeenExitAttemptId] = useState(exitAttemptId)
+    if (exitAttemptId !== seenExitAttemptId) {
+        setSeenExitAttemptId(exitAttemptId)
+        if (exitAttemptId > 0) setNoticeSource("exit")
+    }
+    useEffect(() => {
+        if (exitAttemptId > 0) clearReturnError()
+    }, [exitAttemptId, clearReturnError])
     const exitNotice = selectResultExitFailureNotice(exitStatus, exitErrorCode)
     const leaveNotice = { exit: exitNotice, return: returnError }[noticeSource] ?? null
 

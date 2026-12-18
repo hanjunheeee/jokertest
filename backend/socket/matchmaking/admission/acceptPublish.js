@@ -13,6 +13,7 @@ const { removePublished } = require('./release')
 const { isCanonicalOrUnknown } = require('../room/membership')
 const { detachUnlessSeated } = require('./acceptContext')
 const { reservedSeatsFor, claimHostIfVacant } = require('../room/returnRoom')
+const { forgetKickNotice } = require('../room/kickNotice')
 
 // 명단 넣기: 영수증 트랜잭션 안에서 불림, await 없이 다 다시 보고 넣음 (지도 23-⑨)
 function createPublish(ctx, room, player) {
@@ -47,6 +48,8 @@ function createPublish(ctx, room, player) {
         attempt.publicationMembershipId = player.membershipId
         current.players.set(uuid, player)
         playerRoom.set(uuid, current.id)
+        // 다시 앉음 → 앞 방 추방 안내 버림
+        forgetKickNotice(uuid)
         attempt.phase = 'published'
         publishedAdmissions.set(uuid, attempt)
         // 복귀 대기방 예약 방장이거나 빈 채 남은 방에 처음 들어오면 이 사람이 방장

@@ -8,8 +8,10 @@ import {
   FRAME_CLASS,
 } from "../../ingame/constants/parchment/ingameParchmentLayout.js"
 
+// PC 호버 양피지 본문 칸: 정원별 추천 구성 8줄(머리 1 + 5~10명 6 + 풀이 1)이 양피지 그림 안에 다 들게
+// 글 15px·줄 간격 1.25, 아래 여백 12% (양피지 그림 아래 끝 ≈ 틀 높이 84%)
 const POPOVER_CONTENT_CLASS =
-  `absolute inset-0 flex flex-col items-center justify-start gap-2 overflow-y-auto overscroll-contain px-[16%] pt-[14%] pb-[16%] text-center text-[#3a1a0c] ${CUSTOM_SCROLLBAR_HIDE_NATIVE_CLASS}`
+  `absolute inset-0 flex flex-col items-center justify-start gap-2 overflow-y-auto overscroll-contain px-[16%] pt-[14%] pb-[12%] text-center text-[0.9375rem] leading-[1.25] text-[#3a1a0c] ${CUSTOM_SCROLLBAR_HIDE_NATIVE_CLASS}`
 
 export const ROOM_SETUP_TIP_BUTTON_SRC = "/button/퀘스천마크 버튼.png"
 
@@ -64,9 +66,9 @@ export const ROOM_SETUP_TIP_LIST_SHIFT_PC_CLASS =
 export const ROOM_SETUP_TIP_LIST_SHIFT_MOBILE_CLASS =
   "!pt-[clamp(2.45rem,3.65vh,3.05rem)]"
 
-// PC 호버 시 아이콘 왼쪽에 뜨는 양피지 (전체 화면 모달보다 작게)
+// PC 호버 시 아이콘 옆에 뜨는 양피지 (전체 화면 모달보다 작게), 8줄이 들게 34rem (1280×720은 72svh로 줄어듦)
 export const ROOM_SETUP_TIP_POPOVER_FRAME_CLASS =
-  "pointer-events-auto relative aspect-[3/2] w-[min(26rem,42vw,54svh)] select-none"
+  "pointer-events-auto relative aspect-[3/2] w-[min(34rem,55vw,72svh)] select-none"
 
 export const ROOM_SETUP_TIP_POPOVER_FALLBACK_FRAME_CLASS =
   "pointer-events-auto relative w-[min(26rem,42vw)] rounded-lg border border-[#6b4321] bg-gradient-to-b from-[#f3e5bd] via-[#e7d19f] to-[#c9a05f] shadow-[0_16px_48px_rgba(0,0,0,0.45)]"
@@ -79,7 +81,7 @@ export const ROOM_SETUP_TIP_POPOVER_WRAP_CLASS =
 
 export const ROOM_SETUP_TIP_POPOVER_PANEL_CLASS = "pointer-events-auto relative"
 
-// 모바일·PC 공통 본문 자리 (지금은 비움)
+// 모바일·PC 공통 본문 자리 (글은 roomSetupTipContent.js 정원별 추천 구성)
 export const ROOM_SETUP_TIP_BODY_CLASS = "min-h-[1.5rem] w-full shrink-0"
 
 // PC 호버 팝오버는 InGameParchmentPanelBase 기본 틀을 축소판으로 덮어씀

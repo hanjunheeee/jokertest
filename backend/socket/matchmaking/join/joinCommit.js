@@ -5,6 +5,7 @@ const channelMembership = require('../../channelMembership')
 const { playerRoom } = require('../core/state')
 const { detachSocketFromChannel, isSeatedInRoom, isCanonicalSocket, hasRoomMembership, hasLiveGameMembership } = require('../room/membership')
 const { buildRoomPayload, computeCanStart, emitPublicRoomList } = require('../room/view')
+const { forgetKickNotice } = require('../room/kickNotice')
 
 // 이 입장 하나의 채널 다루기 묶음: 방송 제외 걸기·풀기, 채널 떼기
 function createJoinChannelGuard(io, socket, uuid) {
@@ -48,6 +49,8 @@ function commitJoinedPlayer(io, socket, uuid, room, { user, accountProfile, onSe
     }
     room.players.set(uuid, player)
     playerRoom.set(uuid, room.id)
+    // 다시 앉음 → 앞 방 추방 안내 버림 (나중에 엉뚱하게 안 뜨게)
+    forgetKickNotice(uuid)
     progress.committed = true
     socket.data.activeRoomId = room.id
 

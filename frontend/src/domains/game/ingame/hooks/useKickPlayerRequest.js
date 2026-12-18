@@ -1,4 +1,4 @@
-// 추방 요청 훅: 누르면 바로 보내기 → 결과(성공·실패·모름) 상태, 결과 다시 묻기
+// 추방 요청 훅: 보내기 → 결과(성공·실패·모름) 상태, 결과 다시 묻기
 // 대기방 추방 훅(useMatchingRoomKick)이 사용 (판 안 추방은 기능을 뺌), 보내기는 socket/kick.js (확인·조회는 hooks/kick/)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { getSocket } from "../../../../shared/socket/socketClient.js"
@@ -69,7 +69,7 @@ export function useKickPlayerRequest({
     setErrorCode(null)
   }, [authUuid, applyStatus])
 
-  // 줄의 "추방"을 누르면 바로 보냄 (확인 단계 없음, 2026-11-16 결정)
+  // 보내기 (확인 창은 부르는 쪽 useMatchingRoomKick이 먼저 띄움, 2026-12 사용자 요청)
   // 보내는 중·결과 모름(잠금)·소속 다시 확인 기다리는 중이면 막기 (두 번 빠르게 눌러도 한 번만 가게)
   const kickPlayer = useCallback((picked) => {
     // 대상 uuid·소속 id가 없으면 안 받음

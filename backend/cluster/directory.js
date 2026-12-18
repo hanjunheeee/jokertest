@@ -10,6 +10,8 @@ const TTL = Object.freeze({
     startedcode: 30 * 60 * 1000,
     game: 6 * 60 * 60 * 1000,
     roomsNode: 15 * 1000,
+    // 끊긴 동안 추방 안내 (다시 붙어 한 번 받을 때까지, 영원히 안 남게)
+    kicked: 10 * 60 * 1000,
 });
 // 이 Node가 쓴 키 목록 수명 (가장 긴 키 수명과 같게)
 const TRACK_TTL_MS = 24 * 60 * 60 * 1000;
@@ -25,6 +27,9 @@ const createKeys = (prefix) => Object.freeze({
     game: (gameId) => `${prefix}:game:${gameId}`,
     roomsNode: (nodeId) => `${prefix}:rooms:node:${nodeId}`,
     lock: (name) => `${prefix}:lock:${name}`,
+    kicked: (uuid) => `${prefix}:kicked:${uuid}`,
+    // 추방 안내 읽을 때 낡은 것 거르는 앉은 시각 (수명은 kicked와 같음)
+    kickseat: (uuid) => `${prefix}:kickseat:${uuid}`,
 });
 
 // 값 바꾸기: 객체는 JSON, 글자는 그대로 / 읽을 때 JSON처럼 보이면 풀어 봄

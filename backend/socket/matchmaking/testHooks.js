@@ -23,6 +23,7 @@ const { resetRoomPresenceTick } = require('./room/leave')
 const { __resetEntryLimitsForTests } = require('./join/entryLimits')
 const { __resetReturnRoomsForTests } = require('./room/returnRoom')
 const { __resetRoomDirectoryForTests } = require('./cluster/roomDirectory')
+const { __resetKickNoticesForTests } = require('./room/kickNotice')
 
 // 시험용: 장부·영수증·제외 기록·판 끝 뒤 다시 연 방 기록·잡아 둔 방 코드 전부 비우고 끊김 예약 타이머 끔 (세대 번호 장부는 그대로)
 function __resetStateForTests() {
@@ -43,6 +44,7 @@ function __resetStateForTests() {
     __resetEntryLimitsForTests()
     __resetReturnRoomsForTests()
     __resetRoomDirectoryForTests()
+    __resetKickNoticesForTests()
 }
 
 // 시험용: 15초 안 기다리고 끊김 빼기 예약 바로 실행

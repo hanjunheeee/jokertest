@@ -20,6 +20,7 @@ import { ROOM_MESSAGES } from '../../constants/roomMessages.js'
 import { onConnection } from '../../socket/events.js'
 import { askRoom } from '../../socket/room.js'
 import { traceMatchingFlow } from '../../debug/matchingFlowTrace.js'
+import { acceptRoomCheckKickNotice } from '../../utils/kickNotice.js'
 
 // 방 확인 효과 (소켓·방 삭제 콜백 바뀌면 다시 붙음)
 export function useRoomCheck(ctx, socket, onRoomDeleted) {
@@ -54,6 +55,8 @@ export function useRoomCheck(ctx, socket, onRoomDeleted) {
     const advance = () => { applyGenRef.current += 1 }
     // 다시 확인할지 묻는 창은 한 번만 (확인 성공·재연결 때 다시 풂)
     let prompted = false
+    // 서버가 끊긴 동안 추방됐다고 알려 줌 (낡은 답의 안내는 안 받음 → 서버가 지우지 않아 다음 확인에 또 옴)
+    let kickedWhileAway = false
 
     // 진행 중 확인 무효화, 재시도 타이머 지움
     const stopCheck = () => {
@@ -140,7 +143,7 @@ export function useRoomCheck(ctx, socket, onRoomDeleted) {
       }
 
       inFlight = true
-      askRoom(reqSocket)
+      askRoom(reqSocket, { kickNotice: true })
         .then((response) => {
           // 마지막으로 보낸 확인의 응답일 때만 진행 중 표시 끔
           if (ver === reqVer) inFlight = false
@@ -165,6 +168,9 @@ export function useRoomCheck(ctx, socket, onRoomDeleted) {
             return
           }
 
+          // 끊긴 동안 추방됨: 방 목록 안내 글로 남기고 서버에 받았다고 알림 (낡은 답은 위에서 버림)
+          if (acceptRoomCheckKickNotice(response, useAuthStore.getState().user?.uuid === reqUuid, reqSocket)) kickedWhileAway = true
+
           // 방 있음: 확인된 방으로 넣음 (목록에 내 자리 없으면 방 없음과 같이 처리)
           if (response.room) {
             const seatedUuid = useAuthStore.getState().user?.uuid ?? null
@@ -185,6 +191,7 @@ export function useRoomCheck(ctx, socket, onRoomDeleted) {
               return
             }
             serverConfirmedRoom = true
+            kickedWhileAway = false
             traceMatchingFlow("room_check_verified", { roomId: response.room.roomId ?? response.room.id })
             applyVerified(() => {
               useMatchingStore.getState().setRoom(response.room)
@@ -210,7 +217,8 @@ export function useRoomCheck(ctx, socket, onRoomDeleted) {
           }
 
           // 클라에는 방이 있는데 서버만 아직 없음: 바로 목록으로 보내지 않고 잠깐 재확인
-          if ((reqRoomId || clientInRoom) && emptyRetryCount < EMPTY_ROOM_MAX_RETRIES) {
+          // (끊긴 동안 추방됐으면 서버가 뺐다고 확정 → 재확인·아래 미룸 없이 바로 비우고 room_kicked로 나감, 알림 창 대신 추방 안내 창)
+          if (!kickedWhileAway && (reqRoomId || clientInRoom) && emptyRetryCount < EMPTY_ROOM_MAX_RETRIES) {
             retryTimer = window.setTimeout(() => {
               retryTimer = null
               attempt(id, retryCount, emptyRetryCount + 1)
@@ -220,12 +228,12 @@ export function useRoomCheck(ctx, socket, onRoomDeleted) {
 
           // 방 없음: 방 비우고 나감 (아래 두 경우는 잠시 뒤 다시 확인)
           // 시작 직후: 서버 방은 없어졌는데 game_started가 뒤따를 수 있음 (방을 먼저 비우면 안 됨)
-          if (ctx.startingRef.current) {
+          if (!kickedWhileAway && ctx.startingRef.current) {
             traceMatchingFlow("room_check_defer_clear", { reason: "starting_ref", reqRoomId })
             scheduleRecheck()
             return
           }
-          if (useMatchingStore.getState().roomLocalTrustUntil > Date.now()) {
+          if (!kickedWhileAway && useMatchingStore.getState().roomLocalTrustUntil > Date.now()) {
             const trustUntil = useMatchingStore.getState().roomLocalTrustUntil
             traceMatchingFlow("room_check_defer_clear", { reason: "local_trust", reqRoomId, trustUntil })
             scheduleRecheck()
@@ -238,7 +246,9 @@ export function useRoomCheck(ctx, socket, onRoomDeleted) {
           })
           applyVerified(() => useMatchingStore.getState().clearRoom())
           advance()
-          if (hadRoom) onRoomDeleted?.({ reason: "room_check_empty", trustUntil, reqRoomId, serverConfirmedRoom })
+          if (hadRoom || kickedWhileAway) {
+            onRoomDeleted?.({ reason: kickedWhileAway ? "room_kicked" : "room_check_empty", trustUntil, reqRoomId, serverConfirmedRoom })
+          }
         })
         .catch(() => {
           // 응답 못 받으면(시간 초과 등) 실패

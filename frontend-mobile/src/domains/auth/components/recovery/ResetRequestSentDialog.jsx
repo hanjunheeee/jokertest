@@ -12,7 +12,8 @@ import SheetPortal from "@m/shared/ui/sheet/SheetPortal.jsx"
 const VARIANT = getInGameParchmentModalVariant("gameStartBlocked")
 const toFixed = (className) => className.replace(/^absolute /, "fixed ")
 const COMPACT_BTN = "!w-[6.6rem]"
-const COMPACT_LABEL = "px-0.5 !text-[0.84rem] leading-none whitespace-nowrap"
+// 작은 글(0.84rem)은 위 여백 0이 단추 가운데 (확인 단추 기본 위 여백 0.18em을 빼서 전 자리 그대로)
+const COMPACT_LABEL = "px-0.5 !pt-0 !text-[0.84rem] leading-none whitespace-nowrap"
 
 // 확인은 닫기만, 다시 보내기는 1분 대기 뒤 활성화함
 export default function ResetRequestSentDialog({

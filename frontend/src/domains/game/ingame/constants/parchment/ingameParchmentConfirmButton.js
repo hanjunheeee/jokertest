@@ -11,8 +11,9 @@ export const PARCHMENT_CONFIRM_LABEL = "확인"
 export const IMG_CLASS =
   "block h-auto w-full select-none"
 
+// 글자 세로 자리: 이 글꼴은 14.72px에서 글자가 줄 가운데보다 약 1~2px 위에 그려짐 → 위 여백 0.2em만 둬 그림 면 가운데로 내림
 export const LABEL_CLASS =
-  "pointer-events-none absolute inset-0 flex items-center justify-center pb-[2%] pt-[clamp(0.07rem,0.23vw,0.12rem)] font-subheading text-[clamp(0.78rem,1.85vw,0.92rem)] font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.75)]"
+  "pointer-events-none absolute inset-0 flex items-center justify-center pt-[0.2em] font-subheading text-[clamp(0.78rem,1.85vw,0.92rem)] font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.75)]"
 
 // 버튼 틀 (바짝 붙임 / 띄우고 포커스 테두리)
 const BASE_CLASS =

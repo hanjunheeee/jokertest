@@ -6,7 +6,7 @@ const { isolate, isolateWithError } = require('../../common/isolate')
 const { PHASE_RETRY_DELAY_MS, PHASE_RETRY_MAX } = require('../core/constants')
 const { dayPhaseRuns } = require('../core/state')
 const { pickRequesterUuid } = require('../core/requester')
-const { pickTimerFns, clearRunTimer, fillAbstentions } = require('../core/timers')
+const { pickTimerFns, setRunTimer, clearRunTimer, fillAbstentions } = require('../core/timers')
 const { detachGracesIfEnded, getDisconnectGraceRun } = require('../connection/grace')
 const { isUuidConnected } = require('../connection/ownership')
 const { emitToGameChannel, deliverToParticipants } = require('../delivery/broadcast')
@@ -15,9 +15,10 @@ const { startTribunalTimer, stopTribunalTimer } = require('./tribunal')
 const { hasAllSubmitted, pullRunDeadline, announceSettleStarted } = require('./settle')
 
 // 낮 단계 방송, 던져도 타이머 진행은 계속
-function emitDayPhaseEvent(run, event, payload) {
+// 방송 내용 만들기도 감쌈 (타이머 콜백 안이라 밖에서 던지면 프로세스가 꺼짐, 2026-12-17)
+function emitDayPhaseEvent(run, event, buildPayload) {
     isolate('[낮 페이즈 방송 실패]', { code: 'DELIVERY_ERROR', event, gameId: run.session.id },
-        () => emitToGameChannel(run.io, run.session, event, payload))
+        () => emitToGameChannel(run.io, run.session, event, buildPayload()))
 }
 
 // 지금 판이 낮이고 타이머 걸 때 적어 둔 날짜·낮 단계·투표 라운드 그대로인지
@@ -75,10 +76,8 @@ function scheduleDayPhaseTimer(run) {
     run.deadline = run.nowFn() + durationMs
     // 판에도 마감 시각 적어 둠 (방송·스냅샷이 화면 타이머용으로 실음)
     session.dayPhaseDeadline = run.deadline
-    run.timerId = run.setTimeoutFn(
-        isVote ? () => expireDayVote(run) : () => expireDayDiscussion(run),
-        durationMs,
-    )
+    // 진짜 타이머면 unref (서버 끌 때 마감 타이머가 종료를 안 막게)
+    setRunTimer(run, isVote ? () => expireDayVote(run) : () => expireDayDiscussion(run), durationMs)
 }
 
 // 토론 마감: 투표 단계로 넘기고 투표 타이머 걸기, 그다음 방송 (새 마감 시각 실으려고)
@@ -93,7 +92,7 @@ function expireDayDiscussion(run) {
     if (!entered) return
 
     scheduleDayPhaseTimer(run)
-    emitDayPhaseEvent(run, 'day_phase_changed', gameSessionCore.buildDayPhaseChangedPayload(session))
+    emitDayPhaseEvent(run, 'day_phase_changed', () => gameSessionCore.buildDayPhaseChangedPayload(session))
 }
 
 // 그 사람이 끊겨 60초 기다리는 중인지 (유예가 걸려 있고 아직 안 붙음, 유예 만료가 보는 것과 같은 기준)
@@ -111,7 +110,7 @@ function retryDayVoteLater(run, label) {
     }
     run.retries = (run.retries ?? 0) + 1
     clearRunTimer(run)
-    run.timerId = run.setTimeoutFn(() => expireDayVote(run), PHASE_RETRY_DELAY_MS)
+    setRunTimer(run, () => expireDayVote(run), PHASE_RETRY_DELAY_MS)
 }
 
 // 투표 마감: 안 낸 사람 기권으로 채우고 판정·방송, 다음 단계 타이머로 (지도 04-⑥)
@@ -176,7 +175,7 @@ function settleDayVoteIfComplete(gameId) {
     // 판에도 당긴 마감 적어 둠 (새로고침 스냅샷이 줄어든 남은 시간 보임)
     session.dayPhaseDeadline = pulled.deadline
     run.retries = 0
-    run.timerId = run.setTimeoutFn(() => expireDayVote(run), pulled.delayMs)
+    setRunTimer(run, () => expireDayVote(run), pulled.delayMs)
     announceSettleStarted(run, 'DAY')
     return pulled.deadline
 }

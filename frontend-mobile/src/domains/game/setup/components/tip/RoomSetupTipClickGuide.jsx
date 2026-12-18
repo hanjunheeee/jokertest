@@ -4,6 +4,11 @@ import { getInGameParchmentModalVariant } from "@/domains/game/ingame/constants/
 import { PARCHMENT_CONFIRM_LABEL } from "@/domains/game/ingame/constants/parchment/ingameParchmentConfirmButton.js"
 import RoomSetupTipTitle from "@/domains/game/setup/components/tip/RoomSetupTipTitle.jsx"
 import {
+  ROOM_SETUP_TIP_HEADING,
+  ROOM_SETUP_TIP_LEGEND,
+  ROOM_SETUP_TIP_LINES,
+} from "@/domains/game/setup/constants/roomSetupTipContent.js"
+import {
   ROOM_SETUP_TIP_ANCHOR_INLINE_CLASS,
   ROOM_SETUP_TIP_ANCHOR_MOBILE_CLASS,
   ROOM_SETUP_TIP_BODY_CLASS,
@@ -69,7 +74,11 @@ export default function RoomSetupTipClickGuide({ placement = "corner" } = {}) {
             >
               <ParchmentFrame scrollContent={false}>
                 <RoomSetupTipTitle />
-                <div className={ROOM_SETUP_TIP_BODY_CLASS} data-room-setup-tip-body="" />
+                <div className={ROOM_SETUP_TIP_BODY_CLASS} data-room-setup-tip-body="">
+                  <p>{ROOM_SETUP_TIP_HEADING}</p>
+                  {ROOM_SETUP_TIP_LINES.map((line) => <p key={line.maxPlayers}>{line.text}</p>)}
+                  <p>{ROOM_SETUP_TIP_LEGEND}</p>
+                </div>
                 <ConfirmButton ref={confirmRef} onClick={close} raised label={PARCHMENT_CONFIRM_LABEL} />
               </ParchmentFrame>
             </div>

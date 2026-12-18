@@ -9,6 +9,7 @@ const { removePublished } = require('../admission/release')
 const { isCanonicalSocket, detachSocketFromChannel, isSeatedInRoom, hasRoomMembership, hasLiveGameMembership } = require('./membership')
 const { scheduleRoomRetention, cancelRoomRetention, markPresenceConfirmed } = require('./leave')
 const { buildRoomPayload } = require('./view')
+const { peekKickNotice, forgetKickNotice } = require('./kickNotice')
 const { deps } = require('../core/deps')
 const { logMatchingFlow } = require('../debug/matchingFlowLog')
 
@@ -111,9 +112,24 @@ function onDisconnect(io, socket, uuid) {
     scheduleRoomRetention(io, socket, uuid)
 }
 
+// 방 없음 답 (대기방 화면 방 확인이 kickNotice: true를 실었으면 끊긴 동안 추방 안내를 실음)
+// 읽기만 함 → 화면이 띄우고 kick_notice_seen을 보내야 지움 (답을 잃으면 다음 확인에 또 옴)
+// 예: { ok: true, room: null } / { ok: true, room: null, kickNotice: { roomId, roomInstanceId, bootEpoch, targetMembershipId, … } }
+function replyNoRoom(uuid, callback, wantsKickNotice) {
+    if (!wantsKickNotice) {
+        callback({ ok: true, room: null })
+        return
+    }
+    peekKickNotice(uuid, (kickNotice) => {
+        callback(kickNotice ? { ok: true, room: null, kickNotice } : { ok: true, room: null })
+    })
+}
+
 // 새로고침 뒤 지금 방 묻기 (확인되면 빼기 예약 취소)
-function handleGetCurrentRoom(uuid, callback) {
+// request.kickNotice === true면 방 없을 때 끊긴 동안 추방 안내도 받음 (초대·방 만들기 확인은 안 실어서 안내를 안 가져감)
+function handleGetCurrentRoom(uuid, callback, request = null) {
     if (typeof callback !== 'function') return
+    const wantsKickNotice = request?.kickNotice === true
 
     // 초대 입장 처리 중이면 아직 방 없음 + 기다리라고 (pending)
     const attempt = getAdmissionAttempt(uuid)
@@ -133,7 +149,7 @@ function handleGetCurrentRoom(uuid, callback) {
             return
         }
         logMatchingFlow('get_current_room', { uuid, room: null, reason: 'no_player_room' })
-        callback({ ok: true, room: null })
+        replyNoRoom(uuid, callback, wantsKickNotice)
         return
     }
 
@@ -144,13 +160,14 @@ function handleGetCurrentRoom(uuid, callback) {
         playerRoom.delete(uuid)
         cancelRoomRetention(uuid)
         logMatchingFlow('get_current_room', { uuid, roomId, room: null, reason: 'stale_mapping' })
-        callback({ ok: true, room: null })
+        replyNoRoom(uuid, callback, wantsKickNotice)
         return
     }
 
-    // 방에 있음 확인: 순번 올리고 끊김 빼기 예약 취소
+    // 방에 있음 확인: 순번 올리고 끊김 빼기 예약 취소, 앞 방 추방 안내는 버림 (이미 다른 자리에 앉음)
     markPresenceConfirmed(uuid)
     cancelRoomRetention(uuid)
+    if (wantsKickNotice) forgetKickNotice(uuid, { markSeat: false })
 
     const payload = buildRoomPayload(room)
     logMatchingFlow('get_current_room', { uuid, roomId: payload.roomId, playerCount: payload.players?.length })

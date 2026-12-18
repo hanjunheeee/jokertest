@@ -1,6 +1,6 @@
 // 대기방 요청: 게임 시작·준비 바꾸기·방 삭제
 // hooks/room/useRoom이 씀, 방 확인이 끝나야 보내고 응답이 옛것이면 버림
-import { useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { getSocket } from '@/shared/socket/socketClient.js'
 import { useMatchingStore } from '../../store/matchingStore'
 import { useAuthStore } from '@/domains/auth/store/auth.store'
@@ -41,7 +41,8 @@ export function useRoomRequests(ctx, { onRoomDeleted } = {}) {
   const [isDeleting, setIsDeleting] = useState(false)
 
   // 방 삭제: 연결 없으면 알리고, 한 번 확인받은 뒤 보냄 (모두 나가게 되니까, FE-033)
-  const deleteRoom = async () => {
+  // 본체는 그릴 때마다 새로 만들고, 밖에 주는 deleteRoom 은 늘 같은 함수 (아래)
+  const deleteRoomNow = async () => {
     if (deletingRef.current) return
     const socket = getSocket()
     if (!canSend(socket)) {
@@ -77,6 +78,14 @@ export function useRoomRequests(ctx, { onRoomDeleted } = {}) {
       if (ctx.mountedRef.current) setIsDeleting(false)
     }
   }
+
+  // 밖에 주는 방 삭제는 늘 같은 함수, 부르면 마지막으로 그린 본체를 부름
+  // 그릴 때마다 바뀌면 handleBack 도 바뀌어 모바일 틀 «뒤로» 등록이 끝없이 다시 그림 (Maximum update depth, 2026-12-17)
+  const deleteRoomNowRef = useRef(deleteRoomNow)
+  useLayoutEffect(() => {
+    deleteRoomNowRef.current = deleteRoomNow
+  })
+  const deleteRoom = useCallback(() => deleteRoomNowRef.current(), [])
 
   // 게임 시작: 막히면 안내 창 띄움
   const startGame = async () => {

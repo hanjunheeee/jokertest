@@ -18,7 +18,8 @@ const TITLE_CLASS =
     "font-subheading font-bold text-[#3a1a0c] app-text-scaled [--app-text-size:0.95rem] land:[--app-text-size:0.9rem]"
 
 const COMPACT_BTN = "!w-[6.6rem]"
-const COMPACT_LABEL = "px-0.5 !text-[0.84rem] leading-none whitespace-nowrap"
+// 작은 글(0.84rem)은 위 여백 0이 단추 가운데 (확인 단추 기본 위 여백 0.18em을 빼서 전 자리 그대로)
+const COMPACT_LABEL = "px-0.5 !pt-0 !text-[0.84rem] leading-none whitespace-nowrap"
 
 const FORM_CLASS = "flex w-full min-w-0 flex-col items-stretch gap-2.5 text-left"
 

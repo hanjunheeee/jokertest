@@ -9,6 +9,7 @@ const { handleLeaveMatchmaking } = require('../join/queue')
 const { findAllLiveSockets } = require('./membership')
 const { commitRoomDeparture, notifyRoomDeparture } = require('./leave')
 const { cleanupRoomStateForSessionParticipants } = require('./sessionCleanup')
+const { peekKickNotice } = require('./kickNotice')
 
 // 판 쪽 정리 함수 (socket/gameSession 쪽이 넣어 줌, 여기서 require 하면 matchmaking ↔ 판 고리가 생겨서)
 // applyParticipantDeparture = 판에서 나가기 반영·방송, leaveEndedSession = 끝난 판에서 빼기, detachFromGameChannel = 판 채널 떼기
@@ -93,11 +94,14 @@ function runStep(label, run) {
     }
 }
 
-// 로비 입장 (enter_lobby, 보내는 값 없음): 몇 번 불러도 결과 같음 (지울 것이 없으면 아무것도 안 씀), DB 안 부름
+// 로비 입장 (enter_lobby, 보내는 값 없음 또는 { kickNotice: true }): 몇 번 불러도 결과 같음 (지울 것이 없으면 아무것도 안 씀), DB 안 부름
 // 답: { ok:true, redirect:'INGAME', gameId } 산 채로 진행 중 판 / { ok:true, redirect:null, gameId:null, cleared } 정리 끝
 //     { ok:false, code:'NOT_CURRENT_SOCKET' } 밀린 옛 창
 // cleared 예: { liveGame:false, endedGame:true, room:false, pending:false } → 끝난 판에서만 빠짐
-function handleEnterLobby(io, socket, uuid, callback) {
+// payload.kickNotice === true(방 목록 화면)면 정리 끝 답에 끊긴 동안 추방 안내를 실음 → { …, kickNotice: { id, roomId, … } }
+// 읽기만 함 → 화면이 띄우고 kick_notice_seen을 보내야 지움 (답을 잃으면 다음 방 목록에 또 옴)
+// (추방 뒤 다른 방에 앉았으면 앉을 때 옛 안내를 버려서 여기선 안 나옴)
+function handleEnterLobby(io, socket, uuid, callback, payload = null) {
     const respond = (body) => {
         if (typeof callback !== 'function') return
         try { callback(body) } catch (err) { console.error('[로비 입장 ack 실패]', err) }
@@ -120,7 +124,12 @@ function handleEnterLobby(io, socket, uuid, callback) {
         pending: runStep('[로비 입장 처리 중 요청 되돌리기 실패]', () => cancelPendingEntries(uuid)),
         room: runStep('[로비 입장 대기방 빼기 실패]', () => leaveRoomSeat(io, socket, uuid)),
     }
-    respond({ ok: true, redirect: null, gameId: null, cleared })
+    const done = { ok: true, redirect: null, gameId: null, cleared }
+    if (payload?.kickNotice !== true) {
+        respond(done)
+        return
+    }
+    peekKickNotice(uuid, (kickNotice) => respond(kickNotice ? { ...done, kickNotice } : done))
 }
 
 module.exports = {

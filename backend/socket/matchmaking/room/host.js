@@ -5,12 +5,13 @@ const kickReceiptStore = require('../../kickReceiptStore')
 const { BOOT_EPOCH } = require('../core/constants')
 const { getAdmissionAttempt } = require('../admission/attempts')
 const { rejectIfInGame } = require('../join/guards')
-const { playerRoom, gameRooms } = require('../core/state')
+const { playerRoom, gameRooms, presenceConfirmedTick } = require('../core/state')
 const { resolveParticipantSockets } = require('./membership')
 const { commitRoomDeparture, notifyRoomDeparture, cancelRoomRetention } = require('./leave')
 const { disposeRoom } = require('./dispose')
 const { emitPublicRoomList } = require('./view')
 const { recordRoomKick } = require('./kickLimit')
+const { rememberKickNotice, consumeKickNotice } = require('./kickNotice')
 
 // 방장 강퇴: 같은 요청 다시 오면 영수증으로 결과 재생, 내용 다르면 거절
 function handleKickRoomPlayer(io, socket, uuid, payload, callback, getCurrentSocketId) {
@@ -175,11 +176,18 @@ function handleKickRoomPlayer(io, socket, uuid, payload, callback, getCurrentSoc
         result,
     })
 
+    // 대상이 통지를 못 받을 수 있어(끊김·반쯤 끊긴 연결) 잠깐 기억 → 다시 붙어 방 확인·방 목록에서 한 번 받음
+    const notice = rememberKickNotice(input.targetUuid, kickedEvent)
+
     // 방장 답 먼저, 그다음 대상 개인 통지(하나 실패해도 계속) → 채널 떼기·방 사람들 알림
+    // 화면이 받아 안내를 띄웠다고 답(ack ok)하면 기억 지움 (다시 붙어 두 번 뜨지 않게)
     respond(result)
+    const onTargetAck = (reply) => {
+        if (reply?.ok === true) consumeKickNotice(input.targetUuid, notice)
+    }
     for (const targetSocket of targetSockets) {
         try {
-            targetSocket.emit(kickReceiptStore.KICK_EVENTS.ROOM_KICKED, kickedEvent)
+            targetSocket.emit(kickReceiptStore.KICK_EVENTS.ROOM_KICKED, kickedEvent, onTargetAck)
         } catch {
             console.error('[추방 개인 통지 실패]', { code: 'KICK_NOTIFY_ERROR', roomId: room.id })
         }
@@ -223,6 +231,7 @@ function handleDeleteRoom(io, uuid, { socket = null, callback = null, getCurrent
     const memberUuids = [...room.players.keys()]
     for (const playerUuid of memberUuids) {
         playerRoom.delete(playerUuid)
+        presenceConfirmedTick.delete(playerUuid)
         cancelRoomRetention(playerUuid)
     }
     disposeRoom(roomId, 'ROOM_DELETED')

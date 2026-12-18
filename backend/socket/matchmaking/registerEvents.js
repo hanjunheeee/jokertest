@@ -13,6 +13,7 @@ const { handleKickRoomPlayer, handleDeleteRoom } = require('./room/host')
 const { handleGetCurrentRoom } = require('./room/reconnect')
 const { ROOM_CHAT_EVENTS, handleSubmitRoomChatMessage, handleReportRoomChatMessage } = require('./room/chat')
 const { handleEnterLobby } = require('./room/lobbyEntry')
+const { handleKickNoticeSeen } = require('./room/kickNotice')
 const { handleJoinRoomByCode } = require('./join/join')
 const { handleJoinPublicRoom, handleGetPublicRooms } = require('./join/publicRooms')
 const { handleCreateRoom } = require('./join/create')
@@ -63,11 +64,17 @@ function registerLobbyEvents(io, socket, uuid) {
         if (rejectDuringMaintenance(socket, typeof callback === 'function' ? callback : () => {})) return undefined
         return handleCreateRoom(io, socket, uuid, payload, callback)
     })
-    socket.on('get_current_room', (payload, callback) => handleGetCurrentRoom(uuid, callback))
+    // kickNotice: true를 실으면 방 없을 때 끊긴 동안 추방 안내도 답에 (대기방 화면 방 확인만 실음)
+    socket.on('get_current_room', (payload, callback) => handleGetCurrentRoom(uuid, callback, payload))
     // 로비·방 목록·모드·설정 화면이 들어옴: 끝난 판·대기방 자리·처리 중 입장·매칭 줄 정리 (점검 중에도 받음, 지우기만 해서)
-    // 답 함수만 보낸 요청도 받음 (payload 자리에 함수)
-    socket.on('enter_lobby', (payload, callback) =>
-        handleEnterLobby(io, socket, uuid, typeof callback === 'function' ? callback : payload))
+    // 답 함수만 보낸 요청도 받음 (payload 자리에 함수), 방 목록 화면은 kickNotice: true를 실어 끊긴 동안 추방 안내도 받음
+    socket.on('enter_lobby', (payload, callback) => (typeof callback === 'function'
+        ? handleEnterLobby(io, socket, uuid, callback, payload)
+        : handleEnterLobby(io, socket, uuid, payload, null)))
+    // 화면이 방 확인·방 목록 답의 추방 안내를 띄웠다고 알림 { id } → 그 안내 지움 (답 없는 사건, uuid는 소켓 인증 값)
+    socket.on('kick_notice_seen', (payload) => {
+        handleKickNoticeSeen(uuid, payload).catch(() => {})
+    })
     // 결과 화면 "대기방으로": 누른 사람만 판 끝 뒤 다시 연 같은 방에 들어감 (답에 방 내용)
     socket.on('return_to_room', (payload, callback) => {
         if (rejectDuringMaintenance(socket, typeof callback === 'function' ? callback : () => {})) return undefined

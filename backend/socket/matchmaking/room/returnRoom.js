@@ -21,6 +21,7 @@ const { buildRoomPayload, computeCanStart, emitPublicRoomList } = require('./vie
 const { disposeRoom } = require('./dispose')
 const { findLiveSocket } = require('./membership')
 const { restoreRoomKicks, isKickLimitReached, KICK_LIMIT_MESSAGE } = require('./kickLimit')
+const { forgetKickNotice } = require('./kickNotice')
 const {
     isHostReserved, reservedSeatsFor, nextHostAfterLeave, claimHostIfVacant,
     restoreReservedHostIfEnded, emitHostChanged, endHostReservation,
@@ -233,6 +234,8 @@ function seatReturningPlayer(io, socket, uuid, gameId, room, channel) {
     const player = { uuid, nickname, isReady: false, membershipId, accountProfilePhotoId, accountProfileBorderId }
     room.players.set(uuid, player)
     playerRoom.set(uuid, room.id)
+    // 다시 앉음 → 앞 방 추방 안내 버림
+    forgetKickNotice(uuid)
     socket.data.activeRoomId = room.id
     channel.release()
 

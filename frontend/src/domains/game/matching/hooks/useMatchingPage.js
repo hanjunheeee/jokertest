@@ -11,12 +11,15 @@ import { useInGameStore } from "@/domains/game/ingame/store/ingameStore.js"
 import { useAuthStore } from "@/domains/auth/store/auth.store"
 import { buildSlots } from "../utils/chunkPlayerSlots.js"
 import { leaveRoom } from "../socket/room.js"
+import { getSocket } from "@/shared/socket/socketClient.js"
+import { canSend } from "../utils/request.js"
 import { resolveMinStartPlayers, startNotReadyMessage, startShortageMessage } from "../constants/gameStartMessages.js"
 import { traceMatchingFlow } from "../debug/matchingFlowTrace.js"
 import { navigateToInGameFromMatching } from "../utils/navigateToInGame.js"
 import { hasCurrentInGame, shouldLeaveMatchingForInGame } from "../utils/shouldLeaveMatchingForInGame.js"
 import { matchingRoomExitMessage, shouldForceMatchingLobbyExit } from "../utils/matchingRoomExit.js"
 import { canStayOnMatchingPage as resolveCanStayOnMatchingPage } from "../utils/canStayOnMatchingPage.js"
+import { useMatchingBrowserBack } from "./useMatchingBrowserBack.js"
 
 // 판 끝 뒤 방장 자리를 비워 둔 동안 자리 아래 안내 (방장 없으면 시작·설정·추방 단추도 아무에게 안 보임)
 const HOST_SEAT_RESERVED_MESSAGE =
@@ -209,8 +212,9 @@ export function useMatchingPage() {
   }, [])
 
   // 뒤로: 방장은 방 삭제와 같음(양피지 확인·delete_room), 참가자는 나가기
+  // 방장이라도 연결이 없으면 예전처럼 나가기 (삭제는 연결 없으면 알림만 띄우고 멈춰서 방을 못 나갔음, 2026-12-17)
   const handleBack = useCallback(() => {
-    if (isHost) {
+    if (isHost && canSend(getSocket())) {
       void deleteRoom()
       return
     }
@@ -218,6 +222,16 @@ export function useMatchingPage() {
     leaveRoom()
     exitToMultiplay({ reason: "user_back", silent: true })
   }, [isHost, deleteRoom, exitToMultiplay])
+
+  // 브라우저·폰 뒤로 가기: 방에 앉아 있으면 대기방에 머물고 위 «뒤로»와 같은 길 (판이 시작됐으면 인게임 이동에 맡김)
+  // 방장 = 삭제 확인 창, 손님 = 확인 없이 나가기 → 방 목록 (앞 화면이 코드 입력이어도 서버 자리가 안 남게, 2026-12-18)
+  // 방 밖(방이 사라짐·추방으로 비워짐)은 안 막음
+  useMatchingBrowserBack({
+    isHost,
+    isGuest: isInRoom && !isHost,
+    isInGame: shouldLeaveMatchingForInGame(inGameId, inGameState),
+    onBack: handleBack,
+  })
 
   // 준비 누르면 지금과 반대로 요청
   const toggleReady = () => setReady(!isReady)

@@ -23,6 +23,14 @@ export const ROOM_MESSAGES = Object.freeze({
 
 export const ROOM_KICKED_NOTICE_TITLE = "추방 안내"
 
+// 방장이 줄 "추방"을 누르면 뜨는 확인 창 글 (방 삭제 확인 글 말투)
+// 예: buildKickConfirmMessage("사람2") → "사람2 님을 대기방에서 추방하시겠습니까?"
+export function buildKickConfirmMessage(nickname) {
+  const name = typeof nickname === "string" ? nickname.trim() : ""
+  if (!name) return "이 플레이어를 대기방에서 추방하시겠습니까?"
+  return `${name} 님을 대기방에서 추방하시겠습니까?`
+}
+
 // 방장의 추방 단추가 잠긴 까닭 글, 방 확인 상태마다 따로 (끊긴 창에 "확인하는 중"이 뜨면 사실과 달라서)
 // 예: 같은 계정 새 창에 밀려 끊긴 옛 창 → waiting_socket 글
 export const KICK_LOCKED_REASONS = Object.freeze({
