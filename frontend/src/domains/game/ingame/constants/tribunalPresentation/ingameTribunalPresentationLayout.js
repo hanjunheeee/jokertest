@@ -5,6 +5,12 @@
 export const SHELL_CLASS =
   "pointer-events-none absolute inset-0 z-[55]"
 
+export const TRIBUNAL_SHEET_DISMISS_LABEL = "최후의 변론 닫기"
+
+// 가운데 줄은 클릭 통과 → 뒤 덮개가 닫기, 유·무죄·채팅만 pointer-events-auto
+export const TRIBUNAL_DISMISS_ROW_CLASS =
+  "pointer-events-none absolute inset-0 flex items-center justify-center px-4"
+
 export const BACKDROP_CLASS =
   "pointer-events-none absolute inset-0 bg-black/62"
 

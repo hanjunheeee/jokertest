@@ -8,16 +8,10 @@ import {
 import { INGAME_TIMER_PLACEMENT } from "../../constants/timebar/ingameTimerPlacement.js"
 import { useInGameChatSessionContext } from "./InGameChatSessionContext.js"
 import { useInGameStore } from "../../store/ingameStore.js"
+import { useInGameTribunalUi } from "../../context/InGameTribunalUiContext.jsx"
 import { selectInGameEntryPreparingActive } from "../../utils/selectInGameEntryPreparing.js"
 import InGameChatCloseupOverlay from "./InGameChatCloseupOverlay.jsx"
 import InGameChatContent from "./InGameChatContent.jsx"
-
-// 재판 연출이 떠 있는지 (재판 중·피고 있음·판정 전), 인게임 화면·문지기와 같은 조건
-function selectTribunalPresentationOpen(state) {
-  return state?.phase === "TRIBUNAL"
-    && Boolean(state?.tribunal?.defendantUuid)
-    && state.tribunal.resolved !== true
-}
 
 // 크게 보기 열림은 여기서만 들고 있음, 타이머 값은 인게임 화면이 넘김
 // coverOverlayOpen: 전면 잠금·단계 안내(죽은 사람 안내 포함)·밤 차례 창이 떠 있음
@@ -29,16 +23,17 @@ export default function InGameChatShell({
   coverOverlayOpen = false,
 }) {
   const [closeupOpen, setCloseupOpen] = useState(false)
-  const tribunalPresentationOpen = useInGameStore((s) => selectTribunalPresentationOpen(s.state))
+  const tribunalUi = useInGameTribunalUi()
+  const tribunalCoversBoardChat = tribunalUi?.tribunalCoversBoardChat === true
   const entryPreparingActive = useInGameStore((s) => selectInGameEntryPreparingActive(s.state))
   const chatProps = useInGameChatSessionContext()
   const hasStatusLabel = typeof statusLabel === "string" && statusLabel.length > 0
 
   // 재판·아침 연출·밤 결과·사망 선택·단계 안내·밤 차례 창이 뜨면 크게 보기 닫기 (창 가림·닫기 먹통 막기)
-  if ((tribunalPresentationOpen || coverOverlayOpen) && closeupOpen) setCloseupOpen(false)
+  if ((tribunalCoversBoardChat || coverOverlayOpen) && closeupOpen) setCloseupOpen(false)
 
-  // 재판 연출이 자기 채팅을 띄우므로 겹치지 않게 숨김
-  if (tribunalPresentationOpen) return null
+  // 최후의 변론 시트가 자기 채팅을 띄우므로 겹치지 않게 숨김 (입장 연출 후에는 보드 채팅 유지)
+  if (tribunalCoversBoardChat) return null
 
   // 틀 안 타이머: 채팅 자리 + (단계 글 또는 입장 준비 중 빈 명패)
   const showEmbeddedPhaseTimer =

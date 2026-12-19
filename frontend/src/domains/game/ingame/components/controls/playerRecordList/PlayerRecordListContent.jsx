@@ -2,7 +2,6 @@
 // PlayerRecordListPanel이 씀
 import { useRef } from "react"
 import { useInGamePlayerSessionContext } from "../../InGamePlayerSessionContext.js"
-import { useInGameStore } from "../../../store/ingameStore.js"
 import { resolvePlayerRecordListProfileAssets } from "../../../constants/controls/playerRecordList/ingamePlayerRecordListData.js"
 import {
   SCROLL_CLASS,
@@ -14,13 +13,6 @@ import Scrollbar from "@/shared/ui/Scrollbar.jsx"
 import ReportDialog from "@/domains/report/components/ReportDialog.jsx"
 import ReportRowButton from "@/domains/report/components/ReportRowButton.jsx"
 import { useGameReport } from "@/domains/report/hooks/useGameReport.js"
-
-// 재판 연출이 떠 있는지 (재판 중·피고 있음·판정 전), 인게임 화면·문지기·채팅 틀과 같은 조건
-function selectTribunalPresentationOpen(state) {
-  return state?.phase === "TRIBUNAL"
-    && Boolean(state?.tribunal?.defendantUuid)
-    && state.tribunal.resolved !== true
-}
 
 // 전적 목록과 신고 창 그리기 (화면이 잠기면 body에 뜬 신고 창도 바로 닫기)
 export default function PlayerRecordListContent({ interactionLocked = false }) {

@@ -1,9 +1,13 @@
 // 왼쪽 위 버튼 그림 (전적 목록·설정)
 // 왼쪽 위 버튼 줄(InGameTopControls)이 사용
 
+// 시간 흐름 바 아래 최후의 변론 시트 열기 (모바일 채팅 틀 단추와 같은 그림)
+export const INGAME_TRIBUNAL_OPEN_BUTTON_SRC = "/button/버튼(미선택).webp".normalize("NFD")
+
 export const INGAME_CONTROLS_ASSETS = {
   menu: "/button/햄버거 버튼.webp".normalize("NFD"),
   settings: "/button/설정 버튼.webp".normalize("NFD"),
+  tribunalOpen: INGAME_TRIBUNAL_OPEN_BUTTON_SRC,
 }
 
 // 내 역할 보기 버튼 그림·이름 (시험이 같은 값으로 버튼을 찾음)

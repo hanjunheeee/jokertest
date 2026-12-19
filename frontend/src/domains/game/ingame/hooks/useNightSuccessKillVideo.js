@@ -9,8 +9,7 @@ import {
   drawStackedFrame,
   initStackedAlphaDisplay,
   isAutoplayBlockedRejection,
-  layoutKillRevealCanvasInSlot,
-  sizeKillRevealVideoSlot,
+  resetKillRevealCanvasPresentation,
 } from "../utils/ingameStackedAlphaPlayback.js"
 import { INGAME_KILL_REVEAL_FALLBACK_TIMEOUT_MS } from "../constants/ingameKillReveal.js"
 
@@ -180,37 +179,6 @@ export function useNightSuccessKillVideo({ eventId, src, finish }) {
       }
     }
 
-    const applyLayoutFromVideo = () => {
-      const v = videoRef.current
-      const canvas = canvasRef.current
-      if (!v || !canvas || !lifetime.alive) return
-      const fullH = v.videoHeight
-      const w = v.videoWidth
-      if (!(w > 0 && fullH > 0 && fullH % 2 === 0)) return
-      const halfH = fullH / 2
-      lifetime.bitmapWidth = w
-      lifetime.bitmapHeight = halfH
-      layoutKillRevealCanvasInSlot(canvas, w, halfH)
-    }
-
-    const onViewportResize = () => {
-      if (!lifetime.alive || !lifetime.bitmapWidth || !lifetime.bitmapHeight || !lifetime.displayCanvas) return
-      const slot = lifetime.displayCanvas.parentElement
-      if (slot) sizeKillRevealVideoSlot(slot)
-      lifetime.displayCanvas.dataset.killRevealLayout = ""
-      layoutKillRevealCanvasInSlot(
-        lifetime.displayCanvas,
-        lifetime.bitmapWidth,
-        lifetime.bitmapHeight,
-      )
-    }
-
-    let resizeObserver = null
-    if (typeof window !== "undefined") {
-      window.addEventListener("resize", onViewportResize)
-    }
-    if (video) video.addEventListener("loadedmetadata", applyLayoutFromVideo)
-
     // 보이는 캔버스·작업 캔버스 준비 뒤 재생과 프레임 반복 시작 (캔버스 못 얻으면 오류로 끝)
     let scheduled = true
     queueMicrotask(() => {
@@ -221,17 +189,7 @@ export function useNightSuccessKillVideo({ eventId, src, finish }) {
           settleOnce(lifetime, "ERROR", "error")
           return
         }
-        const slot = displayCanvas.parentElement
-        if (slot) sizeKillRevealVideoSlot(slot)
-        if (typeof ResizeObserver === "function" && slot) {
-          resizeObserver = new ResizeObserver(() => {
-            if (!lifetime.alive || !lifetime.bitmapWidth || !lifetime.bitmapHeight) return
-            displayCanvas.dataset.killRevealLayout = ""
-            layoutKillRevealCanvasInSlot(displayCanvas, lifetime.bitmapWidth, lifetime.bitmapHeight)
-          })
-          resizeObserver.observe(slot)
-        }
-        applyLayoutFromVideo()
+        resetKillRevealCanvasPresentation(displayCanvas)
       } catch {
         settleOnce(lifetime, "ERROR", "error")
         return
@@ -244,9 +202,6 @@ export function useNightSuccessKillVideo({ eventId, src, finish }) {
     return () => {
       scheduled = false
       lifetime.alive = false
-      if (video) video.removeEventListener("loadedmetadata", applyLayoutFromVideo)
-      if (typeof window !== "undefined") window.removeEventListener("resize", onViewportResize)
-      resizeObserver?.disconnect?.()
       cancelPlaybackWatchdog(lifetime)
       cancelFrameLoop(lifetime, lifetime.video)
       try {

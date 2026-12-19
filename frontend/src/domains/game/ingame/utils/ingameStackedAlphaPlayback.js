@@ -3,8 +3,39 @@
 
 import { KILL_REVEAL_VIDEO_INNER_CLASS } from "../constants/ingameKillReveal.js"
 
-// 추방 영상 80% 상자 안에서 꽉 맞출 때 여유 비율 (상자 자체가 이미 80%)
-export const KILL_REVEAL_SLOT_FILL = 1
+// 영상 슬롯(비율 박스) 안에서 캔버스가 차지할 비율
+export const KILL_REVEAL_SLOT_FILL = 0.98
+
+const STACKED_ALPHA_FULL_ASPECT = 8 / 9
+const STACKED_ALPHA_OUTPUT_ASPECT = 16 / 9
+const STACKED_ALPHA_ASPECT_EPS = 0.03
+
+// stacked mp4(1280×1440) vs 일반 720p(webm·mp4) — 후자를 stacked로 쪼개면 1280×360 띠 + 확대처럼 보임
+export function isStackedAlphaVideo(width, height) {
+  if (!(width > 0) || !(height > 0) || height % 2 !== 0) return false
+  const half = height / 2
+  const outputAspect = width / half
+  const fullAspect = width / height
+  return (
+    Math.abs(outputAspect - STACKED_ALPHA_OUTPUT_ASPECT) <= STACKED_ALPHA_ASPECT_EPS
+    && Math.abs(fullAspect - STACKED_ALPHA_FULL_ASPECT) <= STACKED_ALPHA_ASPECT_EPS
+  )
+}
+
+export function resolveKillRevealFrameSize(videoWidth, videoHeight) {
+  if (isStackedAlphaVideo(videoWidth, videoHeight)) {
+    return {
+      mode: "stacked",
+      outWidth: videoWidth,
+      outHeight: videoHeight / 2,
+    }
+  }
+  return {
+    mode: "flat",
+    outWidth: videoWidth,
+    outHeight: videoHeight,
+  }
+}
 
 // 합친 그림 캔버스 모양 (살해 연출 래퍼 안에서 object-contain)
 export const STACKED_CANVAS_CLASS = KILL_REVEAL_VIDEO_INNER_CLASS
@@ -164,16 +195,10 @@ function createStackedAlphaGlRenderer(displayCanvas) {
   }
 }
 
-// 보이는 캔버스에 GPU 합성(가능하면) 또는 CPU 합성용 버퍼 준비
+// 보이는 캔버스에 CPU 합성 (stacked·flat 공통 — WebGL은 flat 프레임을 stacked UV로 잘못 그림)
 export function initStackedAlphaDisplay(lifetime, displayCanvas) {
   lifetime.displayCanvas = displayCanvas
-  lifetime.glRenderer = createStackedAlphaGlRenderer(displayCanvas)
-  if (lifetime.glRenderer) {
-    lifetime.displayCtx = null
-    lifetime.workCanvas = null
-    lifetime.workCtx = null
-    return true
-  }
+  lifetime.glRenderer = null
 
   const displayCtx = displayCanvas.getContext("2d")
   const workCanvas = document.createElement("canvas")
@@ -228,6 +253,24 @@ function drawStackedFrameGl(lifetime, width, halfHeight, onError) {
   }
 }
 
+function drawFlatFrameCpu(lifetime, width, height, onError) {
+  const video = lifetime.video
+  const { displayCanvas, displayCtx } = lifetime
+  if (!displayCanvas || !displayCtx) {
+    onError()
+    return
+  }
+  try {
+    if (displayCanvas.width !== width || displayCanvas.height !== height) {
+      displayCanvas.width = width
+      displayCanvas.height = height
+    }
+    displayCtx.drawImage(video, 0, 0, width, height)
+  } catch {
+    onError()
+  }
+}
+
 function drawStackedFrameCpu(lifetime, width, halfHeight, onError) {
   const video = lifetime.video
   const { workCanvas, workCtx, displayCanvas, displayCtx } = lifetime
@@ -272,7 +315,24 @@ function readViewportSize() {
   return { width: window.innerWidth, height: window.innerHeight }
 }
 
-// object-contain만으로는 캔버스 intrinsic이 없어 300×150 등으로 눌릴 수 있음 → px로 명시
+// 예전 JS px 레이아웃이 남아 있으면 object-contain이 깨짐 — 연출 열릴 때 한 번 비움
+export function resetKillRevealCanvasPresentation(canvas) {
+  if (!canvas) return
+  canvas.style.width = ""
+  canvas.style.height = ""
+  canvas.style.maxWidth = ""
+  canvas.style.maxHeight = ""
+  canvas.style.objectFit = ""
+  delete canvas.dataset.killRevealLayout
+  const wrap = canvas.parentElement
+  if (!wrap) return
+  wrap.style.width = ""
+  wrap.style.height = ""
+  wrap.style.maxWidth = ""
+  wrap.style.maxHeight = ""
+}
+
+// 시험·도구용 — 화면 연출은 CSS object-contain만 씀
 export function layoutKillRevealCanvas(
   canvas,
   bitmapWidth,
@@ -299,19 +359,26 @@ export function layoutKillRevealCanvas(
   canvas.style.maxHeight = "100%"
 }
 
-// stacked 캔버스는 <video>처럼 intrinsic이 없어 80% 래퍼가 비어 있음 → 추방 연출과 같은 상자 크기 부여
+// CSS aspect-ratio 슬롯이 크기를 정함 — 옛 80vw×80vh 인라인 값 제거
 export function sizeKillRevealVideoSlot(slotEl) {
-  if (!slotEl || typeof window === "undefined") return
-  const w = Math.max(1, Math.floor(window.innerWidth * 0.8))
-  const h = Math.max(1, Math.floor(window.innerHeight * 0.8))
+  if (!slotEl) return
   slotEl.style.boxSizing = "border-box"
-  slotEl.style.width = `${w}px`
-  slotEl.style.height = `${h}px`
+  slotEl.style.width = ""
+  slotEl.style.height = ""
+}
+
+export function resolveKillRevealVideoSlot(canvas) {
+  if (!canvas) return null
+  if (typeof canvas.closest === "function") {
+    const found = canvas.closest("[data-kill-reveal-video-slot]")
+    if (found) return found
+  }
+  return canvas.parentElement
 }
 
 export function layoutKillRevealCanvasInSlot(canvas, bitmapWidth, bitmapHeight) {
   if (!canvas || !(bitmapWidth > 0) || !(bitmapHeight > 0)) return
-  const slot = canvas.parentElement
+  const slot = resolveKillRevealVideoSlot(canvas)
   if (slot) {
     let boxW = slot.clientWidth
     let boxH = slot.clientHeight
@@ -330,21 +397,17 @@ export function layoutKillRevealCanvasInSlot(canvas, bitmapWidth, bitmapHeight) 
       )
       return
     }
+    // 슬롯은 있는데 아직 레이아웃 전 — 뷰포트 크기로 그리면 슬롯 밖으로 나가 잘림(클로즈업)
+    return
   }
   const { width: vw, height: vh } = readViewportSize()
   layoutKillRevealCanvas(
     canvas,
     bitmapWidth,
     bitmapHeight,
-    { width: Math.floor(vw * 0.8), height: Math.floor(vh * 0.8) },
+    { width: vw, height: vh },
     KILL_REVEAL_SLOT_FILL,
   )
-}
-
-function syncKillRevealCanvasLayout(lifetime, width, halfHeight) {
-  lifetime.bitmapWidth = width
-  lifetime.bitmapHeight = halfHeight
-  layoutKillRevealCanvasInSlot(lifetime.displayCanvas, width, halfHeight)
 }
 
 // 지금 프레임 한 장: 위 절반(색)과 아래 절반(마스크)을 합쳐 화면 캔버스에 그림
@@ -356,22 +419,30 @@ export function drawStackedFrame(lifetime, onError) {
   const height = video.videoHeight
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return
   if (!Number.isFinite(video.readyState) || video.readyState < 2) return
-  if (height % 2 !== 0) {
-    onError()
-    return
-  }
-  const halfHeight = height / 2
   if (!lifetime.displayCanvas) {
     onError()
     return
   }
-  syncKillRevealCanvasLayout(lifetime, width, halfHeight)
-
-  if (lifetime.glRenderer) {
-    drawStackedFrameGl(lifetime, width, halfHeight, onError)
+  if (!lifetime.displayCtx) {
+    onError()
     return
   }
-  drawStackedFrameCpu(lifetime, width, halfHeight, onError)
+
+  const frame = resolveKillRevealFrameSize(width, height)
+  lifetime.killRevealMode = frame.mode
+  lifetime.bitmapWidth = frame.outWidth
+  lifetime.bitmapHeight = frame.outHeight
+  const canvas = lifetime.displayCanvas
+  if (canvas) {
+    const tag = `${frame.mode}|${width}x${height}|${frame.outWidth}x${frame.outHeight}`
+    if (canvas.dataset.killRevealCompose !== tag) canvas.dataset.killRevealCompose = tag
+  }
+
+  if (frame.mode === "stacked") {
+    drawStackedFrameCpu(lifetime, frame.outWidth, frame.outHeight, onError)
+    return
+  }
+  drawFlatFrameCpu(lifetime, frame.outWidth, frame.outHeight, onError)
 }
 
 // 효과음 설정을 영상에 맞춤 (먼저 음소거로 두고 바꿈, 실패하면 음소거만이라도)

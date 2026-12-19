@@ -1,46 +1,29 @@
-// 재판 연출 문지기: 재판 중일 때 피고·투표 버튼·안내·채팅 값을 모아 연출 창 띄움, 표 거절 까닭 글도 띄움
-// 인게임 화면이 사용, 투표는 조작 컨텍스트, 채팅은 채팅 세션 컨텍스트에서 꺼냄 (판정은 표가 다 차면 서버가 5초 뒤 함)
-import { useContext, useMemo } from "react"
+// 재판 연출 문지기: 입장 연출 → 시간바 단추로 시트 열기·닫기, 표 거절 까닭 글도 띄움
+import { useContext } from "react"
 import { InGameActionContext } from "../../context/InGameActionContext.jsx"
+import { useInGameTribunalUi } from "../../context/InGameTribunalUiContext.jsx"
 import { useInGameChatSessionContext } from "../chat/InGameChatSessionContext.js"
 import { useInGameStore } from "../../store/ingameStore.js"
-import { useInGamePlayerSessionContext } from "../InGamePlayerSessionContext.js"
 import { NOTICE_CLASS } from "../../constants/tribunalPresentation/ingameTribunalPresentationLayout.js"
 import { INGAME_CHAT_USE_UNIFIED_PANEL } from "../../constants/chat/ingameChatAssets.js"
 import { useTurnProgress } from "../../hooks/timebar/useTurnProgress.js"
 import { resolveInGameTribunalPresentationNotice } from "../../utils/resolveInGameTribunalPresentationNotice.js"
 import { selectInGameTimebarStatusLabel } from "../../utils/selectInGameTimebarStatusMessage.js"
 import { selectInGameTimebarPhaseDeadline } from "../../utils/timebar/phaseDeadline.js"
-import { resolveTribunalDefendant } from "../../utils/resolveTribunalDefendant.js"
 import InGameTribunalPresentationOverlay from "./InGameTribunalPresentationOverlay.jsx"
+import InGameTribunalTalkPresentation from "./InGameTribunalTalkPresentation.jsx"
 
-// 거절 까닭 글 자리: 연출 창(z-55·56) 위 가운데 위쪽, 단추는 그대로 눌리게 클릭은 통과
 const VOTE_ERROR_WRAP_CLASS = "pointer-events-none absolute inset-x-0 top-[8%] z-[57] flex justify-center px-4"
 const VOTE_ERROR_TEXT_CLASS = `${NOTICE_CLASS} max-w-[min(32rem,90%)] rounded-md bg-black/70 px-4 py-2`
 
-// 보드 세션·판 명단에서 피고 카드 값 만들기 (장착 프로필·카드 테두리 우선)
-function useTribunalDefendant(defendantUuid) {
-  const { getPlayerById } = useInGamePlayerSessionContext()
-  const rosterPlayers = useInGameStore((s) => s.state?.players ?? null)
-
-  return useMemo(
-    () => resolveTribunalDefendant(defendantUuid, { getPlayerById, rosterPlayers }),
-    [defendantUuid, getPlayerById, rosterPlayers],
-  )
-}
-
-// 재판 중·피고 있음·판정 전일 때만 띄움 (채팅 틀·인게임 화면도 같은 조건)
 export default function InGameTribunalPresentationGate() {
   const ctx = useContext(InGameActionContext)
-  const phase = useInGameStore((s) => s.state?.phase ?? null)
-  const defendantUuid = useInGameStore((s) => s.state?.tribunal?.defendantUuid ?? null)
-  const tribunalResolved = useInGameStore((s) => s.state?.tribunal?.resolved === true)
-  const defendant = useTribunalDefendant(defendantUuid)
-  const open = phase === "TRIBUNAL" && Boolean(defendantUuid) && !tribunalResolved
+  const tribunalUi = useInGameTribunalUi()
+  const defendant = tribunalUi?.defendant ?? null
+  const active = tribunalUi?.active === true
 
   const tribunalVoteHasSubmitted = ctx?.tribunalVoteHasSubmitted === true
 
-  // 피고 아님·살아 있음·아직 안 냄일 때만 유죄·무죄 버튼
   const showVoteButtons = Boolean(
     ctx
     && !ctx.tribunalVoteIsDefendant
@@ -49,7 +32,6 @@ export default function InGameTribunalPresentationGate() {
     && ctx.tribunalVoteStatus !== "submitted",
   )
 
-  // 버튼 못 보이면 그 이유 안내 문구 (피고·죽음·이미 냄)
   const noticeText = showVoteButtons
     ? null
     : resolveInGameTribunalPresentationNotice({
@@ -61,8 +43,6 @@ export default function InGameTribunalPresentationGate() {
 
   const voteButtonsEnabled = Boolean(ctx?.tribunalVoteControlsEnabled)
 
-  // 서버가 표를 거절했거나 응답이 없으면 그 까닭 글 (다시 누르면 지워짐)
-  // 연출 창은 단추가 보일 때 안내 글을 안 그려서 창 밖에 따로 띄움
   const voteErrorText = ctx?.tribunalVoteStatus !== "submitting"
     && typeof ctx?.tribunalVoteError === "string"
     && ctx.tribunalVoteError.trim().length > 0
@@ -73,19 +53,25 @@ export default function InGameTribunalPresentationGate() {
   const gameState = useInGameStore((s) => s.state ?? null)
   const phaseTurnDeadline = useInGameStore((s) => selectInGameTimebarPhaseDeadline(s.state ?? null))
   const timebarStatusLabel = selectInGameTimebarStatusLabel(gameState)
-  const { remainingRatio, remainingSec } = useTurnProgress(open ? phaseTurnDeadline : null)
+  const sheetOpen = tribunalUi?.tribunalSheetOpen === true
+  const { remainingRatio, remainingSec } = useTurnProgress(sheetOpen ? phaseTurnDeadline : null)
   const showEmbeddedPhaseTimer =
     INGAME_CHAT_USE_UNIFIED_PANEL
     && typeof timebarStatusLabel === "string"
     && timebarStatusLabel.length > 0
 
-  // 재판 아니면 안 띄움
-  if (!open || !defendant) return null
+  if (!active || !defendant || !tribunalUi) return null
 
   return (
     <>
+      <InGameTribunalTalkPresentation
+        open={tribunalUi.tribunalIntroOpen}
+        onDismiss={tribunalUi.dismissTribunalIntro}
+        defendant={defendant}
+      />
       <InGameTribunalPresentationOverlay
-        open
+        open={sheetOpen}
+        onClose={tribunalUi.closeTribunalSheet}
         defendant={defendant}
         showVoteButtons={showVoteButtons}
         noticeText={noticeText}

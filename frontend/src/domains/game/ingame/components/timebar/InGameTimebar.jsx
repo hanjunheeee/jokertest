@@ -23,16 +23,11 @@ import { useInGameStore } from "../../store/ingameStore.js"
 import { selectInGamePhaseSettled } from "../../utils/selectInGameTimebarStatusMessage.js"
 import { PHASE_SETTLE_ATTR } from "../../constants/timebar/ingamePhaseActions.js"
 import InGamePhaseActionRow from "./InGamePhaseActionRow.jsx"
+import InGameTribunalOpenButton from "./InGameTribunalOpenButton.jsx"
+import { useInGameTribunalUi } from "../../context/InGameTribunalUiContext.jsx"
 import { INGAME_TIMER_PLACEMENT } from "../../constants/timebar/ingameTimerPlacement.js"
 import InGamePhaseTurnTimerPanel from "./InGamePhaseTurnTimerPanel.jsx"
 import PublicAsset from "@/shared/ui/PublicAsset"
-
-// 재판 연출이 떠 있는지 (재판 중·피고 있음·판정 전), 인게임 화면·채팅 틀과 같은 조건
-function selectTribunalPresentationOpen(state) {
-  return state?.phase === "TRIBUNAL"
-    && Boolean(state?.tribunal?.defendantUuid)
-    && state.tribunal.resolved !== true
-}
 
 function TimebarNode({ src, active, arrowSizeClass }) {
   return (
@@ -103,7 +98,8 @@ export default function InGameTimebar({
   className = POSITION_CLASS,
   showResourcesWithoutLabel = false,
 }) {
-  const tribunalOpen = useInGameStore((s) => selectTribunalPresentationOpen(s.state))
+  const tribunalUi = useInGameTribunalUi()
+  const tribunalHidesTimebarTimer = tribunalUi?.tribunalSheetOpen === true
   // 표가 다 차 마감이 당겨진 동안 바에 표시 속성 붙임
   const settled = useInGameStore((s) => selectInGamePhaseSettled(s.state))
 
@@ -114,7 +110,7 @@ export default function InGameTimebar({
   const remainingSec = remainingSecProp ?? internalProgress.remainingSec
   const hasStatusLabel = typeof statusLabel === "string" && statusLabel.length > 0
   const showTimerOnTimebar =
-    !tribunalOpen
+    !tribunalHidesTimebarTimer
     && timerPlacement === INGAME_TIMER_PLACEMENT.TIMEBAR
     && (hasStatusLabel || showResourcesWithoutLabel)
 
@@ -153,8 +149,10 @@ export default function InGameTimebar({
           trackInset={TRACK_INSET}
           arrowSizeClass={ARROW_SIZE_CLASS}
         />
+
       </div>
 
+      <InGameTribunalOpenButton />
       <InGamePhaseActionRow />
     </div>
   )

@@ -2,6 +2,8 @@
 // 재판 연출 문지기(Gate)·재판 연출 미리보기 화면이 사용
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
+import { TRIBUNAL_PRESENTATION_FIXED_CLASS } from "../../constants/tribunalPresentation/ingameTribunalPresentationLayer.js"
 import { useInGameModalLayer } from "../../hooks/useInGameModalLayer.js"
 import PublicAsset from "@/shared/ui/PublicAsset"
 import {
@@ -21,9 +23,9 @@ import {
   INTRO_HOLD_MS,
   LEFT_COLUMN_CLASS,
   NOTICE_CLASS,
-  ROW_CLASS,
-  SHELL_CLASS,
   STAGE_CLASS,
+  TRIBUNAL_DISMISS_ROW_CLASS,
+  TRIBUNAL_SHEET_DISMISS_LABEL,
 } from "../../constants/tribunalPresentation/ingameTribunalPresentationLayout.js"
 import {
   BACKDROP_MOTION,
@@ -71,11 +73,12 @@ export default function InGameTribunalPresentationOverlay({
   embeddedPhaseTimerStatusLabel = null,
   embeddedPhaseTimerRemainingRatio = 0,
   embeddedPhaseTimerRemainingSec = null,
+  onClose = null,
 }) {
   const reduceMotion = useReducedMotion()
   // 연출 동안 초점을 창 안으로 옮기고 가둠 (아래 화면은 잠겨 있음, Esc로는 안 닫힘)
   const shellRef = useRef(null)
-  useInGameModalLayer({ open: open && Boolean(defendant), containerRef: shellRef })
+  useInGameModalLayer({ open: open && Boolean(defendant), containerRef: shellRef, onClose: null })
   // 열린 연출 열쇠(피고 id), 채팅을 연 열쇠 (열쇠가 다르면 intro)
   const layoutKey = open ? `${defendant?.id ?? ""}` : null
   const [splitKey, setSplitKey] = useState(null)
@@ -100,35 +103,53 @@ export default function InGameTribunalPresentationOverlay({
   // 채팅은 split 단계이고 채팅 값 있을 때만
   const showChat = layoutPhase === "split" && chatProps
 
+  const canClose = typeof onClose === "function"
+
   // 투표 버튼 못 보이면 대신 안내 문구 (판정은 표가 다 차면 서버가 5초 뒤 함)
-  return (
+  return createPortal(
     <AnimatePresence>
       {open ? (
         <div
           ref={shellRef}
           tabIndex={-1}
-          className={SHELL_CLASS}
+          className={`${TRIBUNAL_PRESENTATION_FIXED_CLASS} pointer-events-auto`}
           role="dialog"
           aria-modal="true"
           aria-label="재판"
           data-ingame-tribunal-presentation=""
+          data-testid="tribunal-presentation-sheet"
           data-ingame-tribunal-layout={layoutPhase}
         >
-          <motion.div
-            className={BACKDROP_CLASS}
-            variants={BACKDROP_MOTION}
-            initial={reduceMotion ? false : "hidden"}
-            animate={reduceMotion ? undefined : "visible"}
-            exit="hidden"
-            aria-hidden="true"
-          />
+          {canClose ? (
+            <motion.button
+              type="button"
+              aria-label={TRIBUNAL_SHEET_DISMISS_LABEL}
+              data-testid="tribunal-presentation-dismiss"
+              className="absolute inset-0 z-0 cursor-pointer border-0 bg-black/62 p-0"
+              variants={BACKDROP_MOTION}
+              initial={reduceMotion ? false : "hidden"}
+              animate={reduceMotion ? undefined : "visible"}
+              exit="hidden"
+              onClick={onClose}
+              data-sfx-kind="ui-cancel"
+            />
+          ) : (
+            <motion.div
+              className={BACKDROP_CLASS}
+              variants={BACKDROP_MOTION}
+              initial={reduceMotion ? false : "hidden"}
+              animate={reduceMotion ? undefined : "visible"}
+              exit="hidden"
+              aria-hidden="true"
+            />
+          )}
 
-          <div className={STAGE_CLASS}>
-            <div className={ROW_CLASS}>
-              <div className={CLUSTER_CLASS}>
-              <div className={LEFT_COLUMN_CLASS}>
+          <div className={`${STAGE_CLASS} z-10`}>
+            <div className={TRIBUNAL_DISMISS_ROW_CLASS}>
+              <div className={`${CLUSTER_CLASS} pointer-events-none`}>
+              <div className={`${LEFT_COLUMN_CLASS} pointer-events-none`}>
                 <motion.div
-                  className={CARD_WRAP_CLASS}
+                  className={`${CARD_WRAP_CLASS} pointer-events-none`}
                   variants={CARD_MOTION}
                   initial={reduceMotion ? false : "hidden"}
                   animate={reduceMotion ? undefined : "visible"}
@@ -146,7 +167,7 @@ export default function InGameTribunalPresentationOverlay({
 
                 {showVoteButtons ? (
                   <motion.div
-                    className={ACTIONS_CLASS}
+                    className={`${ACTIONS_CLASS} pointer-events-auto`}
                     initial={reduceMotion ? false : { opacity: 0 }}
                     animate={reduceMotion ? undefined : { opacity: 1 }}
                     transition={{ delay: reduceMotion ? 0 : 0.12, duration: 0.18 }}
@@ -199,6 +220,7 @@ export default function InGameTribunalPresentationOverlay({
           </div>
         </div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }

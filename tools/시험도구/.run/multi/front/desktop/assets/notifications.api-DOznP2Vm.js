@@ -1,0 +1,1 @@
+import{t as e}from"./client-CZlqcFfq.js";var t=()=>e.get(`/notifications`),n=t=>e.patch(`/notifications/${encodeURIComponent(t)}/read`,{}),r=()=>e.delete(`/notifications/read`);export{r as deleteReadNotificationsApi,t as fetchNotificationsApi,n as markNotificationReadApi};

@@ -1,0 +1,46 @@
+{
+ "count": 10,
+ "sound": "none",
+ "slots": [
+  {
+   "mode": "mobile",
+   "label": ""
+  },
+  {
+   "mode": "mobile",
+   "label": ""
+  },
+  {
+   "mode": "mobile",
+   "label": ""
+  },
+  {
+   "mode": "mobile",
+   "label": ""
+  },
+  {
+   "mode": "mobile",
+   "label": ""
+  },
+  {
+   "mode": "mobile",
+   "label": ""
+  },
+  {
+   "mode": "mobile",
+   "label": ""
+  },
+  {
+   "mode": "mobile",
+   "label": ""
+  },
+  {
+   "mode": "mobile",
+   "label": ""
+  },
+  {
+   "mode": "mobile",
+   "label": ""
+  }
+ ]
+}

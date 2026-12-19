@@ -19,6 +19,7 @@ export default function InGameParchmentPanelBase({
   fallbackFrameClassName = FALLBACK_FRAME_CLASS,
   contentBaseClassName = CONTENT_CLASS,
   fallbackContentBaseClassName = FALLBACK_CONTENT_CLASS,
+  imageSrc = IMG_URL,
   ...rest
 }) {
   const [backgroundFailed, setBackgroundFailed] = useState(false)

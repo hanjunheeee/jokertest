@@ -1,5 +1,4 @@
-// 암살 영상 창: 투명 합성 캔버스 + 숨긴 원본 영상 + 아래 글 한 줄, 자동 재생 막히면 화면 눌러 다시 재생·건너뛰기
-// 낮 시작 연출 창(DawnReportOverlay)이 살해당한 사람이 있을 때 띄움, 재생·끝 알림은 데스크톱 useNightSuccessKillVideo
+// 암살 영상 창: 투명 합성 캔버스 + 숨긴 원본 영상 + 영상 하단 글 (PC InGameNightSuccessKillVideo와 동일 구조)
 import { useNightSuccessKillVideo } from "@/domains/game/ingame/hooks/useNightSuccessKillVideo.js"
 import {
     HIDDEN_VIDEO_STYLE,
@@ -11,13 +10,13 @@ import {
     REVEAL_BACKDROP_CLASS,
     KILL_REVEAL_STAGE_CLASS,
     KILL_REVEAL_LAYOUT_REV,
-    KILL_REVEAL_VIDEO_WRAP_CLASS,
+    KILL_REVEAL_CANVAS_WRAP_CLASS,
     KILL_REVEAL_MESSAGE_OVERLAY_CLASS,
+    KILL_REVEAL_RETRY_SURFACE_CLASS,
+    MSG_CLASS,
+    REVEAL_SKIP_BTN_CLASS,
 } from "@/domains/game/ingame/constants/ingameKillReveal.js"
-import { DAWN_MSG_CLASS, SKIP_BTN_CLASS } from "../overlayText.js"
 
-// 캔버스는 PC와 같은 80% 래퍼 + object-contain
-// eventId = 연출 열쇠(바뀌면 처음부터), message = 영상 아래 글 (어두운 덮개 위 밝은 글자)
 export default function KillVideo({ eventId, src, finish, message = null }) {
     const {
         videoRef, canvasRef, status, handleEnded, handleError, handleSkip, handleRetry,
@@ -30,8 +29,19 @@ export default function KillVideo({ eventId, src, finish, message = null }) {
             data-kill-reveal-layout-rev={KILL_REVEAL_LAYOUT_REV}
         >
             <div className={KILL_REVEAL_STAGE_CLASS}>
-                <div className={KILL_REVEAL_VIDEO_WRAP_CLASS}>
-                    <canvas ref={canvasRef} className={STACKED_CANVAS_CLASS} data-ingame-night-success-canvas="" />
+                <div className={KILL_REVEAL_CANVAS_WRAP_CLASS}>
+                    <canvas
+                        ref={canvasRef}
+                        className={STACKED_CANVAS_CLASS}
+                        data-ingame-night-success-canvas=""
+                    />
+                    {message ? (
+                        <div className={KILL_REVEAL_MESSAGE_OVERLAY_CLASS}>
+                            <p className={MSG_CLASS} role="status" data-ingame-dawn-report-message="">
+                                {message}
+                            </p>
+                        </div>
+                    ) : null}
                 </div>
                 <video
                     ref={videoRef}
@@ -45,16 +55,6 @@ export default function KillVideo({ eventId, src, finish, message = null }) {
                     aria-hidden="true"
                     data-ingame-night-success-source-video=""
                 />
-                {message ? (
-                    <p
-                        className={`${KILL_REVEAL_MESSAGE_OVERLAY_CLASS} ${DAWN_MSG_CLASS}`}
-                        role="status"
-                        data-ingame-dawn-report-message=""
-                    >
-                        {message}
-                    </p>
-                ) : null}
-                {/* 자동 재생이 막히면 화면 전체를 눌러 다시 재생 (데스크톱처럼 안내 글 없음) */}
                 {status === "retry" ? (
                     <>
                         <div
@@ -66,16 +66,15 @@ export default function KillVideo({ eventId, src, finish, message = null }) {
                             onKeyDown={(event) => {
                                 if (event.key === "Enter" || event.key === " ") handleRetry()
                             }}
-                            className="absolute inset-0 cursor-pointer"
+                            className={KILL_REVEAL_RETRY_SURFACE_CLASS}
                         />
-                        <button type="button" className={SKIP_BTN_CLASS} onClick={handleSkip}>
+                        <button type="button" className={REVEAL_SKIP_BTN_CLASS} onClick={handleSkip}>
                             {INGAME_KILL_REVEAL_SKIP_LABEL}
                         </button>
                     </>
                 ) : null}
-                {/* 시간 안에 안 끝나면 건너뛰기만 */}
                 {status === "watchdog" ? (
-                    <button type="button" className={SKIP_BTN_CLASS} onClick={handleSkip}>
+                    <button type="button" className={REVEAL_SKIP_BTN_CLASS} onClick={handleSkip}>
                         {INGAME_KILL_REVEAL_SKIP_LABEL}
                     </button>
                 ) : null}

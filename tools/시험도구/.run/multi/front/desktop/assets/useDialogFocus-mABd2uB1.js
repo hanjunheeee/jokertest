@@ -1,0 +1,1 @@
+import{Gt as e,Jt as t}from"./pageTransitions-DsuaBUjT.js";var n=t(e(),1);function r(e,t){(0,n.useEffect)(()=>{if(!e)return;let n=typeof document<`u`?document.activeElement:null,r=setTimeout(()=>t.current?.focus?.(),0);return()=>{clearTimeout(r),n&&typeof n.focus==`function`&&n.isConnected&&n.focus()}},[e,t])}export{r as t};

@@ -1,26 +1,23 @@
-// 모바일 방 설정·방 만들기: 목록 우측 상단 퀘스천마크, 누르면 화면 가운데 양피지 tip
-import { useEffect, useRef, useState } from "react"
+// 모바일 방 설정·방 만들기: 목록 우측 상단 퀘스천마크, 누르면 화면 가운데 tip 팝업
+import { useEffect, useState } from "react"
 import { getInGameParchmentModalVariant } from "@/domains/game/ingame/constants/parchment/ingameParchmentModalVariants.js"
-import { PARCHMENT_CONFIRM_LABEL } from "@/domains/game/ingame/constants/parchment/ingameParchmentConfirmButton.js"
-import RoomSetupTipTitle from "@/domains/game/setup/components/tip/RoomSetupTipTitle.jsx"
-import {
-  ROOM_SETUP_TIP_HEADING,
-  ROOM_SETUP_TIP_LEGEND,
-  ROOM_SETUP_TIP_LINES,
-} from "@/domains/game/setup/constants/roomSetupTipContent.js"
+import RoomSetupTipPanel from "@/domains/game/setup/components/tip/RoomSetupTipPanel.jsx"
 import {
   ROOM_SETUP_TIP_ANCHOR_INLINE_CLASS,
   ROOM_SETUP_TIP_ANCHOR_MOBILE_CLASS,
-  ROOM_SETUP_TIP_BODY_CLASS,
   ROOM_SETUP_TIP_BUTTON_CLASS,
-  ROOM_SETUP_TIP_BUTTON_INLINE_CLASS,
   ROOM_SETUP_TIP_BUTTON_IMG_CLASS,
+  ROOM_SETUP_TIP_BUTTON_INLINE_CLASS,
   ROOM_SETUP_TIP_BUTTON_SRC,
+  ROOM_SETUP_TIP_MODAL_CLOSE_BTN_CLASS,
+  ROOM_SETUP_TIP_MODAL_CLOSE_BTN_IMG_CLASS,
+  ROOM_SETUP_TIP_MODAL_FRAME_MOBILE_CLASS,
+  ROOM_SETUP_TIP_MODAL_SHELL_CLASS,
+  ROOM_SETUP_TIP_MODAL_WRAP_MOBILE_CLASS,
   ROOM_SETUP_TIP_TRIGGER_LABEL,
 } from "@/domains/game/setup/constants/roomSetupTipLayout.js"
 import PublicAsset from "@/shared/ui/PublicAsset.jsx"
-import ConfirmButton from "@m/shared/ui/modal/parchment/ConfirmButton.jsx"
-import ParchmentFrame from "@m/shared/ui/modal/parchment/ParchmentFrame.jsx"
+import CloseButton from "@m/shared/ui/button/CloseButton.jsx"
 import SheetPortal from "@m/shared/ui/sheet/SheetPortal.jsx"
 
 const VARIANT = getInGameParchmentModalVariant("roomSetupTip")
@@ -31,11 +28,10 @@ export default function RoomSetupTipClickGuide({ placement = "corner" } = {}) {
   const buttonClass =
     placement === "inline" ? ROOM_SETUP_TIP_BUTTON_INLINE_CLASS : ROOM_SETUP_TIP_BUTTON_CLASS
   const [open, setOpen] = useState(false)
-  const confirmRef = useRef(null)
 
   useEffect(() => {
-    if (!open) return undefined
-    confirmRef.current?.focus({ preventScroll: true })
+    if (!open || typeof document === "undefined") return undefined
+    document.querySelector('[data-testid="room-setup-tip-close"]')?.focus({ preventScroll: true })
   }, [open])
 
   const close = () => setOpen(false)
@@ -65,22 +61,27 @@ export default function RoomSetupTipClickGuide({ placement = "corner" } = {}) {
             data-sfx-kind="ui-cancel"
             onClick={close}
           />
-          <div className={VARIANT.wrapClass}>
+          <div className={ROOM_SETUP_TIP_MODAL_WRAP_MOBILE_CLASS}>
             <div
               role="dialog"
               aria-modal="true"
               aria-label={VARIANT.dialogLabel}
               className={VARIANT.panelClass}
             >
-              <ParchmentFrame scrollContent={false}>
-                <RoomSetupTipTitle />
-                <div className={ROOM_SETUP_TIP_BODY_CLASS} data-room-setup-tip-body="">
-                  <p>{ROOM_SETUP_TIP_HEADING}</p>
-                  {ROOM_SETUP_TIP_LINES.map((line) => <p key={line.maxPlayers}>{line.text}</p>)}
-                  <p>{ROOM_SETUP_TIP_LEGEND}</p>
-                </div>
-                <ConfirmButton ref={confirmRef} onClick={close} raised label={PARCHMENT_CONFIRM_LABEL} />
-              </ParchmentFrame>
+              <div className={ROOM_SETUP_TIP_MODAL_SHELL_CLASS}>
+                <CloseButton
+                  label={VARIANT.backdropLabel}
+                  onClick={close}
+                  data-sfx-kind="ui-cancel"
+                  data-testid="room-setup-tip-close"
+                  className={ROOM_SETUP_TIP_MODAL_CLOSE_BTN_CLASS}
+                  iconClassName={ROOM_SETUP_TIP_MODAL_CLOSE_BTN_IMG_CLASS}
+                />
+                <RoomSetupTipPanel
+                  layout="modal"
+                  frameClassName={ROOM_SETUP_TIP_MODAL_FRAME_MOBILE_CLASS}
+                />
+              </div>
             </div>
           </div>
         </div>

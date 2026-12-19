@@ -21,6 +21,7 @@ import InGameVoteStatusPanel from "../components/vote/InGameVoteStatusPanel.jsx"
 import InGameTimebar from "../components/timebar/InGameTimebar.jsx"
 import InGameCornerActionPanel from "../components/actions/InGameCornerActionPanel.jsx"
 import InGameTribunalPresentationGate from "../components/tribunalPresentation/InGameTribunalPresentationGate.jsx"
+import { InGameTribunalUiProvider, useInGameTribunalUi } from "../context/InGameTribunalUiContext.jsx"
 import InGameTribunalExpulsionOverlay from "../components/tribunalExpulsion/InGameTribunalExpulsionOverlay.jsx"
 import InGameInviteNotice from "../components/inviteNotice/InGameInviteNotice.jsx"
 import InGameEntryPreparingOverlay from "../components/entryPreparing/InGameEntryPreparingOverlay.jsx"
@@ -167,6 +168,53 @@ function InGamePlaySurface({
   )
 }
 
+// 재판 입장 연출·시트 잠금만 판 조작 표면에 더함 (시트 바깥은 InGameTribunalPresentationGate)
+function InGamePageTribunalLayer({
+  surfaceLockedBase,
+  coverOverlayOpenBase,
+  onExitClick,
+  sidePanel,
+  roleReveal,
+  gameState,
+  timebarStatusLabel,
+  phaseTurnDeadline,
+  timerPlacement,
+  onTimerPlacementChange,
+  remainingRatio,
+  remainingSec,
+  entryPreparingActive,
+  voteStatusOpen,
+  setVoteStatusOpen,
+}) {
+  const tribunalUi = useInGameTribunalUi()
+  const tribunalBlocks = tribunalUi?.blocksPlaySurface === true
+  const surfaceLocked = surfaceLockedBase || tribunalBlocks
+  const coverOverlayOpen = coverOverlayOpenBase || tribunalBlocks
+
+  return (
+    <>
+      <InGamePlaySurface
+        surfaceLocked={surfaceLocked}
+        onExitClick={onExitClick}
+        sidePanel={sidePanel}
+        roleReveal={roleReveal}
+        gameState={gameState}
+        timebarStatusLabel={timebarStatusLabel}
+        phaseTurnDeadline={phaseTurnDeadline}
+        timerPlacement={timerPlacement}
+        onTimerPlacementChange={onTimerPlacementChange}
+        remainingRatio={remainingRatio}
+        remainingSec={remainingSec}
+        entryPreparingActive={entryPreparingActive}
+        coverOverlayOpen={coverOverlayOpen}
+        voteStatusOpen={voteStatusOpen}
+        setVoteStatusOpen={setVoteStatusOpen}
+      />
+      <InGameTribunalPresentationGate />
+    </>
+  )
+}
+
 // 판 바깥에 깔리는 전면 안내·연출 창 모음
 function InGameOverlayLayers({
   entryPreparingActive, nightTurn, phaseEntrance, roleReveal, players,
@@ -261,11 +309,8 @@ export default function InGamePage() {
     blocked: roleReveal.open || dawnReportPending || nightPrivateResult.open,
   })
 
-  const tribunalPresentationOpen =
-    gameState?.phase === "TRIBUNAL" && Boolean(gameState?.tribunal?.defendantUuid) && gameState.tribunal.resolved !== true
-  const surfaceLocked =
-    interactionBlocked || nightPrivateResult.open || deadChoiceOpen || dawnReportOpen
-    || tribunalPresentationOpen || tribunalExpulsion.open
+  const surfaceLockedBase =
+    interactionBlocked || nightPrivateResult.open || deadChoiceOpen || dawnReportOpen || tribunalExpulsion.open
 
   // 낮이 끝나 재판·밤 등으로 넘어갈 때 열어 둔 투표 현황 창 닫기
   const currentPhase = gameState?.phase ?? null
@@ -276,7 +321,9 @@ export default function InGamePage() {
   }
 
   // 전면 잠금·단계 안내(죽은 사람 2초 안내 포함)·밤 차례 창이 뜨면 채팅 크게 보기 닫기
-  const coverOverlayOpen = surfaceLocked || phaseEntrance.open || nightTurn.open
+  const coverOverlayOpenBase = surfaceLockedBase || phaseEntrance.open || nightTurn.open
+  const externalOverlayOpen =
+    surfaceLockedBase || phaseEntrance.open || nightTurn.open || entryPreparingActive
   const phaseTurnDeadline = useInGameStore((s) => selectInGameTimebarPhaseDeadline(s.state ?? null))
   const timebarStatusLabel = selectInGameTimebarStatusLabel(gameState)
   const { remainingRatio, remainingSec } = useTurnProgress(phaseTurnDeadline)
@@ -293,17 +340,27 @@ export default function InGamePage() {
       <InGameBackground />
       <InGamePlayerSessionProvider>
         <InGameChatSessionProvider>
-          <InGameActionProvider interactionBlocked={interactionBlocked}>
-            <InGamePlaySurface
-              surfaceLocked={surfaceLocked} onExitClick={exit.requestExit} sidePanel={sidePanel}
-              roleReveal={roleReveal} gameState={gameState} timebarStatusLabel={timebarStatusLabel}
-              phaseTurnDeadline={phaseTurnDeadline} timerPlacement={timerPlacement}
-              onTimerPlacementChange={setTimerPlacement} remainingRatio={remainingRatio}
-              remainingSec={remainingSec} entryPreparingActive={entryPreparingActive}
-              coverOverlayOpen={coverOverlayOpen} voteStatusOpen={voteStatusOpen} setVoteStatusOpen={setVoteStatusOpen}
-            />
-            <InGameTribunalPresentationGate />
-          </InGameActionProvider>
+          <InGameTribunalUiProvider externalOverlayOpen={externalOverlayOpen}>
+            <InGameActionProvider interactionBlocked={interactionBlocked}>
+              <InGamePageTribunalLayer
+                surfaceLockedBase={surfaceLockedBase}
+                coverOverlayOpenBase={coverOverlayOpenBase}
+                onExitClick={exit.requestExit}
+                sidePanel={sidePanel}
+                roleReveal={roleReveal}
+                gameState={gameState}
+                timebarStatusLabel={timebarStatusLabel}
+                phaseTurnDeadline={phaseTurnDeadline}
+                timerPlacement={timerPlacement}
+                onTimerPlacementChange={setTimerPlacement}
+                remainingRatio={remainingRatio}
+                remainingSec={remainingSec}
+                entryPreparingActive={entryPreparingActive}
+                voteStatusOpen={voteStatusOpen}
+                setVoteStatusOpen={setVoteStatusOpen}
+              />
+            </InGameActionProvider>
+          </InGameTribunalUiProvider>
         </InGameChatSessionProvider>
       </InGamePlayerSessionProvider>
       <InGameInviteNotice />

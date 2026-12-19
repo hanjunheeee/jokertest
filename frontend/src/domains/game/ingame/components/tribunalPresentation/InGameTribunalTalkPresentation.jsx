@@ -1,0 +1,122 @@
+// PC 재판 입장 연출: 피고 고발 문구·카드 등장 후 퇴장 (모바일 TribunalTalkPresentation과 같은 순서)
+import { useCallback } from "react"
+import { createPortal } from "react-dom"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import {
+  BACKDROP_MOTION,
+  CARD_MOTION,
+} from "../../constants/tribunalPresentation/ingameTribunalPresentationMotion.js"
+import {
+  TRIBUNAL_TALK_EXIT_MS,
+  useTribunalTalkSequence,
+} from "../../hooks/overlays/useTribunalTalkSequence.js"
+import { TRIBUNAL_PRESENTATION_FIXED_CLASS } from "../../constants/tribunalPresentation/ingameTribunalPresentationLayer.js"
+import InGamePlayerCard from "../board/InGamePlayerCard.jsx"
+
+const STAGE_CLASS = "absolute inset-0 flex flex-col items-center justify-center gap-4 px-4"
+const CLUSTER_CLASS = "flex w-full max-w-[24rem] flex-col items-center gap-5"
+const CARD_WRAP_CLASS = "w-[min(32vw,16rem,40svh)]"
+
+const ACCUSATION_TEXT_CLASS =
+  "max-w-[min(92vw,22rem)] text-balance text-center font-display text-[clamp(1.05rem,2.4vw,1.4rem)] font-medium leading-snug tracking-normal text-[#f5e8c8] antialiased [text-shadow:0_2px_8px_rgba(0,0,0,0.88)]"
+
+const ACCUSATION_MOTION = {
+  hidden: { opacity: 0, y: -14, scale: 0.94 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { type: "spring", stiffness: 400, damping: 26, mass: 0.85, delay: 0.05 },
+  },
+}
+
+const CLUSTER_EXIT = {
+  opacity: 0,
+  scale: 0.9,
+  y: "-8%",
+  transition: { duration: TRIBUNAL_TALK_EXIT_MS / 1000, ease: [0.22, 1, 0.36, 1] },
+}
+
+function accusationLine(nickname) {
+  const name = typeof nickname === "string" && nickname.length > 0 ? nickname : "피고"
+  return (
+    <>
+      <span className="text-[#fff1d6]">{name}</span>
+      {" 님이 범인으로 지목됐습니다."}
+    </>
+  )
+}
+
+export default function InGameTribunalTalkPresentation({ open, onDismiss, defendant }) {
+  const reduced = useReducedMotion()
+  const handleDismiss = useCallback(() => onDismiss?.(), [onDismiss])
+  const phase = useTribunalTalkSequence({
+    open,
+    defendantId: defendant?.id ?? null,
+    reducedMotion: reduced,
+    onDismiss: handleDismiss,
+  })
+
+  if (!defendant) return null
+
+  const exiting = phase === "exit"
+
+  return createPortal(
+    <AnimatePresence>
+      {open && phase !== "idle" ? (
+        <motion.div
+          key="ingame-tribunal-talk-presentation"
+          className={`pointer-events-auto ${TRIBUNAL_PRESENTATION_FIXED_CLASS}`}
+          role="presentation"
+          data-ingame-tribunal-presentation=""
+          data-ingame-tribunal-layout={phase}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+        >
+          <motion.div
+            className="absolute inset-0 bg-black/62"
+            variants={BACKDROP_MOTION}
+            initial={reduced ? false : "hidden"}
+            animate={exiting ? { opacity: 0, transition: { duration: TRIBUNAL_TALK_EXIT_MS / 1000 } } : "visible"}
+            aria-hidden="true"
+          />
+          <div className={STAGE_CLASS}>
+            <motion.div
+              className={CLUSTER_CLASS}
+              animate={exiting ? CLUSTER_EXIT : false}
+            >
+              <motion.p
+                className={ACCUSATION_TEXT_CLASS}
+                variants={ACCUSATION_MOTION}
+                initial={reduced ? false : "hidden"}
+                animate={reduced ? undefined : "visible"}
+              >
+                {accusationLine(defendant.nickname)}
+              </motion.p>
+              <div className={CARD_WRAP_CLASS}>
+                <motion.div
+                  variants={CARD_MOTION}
+                  initial={reduced ? false : "hidden"}
+                  animate={reduced ? undefined : "visible"}
+                >
+                  <InGamePlayerCard
+                    portraitSrc={defendant.portraitSrc}
+                    frameSrc={defendant.frameSrc}
+                    nickname={defendant.nickname}
+                    status={defendant.status}
+                    theme={defendant.theme}
+                    plainNickname
+                    className="w-full"
+                  />
+                </motion.div>
+              </div>
+            </motion.div>
+          </div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>,
+    document.body,
+  )
+}
